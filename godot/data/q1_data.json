@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.0",
+  "quarter_id": "Q1",
+  "quarter_index": 1,
+  "act_index": 1,
+  "season_key": "EARLY_SPRING",
+  "season_label": "早春",
+  "period_title": "1938 第一季　早春・奧地利合併前夕與梅福券 120 億封頂轉軌",
+  "morning_paper": {
+    "headline": "帝國工業產值再創新高　元首宣示四年計畫進入關鍵擴產年",
+    "cold_brief": "帝國統計局公報：一月份全國生鐵產量達一百四十二萬噸，官方零售物價指數維持一〇〇點二不變。"
+  },
+  "archive_docs": [
+    {
+      "doc_id": "ARCHIVE_IND_1937_BASELINE",
+      "title": "IND 1937 年度基準合約",
+      "category_label": "工業與能源部年度採購基準",
+      "note": "基準單價 1000 馬克為待定佔位，供對照魯爾區每噸浮報 180 馬克。",
+      "fields": {
+        "cracking_pipe_unit_price": {
+          "label": "高壓裂解鋼管基準單價",
+          "value": 1000,
+          "value_text": "每噸 1000 馬克"
+        },
+        "batch_subcontract_count": {
+          "label": "同批次擴建分包份數",
+          "value": 160,
+          "value_text": "160 份"
+        }
+      }
+    }
+  ],
+  "desk_documents": [
+    {
+      "doc_id": "RFM-1938-IND-004",
+      "department_id": "IND",
+      "faction_id": "LINDNER",
+      "title": "四年計畫署全國合成燃料與煤化工廠第一期鋼構統籌撥款案",
+      "sample_title": "第三頁抽樣憑證：魯爾區合成燃料二廠",
+      "presenter_id": "CHAR_FAC_LINDNER",
+      "presenter_name": "赫爾曼・林德納（四年計畫署重工擴產處）",
+      "requested_amount_b": 34.0,
+      "reduced_amount_b": 28.0,
+      "overcharge_total_b": 6.0,
+      "single_plant_overcharge_w": 375.0,
+      "unit_overcharge_rm": 180.0,
+      "batch_multiplier_count": 160,
+      "has_flaw": true,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_WITH_FAKE",
+      "heavy_ind_bonus": 10.0,
+      "note": "heavy_ind_bonus 與基準單價 1000 為待定佔位；浮報 180、單廠 375 萬、160 份、合計 6 億與核減後 28 億為 02 v1.5 已定。",
+      "fields": {
+        "cracking_pipe_unit_price": {
+          "label": "高壓裂解鋼管採購單價",
+          "value": 1180,
+          "value_text": "每噸 1180 馬克"
+        },
+        "single_plant_overcharge": {
+          "label": "抽樣單廠報價總額",
+          "value": 375,
+          "value_text": "單廠差額待核對 375 萬馬克"
+        }
+      },
+      "audit_evidence_match": {
+        "field_a": "cracking_pipe_unit_price",
+        "ref_id": "ARCHIVE_IND_1937_BASELINE",
+        "field_b": "cracking_pipe_unit_price",
+        "summary": "對照 IND 1937 年度基準合約，魯爾區合成燃料二廠高壓裂解鋼管每噸浮報 180 馬克，單廠虛增 375 萬馬克，推算同批次 160 份擴建分包合計虛增 6 億馬克。"
+      },
+      "stamp_texts": {
+        "approve": "全額放行 34 億馬克：重工產能上限於第三季提升，林德納致電致意；國庫現金赤字額外擴大 6 億馬克，哈爾滕斯坦來電質詢單價審核。",
+        "reduce": "憑紅筆實證批次核減虛增之 6 億馬克，實撥 28 億馬克：重工照常擴產且帳面合規。",
+        "reject": "駁回整份鋼構統籌撥款案，本季不予動支國庫現金。",
+        "prosecute": "附紅筆實證移送審計院查辦分包商，追回款項並獲迪特里希紀錄嘉許；無實證誤蓋移送將遭審計院退回並增加審計裂痕。",
+        "grey_pen": "以灰色鋼筆改列科目緩辦：立即累積審計裂痕且永久寫入造假紀錄，不產生兩季後現金回沖。"
+      }
+    },
+    {
+      "doc_id": "RFM-1938-BER-002",
+      "department_id": "BER",
+      "faction_id": "MUNICIPAL",
+      "title": "內政市政管網暨大柏林直轄區公立醫療院所春季常規修繕統籌撥款",
+      "sample_title": "大柏林直轄附冊：市立醫院內科大樓",
+      "presenter_id": "CHAR_UNIT_WINKLER",
+      "presenter_name": "格哈德・溫克勒（首都圈市政財務科老科員）",
+      "requested_amount_b": 6.0,
+      "reduced_amount_b": 6.0,
+      "overcharge_total_b": 0.0,
+      "hospital_repair_w": 32.0,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "RETURN_DEFERRED",
+      "heavy_ind_bonus": 0.0,
+      "note": "完全合規零瑕疵統籌單；附冊保留雅各布・斯特恩醫師簽名欄位。",
+      "fields": {
+        "hospital_repair_amount": {
+          "label": "市立醫院內科大樓修繕額",
+          "value": 32,
+          "value_text": "32 萬馬克"
+        },
+        "former_chief_signature": {
+          "label": "附冊前任內科主任簽名欄",
+          "value": "雅各布・斯特恩醫師",
+          "value_text": "雅各布・斯特恩醫師"
+        }
+      },
+      "audit_evidence_match": {},
+      "stamp_texts": {
+        "approve": "全額核准 6 億馬克，市立醫院內科大樓與春季市政管網如期修繕。",
+        "reduce": "強行核減合規修繕預算，第三季將回流為市立醫院消毒鍋爐老化停機簡訊。",
+        "reject": "駁回市政與醫療修繕請款，本季順延不予撥款。",
+        "prosecute": "本案無單價瑕疵，無實證誤蓋移送將遭審計院退回並增加審計裂痕。",
+        "grey_pen": "以灰色鋼筆改列科目：立即累積審計裂痕且永久寫入造假紀錄，不產生兩季後現金回沖。"
+      }
+    }
+  ],
+  "phone_extensions": {
+    "101": {
+      "ext_id": "101",
+      "speaker_id": "CHAR_BOSS_BERG",
+      "speaker_name": "康拉德・馮・貝爾格",
+      "role_title": "帝國財政部次長",
+      "choices": [
+        {
+          "choice_id": "CHECK_TREASURY_RULE",
+          "label": "請示季末國庫現金平帳規定"
+        },
+        {
+          "choice_id": "REPORT_PROGRESS",
+          "label": "回報本季公文審批進度"
+        }
+      ],
+      "responses": {
+        "before_review": "總理府不問細帳，但季末國庫現金明帳必須歸零。先看桌上兩份總表再定奪。",
+        "after_audit": "既有合約基準比對紀錄，按章處理即可。別讓報表出現無法解釋的赤字。",
+        "after_stamp": "落章已歸入收發簿。記得十八時前盤點總帳餘額，該補的窟窿別留到隔季。"
+      }
+    },
+    "102": {
+      "ext_id": "102",
+      "speaker_id": "CHAR_DEPUTY_KRAUSE",
+      "speaker_name": "馬丁・克勞澤",
+      "role_title": "總主計長室首席副手",
+      "choices": [
+        {
+          "choice_id": "CONFIRM_INDEX_TABS",
+          "label": "確認卷宗櫃索引籤位置"
+        },
+        {
+          "choice_id": "CHECK_SCHEDULE",
+          "label": "詢問今日收發與十八時交接"
+        }
+      ],
+      "responses": {
+        "before_review": "總主計長，去年的基準合約已替您夾好索引籤，翻櫃只需要十五分鐘。",
+        "after_audit": "魯爾二廠的抽樣單價我已登記在便箋。若需我跑一趟跨部會協查，請於十六時三十分前交代。",
+        "after_stamp": "已將已批卷宗送往收發處。十八時整若還有未批案件，我會照部會慣例處理。"
+      }
+    },
+    "103": {
+      "ext_id": "103",
+      "speaker_id": "CHAR_AUDITOR_DIETRICH",
+      "speaker_name": "海因里希・迪特里希",
+      "role_title": "帝國審計院首席稽核官",
+      "choices": [
+        {
+          "choice_id": "CONFIRM_AUDIT_STANDARD",
+          "label": "核對移送查辦的證據要件"
+        },
+        {
+          "choice_id": "REPORT_SAMPLING",
+          "label": "通報抽樣憑證覆核結果"
+        }
+      ],
+      "responses": {
+        "before_review": "移送查辦必須附有紅筆比對基準合約之實證。空口指控會被本院退回並記帳面異常。",
+        "after_audit": "若已完成單價基準勾稽，批次核減或附證移送都合乎威瑪會計法規。",
+        "after_stamp": "本院已收到貴室本季簽章清冊。只要帳面零裂痕，我這邊沒有額外質詢。"
+      }
+    }
+  },
+  "berlin_night_choices": [
+    {
+      "choice_id": "HOME_DINNER",
+      "title": "回家與餐桌",
+      "body": "克拉拉烤了豬肩肉慶祝你正式接掌總主計長室，談起下午剛用客廳那架立式鋼琴替鄰居家女孩上完一節家教課；妻舅格奧爾格作客說威丁區小五金廠訂單排到夏天，十一歲的盧卡斯正和同班好友保羅在客廳地板拼裝發條火車模型。"
+    },
+    {
+      "choice_id": "BECKER_CAFE",
+      "title": "貝克爾咖啡館",
+      "body": "與工科大學同窗埃里希喝真巴西咖啡。身為預備役工兵少尉的埃里希剛接下帝國高速公路橋墩標案，篤定英法絕不會為邊境問題開戰。"
+    }
+  ]
+}
