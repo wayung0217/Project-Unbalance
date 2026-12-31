@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "stage-*"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  lint-and-sim-tests:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.8-stable"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run redline static lint
+        run: python scripts/lint_redlines.py
+
+      - name: Cache Godot headless binary
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/godot-${{ env.GODOT_VERSION }}
+          key: godot-linux-x86_64-${{ env.GODOT_VERSION }}
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "${{ runner.temp }}/godot-${{ env.GODOT_VERSION }}"
+          curl -fSL -o "${{ runner.temp }}/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip"
+          unzip -q -o "${{ runner.temp }}/godot.zip" -d "${{ runner.temp }}/godot-${{ env.GODOT_VERSION }}"
+          mv "${{ runner.temp }}/godot-${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64" \
+            "${{ runner.temp }}/godot-${{ env.GODOT_VERSION }}/godot"
+          chmod +x "${{ runner.temp }}/godot-${{ env.GODOT_VERSION }}/godot"
+
+      - name: Run Godot headless simulation tests
+        run: |
+          GODOT_BIN="${{ runner.temp }}/godot-${{ env.GODOT_VERSION }}/godot"
+          "$GODOT_BIN" --version
+          OUTPUT="$("$GODOT_BIN" --headless --path godot -s tests/run_tests.gd 2>&1)"
+          echo "$OUTPUT"
+          if echo "$OUTPUT" | grep -qE "SCRIPT ERROR:|Compile Error:|ERROR: Failed to load script"; then
+            echo "ERROR: Godot reported script or compile errors" >&2
+            exit 1
+          fi
+          PASSED="$(echo "$OUTPUT" | sed -n 's/.*TEST_SUMMARY: passed=\([0-9][0-9]*\) failed=\([0-9][0-9]*\).*/\1/p' | tail -n 1)"
+          FAILED="$(echo "$OUTPUT" | sed -n 's/.*TEST_SUMMARY: passed=\([0-9][0-9]*\) failed=\([0-9][0-9]*\).*/\2/p' | tail -n 1)"
+          if [ -z "$PASSED" ] || [ "$PASSED" -le 0 ]; then
+            echo "ERROR: Expected > 0 passing tests, got '${PASSED:-none}'" >&2
+            exit 1
+          fi
+          if [ "${FAILED:-1}" -ne 0 ]; then
+            echo "ERROR: Expected 0 failed tests, got '${FAILED:-unknown}'" >&2
+            exit 1
+          fi

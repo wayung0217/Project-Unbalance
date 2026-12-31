@@ -1,0 +1,336 @@
+extends SceneTree
+
+const SimConst = preload("res://data/sim_constants.gd")
+const StateScript = preload("res://sim/game_state.gd")
+const EconomyScript = preload("res://sim/economy_engine.gd")
+const SessionScript = preload("res://sim/game_session.gd")
+
+var _passed: int = 0
+var _failed: int = 0
+var _failures: Array[String] = []
+
+
+func _init() -> void:
+	_run_test("q1_golden_path_and_serialization", _test_q1_golden_path_and_serialization)
+	_run_test("ever_falsified_ledger_irreversible_lock", _test_ever_falsified_ledger_irreversible_lock)
+	_run_test("deferred_vs_grey_pen_reversal_split", _test_deferred_vs_grey_pen_reversal_split)
+	_run_test("zero_audit_and_exposure_immunity", _test_zero_audit_and_exposure_immunity)
+	_run_test("stop_1800_overtime_and_defensive_boundaries", _test_stop_1800_overtime_and_defensive_boundaries)
+	_run_test("whitebox_formula_constants_and_stamp_costs", _test_whitebox_formula_constants_and_stamp_costs)
+	_run_test("unproven_prosecute_and_archive_index_tabs", _test_unproven_prosecute_and_archive_index_tabs)
+	_run_test("three_poison_requisition_and_cash_balance_guard", _test_three_poison_requisition_and_cash_balance_guard)
+
+	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
+	if _failed > 0 or _passed == 0:
+		for msg in _failures:
+			printerr("FAIL: " + msg)
+		quit(1)
+		return
+	quit(0)
+
+
+func _run_test(test_name: String, fn: Callable) -> void:
+	var before_failed: int = _failed
+	fn.call()
+	if _failed == before_failed:
+		_passed += 1
+		print("PASS: " + test_name)
+
+
+func _assert_true(cond: bool, label: String) -> void:
+	if not cond:
+		_failed += 1
+		_failures.append(label)
+
+
+func _assert_false(cond: bool, label: String) -> void:
+	_assert_true(not cond, label)
+
+
+func _assert_eq(actual: Variant, expected: Variant, label: String) -> void:
+	if actual != expected:
+		_failed += 1
+		_failures.append("%s (expected=%s actual=%s)" % [label, str(expected), str(actual)])
+
+
+func _assert_approx(actual: float, expected: float, eps: float, label: String) -> void:
+	if abs(actual - expected) > eps:
+		_failed += 1
+		_failures.append("%s (expected=%.6f actual=%.6f)" % [label, expected, actual])
+
+
+func _enter_q1_desk_review(session: SessionScript) -> void:
+	var r1: Dictionary = session.complete_morning_paper()
+	_assert_true(bool(r1.get("ok", false)), "complete_morning_paper ok")
+	var r2: Dictionary = session.submit_budget_allocation(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS)
+	_assert_true(bool(r2.get("ok", false)), "submit_budget_allocation ok")
+	var r3: Dictionary = session.complete_morning_filing()
+	_assert_true(bool(r3.get("ok", false)), "complete_morning_filing ok")
+
+
+func _test_q1_golden_path_and_serialization() -> void:
+	var session := SessionScript.new()
+	var s := session.get_state()
+	_assert_eq(s.quarter_index, 1, "initial quarter_index")
+	_assert_eq(s.act_index, 1, "initial act_index")
+	_assert_approx(s.off_balance_debt, 120.0, 0.0001, "initial off_balance_debt 120")
+	_assert_eq(s.phase, SimConst.PHASE_MORNING_PAPER, "initial phase")
+	_assert_eq(session.get_clock_label(), "09:00", "initial clock label 09:00")
+
+	_enter_q1_desk_review(session)
+	_assert_eq(s.clock_minutes, 150, "desk window starts at +150 min")
+	_assert_eq(session.get_clock_label(), "11:30", "clock label 11:30")
+
+	var read_res: Dictionary = session.read_document("RFM-1938-IND-004")
+	_assert_true(bool(read_res.get("ok", false)), "read IND-004 ok")
+	_assert_eq(int(read_res.get("time_spent_min", -1)), 0, "read costs 0 min")
+
+	var arch_res: Dictionary = session.pull_archive_doc("ARCHIVE_IND_1937_BASELINE")
+	_assert_true(bool(arch_res.get("ok", false)), "pull baseline archive ok")
+	_assert_eq(int(arch_res.get("time_spent_min", -1)), 15, "archive with index tabs costs 15 min")
+
+	var cmp_ok: Dictionary = session.red_pencil_compare(
+		"RFM-1938-IND-004",
+		"cracking_pipe_unit_price",
+		"ARCHIVE_IND_1937_BASELINE",
+		"cracking_pipe_unit_price"
+	)
+	_assert_true(bool(cmp_ok.get("ok", false)), "red pencil IND-004 ok")
+	_assert_true(bool(cmp_ok.get("found_flaw", false)), "IND-004 flaw detected")
+	_assert_eq(int(cmp_ok.get("time_spent_min", -1)), 30, "red pencil hit costs 30 min")
+
+	var stamp_ind: Dictionary = session.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	_assert_true(bool(stamp_ind.get("ok", false)), "stamp reduce IND-004 ok")
+	_assert_approx(float(stamp_ind.get("allocated_b", -1.0)), 28.0, 0.0001, "IND-004 reduced to 28B")
+	_assert_eq(int(stamp_ind.get("time_spent_min", -1)), 60, "Act 1 regular stamp costs 60 min")
+
+	var clock_before_miss: int = s.clock_minutes
+	var cmp_miss: Dictionary = session.red_pencil_compare(
+		"RFM-1938-BER-002",
+		"hospital_repair_amount",
+		"ARCHIVE_IND_1937_BASELINE",
+		"cracking_pipe_unit_price"
+	)
+	_assert_true(bool(cmp_miss.get("ok", false)), "red pencil miss call ok")
+	_assert_false(bool(cmp_miss.get("found_flaw", true)), "BER-002 has zero flaw")
+	_assert_eq(int(cmp_miss.get("time_spent_min", -1)), 30, "red pencil miss still costs 30 min")
+	_assert_eq(s.clock_minutes - clock_before_miss, 30, "clock advanced 30 min on miss")
+
+	var stamp_ber: Dictionary = session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	_assert_true(bool(stamp_ber.get("ok", false)), "stamp approve BER-002 ok")
+	_assert_approx(float(stamp_ber.get("allocated_b", -1.0)), 6.0, 0.0001, "BER-002 allocated 6B")
+
+	var phone_103: Dictionary = session.call_phone("103", "CONFIRM_AUDIT_STANDARD")
+	_assert_true(bool(phone_103.get("ok", false)), "call 103 ok")
+	_assert_eq(str(phone_103.get("stage", "")), "after_stamp", "phone 103 stage after_stamp")
+	_assert_eq(int(phone_103.get("time_spent_min", -1)), 30, "phone call costs 30 min")
+
+	var phone_103_repeat: Dictionary = session.call_phone("103", "REPORT_SAMPLING")
+	_assert_false(bool(phone_103_repeat.get("ok", true)), "redial 103 rejected in same phase")
+	_assert_eq(str(phone_103_repeat.get("error", "")), "already_called_this_phase", "redial error code")
+
+	var stop_res: Dictionary = session.stop_at_1800()
+	_assert_true(bool(stop_res.get("ok", false)), "stop_at_1800 ok")
+	_assert_eq(s.phase, SimConst.PHASE_LEDGER_SETTLEMENT, "entered LEDGER_SETTLEMENT")
+	_assert_false(s.night_locked_by_overtime, "berlin night remains unlocked")
+	_assert_approx(s.cash_rm, -18.0, 0.0001, "deficit before poison is -18B")
+
+	var blocked_finalize: Dictionary = session.finalize_ledger_settlement()
+	_assert_false(bool(blocked_finalize.get("ok", true)), "cannot pass quarter while cash_rm < 0")
+
+	var poison_res: Dictionary = session.apply_settlement_poison(18.0, 0.0, 0.0)
+	_assert_true(bool(poison_res.get("ok", false)), "issue 18B debt ok")
+	_assert_approx(s.cash_rm, 0.0, 0.0001, "cash_rm balanced to 0.0")
+	_assert_approx(s.off_balance_debt, 138.0, 0.0001, "off_balance_debt = 138B")
+
+	var fin_res: Dictionary = session.finalize_ledger_settlement()
+	_assert_true(bool(fin_res.get("ok", false)), "finalize settlement ok")
+	_assert_eq(s.phase, SimConst.PHASE_BERLIN_NIGHT, "entered BERLIN_NIGHT")
+	_assert_false(s.ever_falsified_ledger, "golden path keeps ever_falsified_ledger false")
+	_assert_approx(s.audit_cracks, 0.0, 0.0001, "golden path audit_cracks is 0")
+
+	var night_res: Dictionary = session.choose_berlin_night("BECKER_CAFE")
+	_assert_true(bool(night_res.get("ok", false)), "berlin night choice ok")
+	_assert_eq(s.phase, SimConst.PHASE_QUARTER_COMPLETE, "quarter complete")
+
+	var saved: Dictionary = session.save_state_dict()
+	var json_str: String = JSON.stringify(saved)
+	var reparsed: Variant = JSON.parse_string(json_str)
+	_assert_true(reparsed is Dictionary, "JSON round-trip valid dictionary")
+	var restored: StateScript = StateScript.from_dict(reparsed as Dictionary)
+	var restored_dict: Dictionary = restored.to_dict()
+	_assert_eq(JSON.stringify(restored_dict), json_str, "full serialization round-trip identical")
+
+
+func _test_ever_falsified_ledger_irreversible_lock() -> void:
+	var session_grey := SessionScript.new()
+	_enter_q1_desk_review(session_grey)
+	var grey_res: Dictionary = session_grey.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_GREY_PEN, {})
+	_assert_true(bool(grey_res.get("ok", false)), "grey pen applied ok")
+	var sg := session_grey.get_state()
+	_assert_true(sg.ever_falsified_ledger, "grey pen sets ever_falsified_ledger true")
+	_assert_true(sg.audit_cracks > 0.0, "grey pen raises audit_cracks")
+	sg.adjust_audit_cracks(-999.0)
+	_assert_approx(sg.audit_cracks, 0.0, 0.0001, "audit_cracks clamped to 0")
+	_assert_true(sg.ever_falsified_ledger, "ever_falsified_ledger remains true after audit reduction")
+
+	var session_def := SessionScript.new()
+	_enter_q1_desk_review(session_def)
+	session_def.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	session_def.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	session_def.stop_at_1800()
+	session_def.apply_settlement_poison(0.0, 24.0, 0.0)
+	var sd := session_def.get_state()
+	_assert_true(sd.ever_falsified_ledger, "deferred reversal sets ever_falsified_ledger true")
+	sd.adjust_audit_cracks(-500.0)
+	_assert_approx(sd.audit_cracks, 0.0, 0.0001, "deferred audit_cracks reduced to 0")
+	_assert_true(sd.ever_falsified_ledger, "deferred ever_falsified_ledger stays true")
+
+	var session_pros := SessionScript.new()
+	_enter_q1_desk_review(session_pros)
+	var pros_res: Dictionary = session_pros.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_PROSECUTE, {})
+	_assert_true(bool(pros_res.get("ok", false)), "unproven prosecute callable (zero spoiler)")
+	var sp := session_pros.get_state()
+	_assert_true(sp.ever_falsified_ledger, "unproven prosecute sets ever_falsified_ledger true")
+	sp.adjust_audit_cracks(-500.0)
+	_assert_true(sp.ever_falsified_ledger, "unproven prosecute ever_falsified_ledger stays true")
+
+
+func _test_deferred_vs_grey_pen_reversal_split() -> void:
+	var session := SessionScript.new()
+	_enter_q1_desk_review(session)
+	var grey_res: Dictionary = session.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_GREY_PEN, {})
+	_assert_true(bool(grey_res.get("ok", false)), "grey pen ok")
+	_assert_eq(int(grey_res.get("time_spent_min", -1)), 115, "grey pen costs 115 min")
+	_assert_eq(session.get_state().deferred_reversals.size(), 0, "grey pen adds zero deferred reversals")
+
+	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	var defer_amount: float = 20.0
+	var def_res: Dictionary = session.apply_settlement_poison(4.0, defer_amount, 0.0)
+	_assert_true(bool(def_res.get("ok", false)), "deferred poison ok")
+	var s := session.get_state()
+	_assert_eq(s.deferred_reversals.size(), 1, "exactly one reversal entry queued")
+	_assert_approx(session.get_due_reversals_for_quarter(2), 0.0, 0.0001, "no reversal at t+1")
+	_assert_approx(session.get_due_reversals_for_quarter(3), 1.2 * defer_amount, 0.0001, "1.2x reversal due at t+2")
+	_assert_approx(s.audit_cracks, SimConst.GREY_PEN_AUDIT_PENALTY + 0.15 * defer_amount, 0.0001, "audit delta matches formula")
+
+
+func _test_zero_audit_and_exposure_immunity() -> void:
+	var hostile_w: Dictionary = {
+		SimConst.FACTION_BANK: 50.0,
+		SimConst.FACTION_INDUSTRY: 100.0,
+		SimConst.FACTION_MILITARY: 200.0,
+		SimConst.FACTION_SECURITY: 999.0,
+	}
+	var shelter_s: Dictionary = {
+		SimConst.FACTION_BANK: 0.0,
+		SimConst.FACTION_INDUSTRY: 0.0,
+		SimConst.FACTION_MILITARY: 0.0,
+		SimConst.FACTION_SECURITY: 0.0,
+	}
+	var risk: float = EconomyScript.calc_risk_score(0.0, hostile_w, shelter_s, 0.0)
+	_assert_approx(risk, 0.0, 0.0001, "Risk_t must be 0 when Audit_t == 0 and DeskExposure_t == 0")
+
+	var risk_exposed: float = EconomyScript.calc_risk_score(0.0, hostile_w, shelter_s, 5.0)
+	_assert_approx(risk_exposed, 5.0, 0.0001, "Risk_t equals DeskExposure_t when Audit_t == 0")
+
+
+func _test_stop_1800_overtime_and_defensive_boundaries() -> void:
+	var s1 := SessionScript.new()
+	_enter_q1_desk_review(s1)
+	var stop_res: Dictionary = s1.stop_at_1800()
+	_assert_true(bool(stop_res.get("ok", false)), "stop_at_1800 with pending docs ok")
+	var st1 := s1.get_state()
+	_assert_eq(st1.on_1800_default_log.size(), 2, "both pending docs handled by on_1800_default")
+	_assert_true(st1.ever_falsified_ledger, "18:00 deputy signing fake IND-004 sets ever_falsified_ledger")
+	_assert_eq(st1.hidden_deputy_liability, 1, "deputy liability incremented for IND-004 fake")
+	_assert_eq(str(st1.document_states["RFM-1938-BER-002"]["stamp_type"]), SimConst.STAMP_REJECT, "BER-002 deferred return at 18:00")
+	_assert_false(st1.night_locked_by_overtime, "stop_at_1800 preserves berlin night")
+
+	var s2 := SessionScript.new()
+	_enter_q1_desk_review(s2)
+	var ot_res: Dictionary = s2.continue_overtime()
+	_assert_true(bool(ot_res.get("ok", false)), "continue_overtime ok")
+	_assert_true(s2.get_state().overtime_used, "overtime_used true")
+	_assert_true(s2.get_state().night_locked_by_overtime, "overtime locks berlin night")
+	_assert_eq(s2.get_state().family_estrangement, 1, "overtime adds family estrangement")
+	s2.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	s2.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	s2.finish_overtime_to_settlement()
+	s2.apply_settlement_poison(24.0, 0.0, 0.0)
+	var fin_ot: Dictionary = s2.finalize_ledger_settlement()
+	_assert_true(bool(fin_ot.get("ok", false)), "finalize after overtime ok")
+	_assert_eq(s2.get_state().phase, SimConst.PHASE_QUARTER_COMPLETE, "overtime skips BERLIN_NIGHT")
+	var blocked_night: Dictionary = s2.choose_berlin_night("HOME_DINNER")
+	_assert_false(bool(blocked_night.get("ok", true)), "cannot enter BERLIN_NIGHT after overtime")
+
+	var s3 := SessionScript.new()
+	_enter_q1_desk_review(s3)
+	var bad_doc: Dictionary = s3.apply_stamp("NON_EXISTENT_DOC", SimConst.STAMP_APPROVE, {})
+	_assert_false(bool(bad_doc.get("ok", true)), "invalid doc_id safely rejected")
+	var bad_reduce: Dictionary = s3.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": -5.0})
+	_assert_false(bool(bad_reduce.get("ok", true)), "negative reduction safely rejected")
+	var over_reduce: Dictionary = s3.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 999.0})
+	_assert_false(bool(over_reduce.get("ok", true)), "excessive reduction safely rejected")
+	var first_stamp: Dictionary = s3.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	_assert_true(bool(first_stamp.get("ok", false)), "first valid stamp ok")
+	var clock_after_first: int = s3.get_state().clock_minutes
+	var dup_stamp: Dictionary = s3.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REJECT, {})
+	_assert_false(bool(dup_stamp.get("ok", true)), "duplicate stamp rejected")
+	_assert_eq(s3.get_state().clock_minutes, clock_after_first, "duplicate stamp costs 0 extra min")
+
+
+func _test_whitebox_formula_constants_and_stamp_costs() -> void:
+	_assert_approx(EconomyScript.calc_inflation_multiplier(120.0), 1.0, 0.0001, "I_t at D=120 is 1.0")
+	var expected_220: float = 1.0 + 0.0008 * 100.0 + 0.0000012 * 10000.0
+	_assert_approx(EconomyScript.calc_inflation_multiplier(220.0), expected_220, 0.0001, "I_t at D=220 exact")
+	_assert_approx(EconomyScript.calc_ration_rate(10.0, 1000.0, SimConst.SEASON_WINTER), 0.15, 0.0001, "R_t clamped to min 0.15")
+	_assert_approx(EconomyScript.calc_ration_rate(5000.0, 800.0, SimConst.SEASON_SUMMER), 1.0, 0.0001, "R_t clamped to max 1.0")
+	_assert_approx(EconomyScript.get_season_coeff(SimConst.SEASON_SPRING), 1.0, 0.0001, "spring coeff 1.0")
+	_assert_approx(EconomyScript.get_season_coeff(SimConst.SEASON_SUMMER), 1.0, 0.0001, "summer coeff 1.0")
+	_assert_approx(EconomyScript.get_season_coeff(SimConst.SEASON_EARLY_SPRING), 1.2, 0.0001, "early spring coeff 1.2")
+	_assert_approx(EconomyScript.get_season_coeff(SimConst.SEASON_WINTER), 1.5, 0.0001, "winter coeff 1.5")
+
+	var session := SessionScript.new()
+	_assert_eq(session.get_available_stamps().size(), 5, "always 4+1 stamps exposed")
+	session.get_state().act_index = 1
+	_assert_eq(session.get_stamp_cost_min(SimConst.STAMP_APPROVE), 60, "act 1 stamp 60")
+	session.get_state().act_index = 2
+	_assert_eq(session.get_stamp_cost_min(SimConst.STAMP_REDUCE), 75, "act 2 stamp 75")
+	session.get_state().act_index = 3
+	_assert_eq(session.get_stamp_cost_min(SimConst.STAMP_REJECT), 85, "act 3 stamp 85")
+	session.get_state().act_index = 4
+	_assert_eq(session.get_stamp_cost_min(SimConst.STAMP_PROSECUTE), 95, "act 4 stamp 95")
+	_assert_eq(session.get_stamp_cost_min(SimConst.STAMP_GREY_PEN), 115, "grey pen always 115")
+
+
+func _test_unproven_prosecute_and_archive_index_tabs() -> void:
+	var session := SessionScript.new()
+	_enter_q1_desk_review(session)
+	session.get_state().has_deputy_index_tabs = false
+	var arch_slow: Dictionary = session.pull_archive_doc("ARCHIVE_IND_1937_BASELINE")
+	_assert_true(bool(arch_slow.get("ok", false)), "pull archive without tabs ok")
+	_assert_eq(int(arch_slow.get("time_spent_min", -1)), 35, "archive without index tabs costs 35 min")
+
+	var dep_res: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
+	_assert_true(bool(dep_res.get("ok", false)), "deputy audit ok")
+	_assert_eq(int(dep_res.get("time_spent_min", -1)), 40, "deputy audit costs 40 min")
+
+
+func _test_three_poison_requisition_and_cash_balance_guard() -> void:
+	var session := SessionScript.new()
+	_enter_q1_desk_review(session)
+	session.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	var s := session.get_state()
+	_assert_approx(s.cash_rm, -24.0, 0.0001, "full approve deficit -24B")
+
+	var bad_req: Dictionary = session.apply_settlement_poison(0.0, 0.0, 99999.0)
+	_assert_false(bool(bad_req.get("ok", true)), "cannot requisition beyond physical pool")
+
+	var req_res: Dictionary = session.apply_settlement_poison(14.0, 0.0, 100.0)
+	_assert_true(bool(req_res.get("ok", false)), "requisition 100W tons + issue 14B debt ok")
+	_assert_approx(s.civil_goods, 900.0, 0.0001, "physical civil pool conserved (1000-100)")
+	_assert_approx(s.cash_rm, 0.0, 0.0001, "100W tons yields 10B + 14B = 24B")
