@@ -46,6 +46,25 @@ AI_SLOP_BLACKLIST = (
     "ARCHIVE_",
 )
 
+NARRATIVE_SLOP_BLACKLIST = (
+    "點擊",
+    "按鈕",
+    "歸零",
+    "不僅是",
+    "更是",
+    "在這個時代",
+    "冰冷的數字",
+)
+
+NARRATIVE_JSON_SECTIONS = {
+    "handover_note",
+    "phone_extensions",
+    "deputy_audit_copy_doc",
+    "morning_paper",
+    "drawer_items",
+    "berlin_night_choices",
+}
+
 BUTTON_WHITELIST_PREFIXES = (
     "dialogue_",
     "field_",
@@ -239,15 +258,18 @@ def scan_json_value(
     lines: list[str],
     violations: list[str],
     parent_key: str = "",
+    in_narrative: bool = False,
 ) -> None:
     if isinstance(node, dict):
         for k, v in node.items():
-            if is_non_display_key(str(k)):
+            k_str = str(k)
+            if is_non_display_key(k_str):
                 continue
-            scan_json_value(v, path, lines, violations, str(k))
+            child_narrative = in_narrative or (k_str in NARRATIVE_JSON_SECTIONS)
+            scan_json_value(v, path, lines, violations, k_str, child_narrative)
     elif isinstance(node, list):
         for item in node:
-            scan_json_value(item, path, lines, violations, parent_key)
+            scan_json_value(item, path, lines, violations, parent_key, in_narrative)
     elif isinstance(node, str):
         if RES_PATH_RE.match(node) or SNAKE_ID_RE.match(node):
             return
@@ -268,6 +290,16 @@ def scan_json_value(
             f"JSON field '{parent_key}'",
             check_internal_code=True,
         )
+        if in_narrative:
+            for bad in NARRATIVE_SLOP_BLACKLIST:
+                if bad in node:
+                    report(
+                        violations,
+                        path,
+                        line_no,
+                        "FORBIDDEN_NARRATIVE_SLOP",
+                        f"Forbidden narrative/tutorial slop phrase '{bad}' in JSON field '{parent_key}': {node}",
+                    )
 
 
 def collect_var_types(text: str) -> dict[str, str]:

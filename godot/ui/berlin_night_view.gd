@@ -278,6 +278,13 @@ func show_quarter_receipt(session: SessionScript) -> void:
 		ThemeScript.apply_label_style(receipt_row, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
 		_receipt_docs_box.add_child(receipt_row)
 
+	if bool(s.flags.get("flag_ind_kickback_exposed", false)):
+		var receipt_kickback_lbl := Label.new()
+		receipt_kickback_lbl.text = "萊茵工業運輸社已遭審計院立案追查，林德納派系反彈。"
+		receipt_kickback_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_label_style(receipt_kickback_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.RED_PENCIL_LINE)
+		_receipt_docs_box.add_child(receipt_kickback_lbl)
+
 	for child in _receipt_metrics_box.get_children():
 		child.queue_free()
 

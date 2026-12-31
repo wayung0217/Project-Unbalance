@@ -131,6 +131,7 @@ var _red_first_doc: String = ""
 var _red_first_field: String = ""
 var _focus_open: bool = false
 var _dock_visible: bool = false
+var _ledger_return_to_review: bool = false
 var _sys_menu_open: bool = false
 var _save_opened_from_sys: bool = false
 
@@ -418,8 +419,9 @@ func _build_focus_layer() -> void:
 	_ledger_overlay = LedgerViewScript.new()
 	_ledger_overlay.apply_poison_requested.connect(_on_apply_poison_requested)
 	_ledger_overlay.finalize_requested.connect(_on_finalize_ledger_requested)
-	_ledger_overlay.close_requested.connect(close_focus)
+	_ledger_overlay.close_requested.connect(_on_ledger_close_requested)
 	_ledger_overlay.start_settlement_requested.connect(func() -> void:
+		_ledger_return_to_review = false
 		_show_focus_view(_end_of_day_overlay)
 	)
 	_focus_layer.add_child(_ledger_overlay)
@@ -908,9 +910,12 @@ func _build_dossier_review_overlay() -> void:
 
 	var ledger_btn := Button.new()
 	ledger_btn.name = "OpenLedgerFromDeskBtn"
-	ledger_btn.text = "翻帳簿"
+	ledger_btn.text = "翻帳本"
 	ThemeScript.apply_button_style(ledger_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_SHADOW, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 14, 6)
-	ledger_btn.pressed.connect(func() -> void: open_ledger_book("books"))
+	ledger_btn.pressed.connect(func() -> void:
+		_ledger_return_to_review = true
+		open_ledger_book("books")
+	)
 	top_row.add_child(ledger_btn)
 
 	var spacer := Control.new()
@@ -1206,22 +1211,30 @@ func _build_phone_overlay() -> void:
 	ThemeScript.apply_label_style(_dialogue_role_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
 	left_col.add_child(_dialogue_role_lbl)
 
-	var ext_row := HBoxContainer.new()
-	ext_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	ext_row.add_theme_constant_override("separation", 8)
-	left_col.add_child(ext_row)
+	var ext_col := VBoxContainer.new()
+	ext_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	ext_col.add_theme_constant_override("separation", 8)
+	left_col.add_child(ext_col)
 
-	for ext_id in ["101", "102", "103"]:
+	var ext_specs: Array[Array] = [
+		["101", "101 貝爾格"],
+		["102", "102 馬丁"],
+		["103", "103 迪特里希"],
+	]
+	for spec in ext_specs:
+		var ext_id: String = str(spec[0])
+		var ext_label: String = str(spec[1])
 		var e_btn := Button.new()
 		e_btn.name = "ExtBtn_" + ext_id
-		e_btn.text = ext_id
-		e_btn.custom_minimum_size = Vector2(68, 40)
-		ThemeScript.apply_button_style(e_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_MONO, 1, 8, 6)
+		e_btn.text = ext_label
+		e_btn.custom_minimum_size = Vector2(216, 42)
+		e_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ThemeScript.apply_button_style(e_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 1, 14, 6)
 		e_btn.pressed.connect(func() -> void:
 			_phone_selected_ext = ext_id
 			_refresh_phone_view()
 		)
-		ext_row.add_child(e_btn)
+		ext_col.add_child(e_btn)
 
 	_martin_audit_btn = Button.new()
 	_martin_audit_btn.name = "DispatchMartinAuditBtn"
@@ -1731,6 +1744,7 @@ func _on_prop_clicked(prop_id: String) -> void:
 				_phone_memo_prop.set_unread_highlight(false)
 			open_phone_dialogue()
 		"ledger":
+			_ledger_return_to_review = false
 			open_ledger_book()
 		"clock", "pocket_watch":
 			open_ledger_or_end_of_day()
@@ -1827,11 +1841,14 @@ func _collect_notices() -> Array:
 			"body": "林德納處長來電表示：魯爾二廠鋼構批次核減 6 億馬克已造成分包商停工抗議，請總主計長於下一季重審時給予明確交待。",
 		})
 	elif bool(st.flags.get("PROSECUTED_RFM-1938-IND-004", false)):
+		var body_txt: String = "魯爾合成燃料二廠浮報採購案已由第二複核庭立案，相關派系已透過次長室多次查詢貴室承辦紀錄。"
+		if bool(st.flags.get("flag_ind_kickback_exposed", false)):
+			body_txt += "\n\n馬丁查獲之空殼代理行「萊茵工業運輸社」已同步列入追查清單，林德納派系反彈劇烈。"
 		items.append({
 			"short_label": "移送回執",
 			"tone": "telegram",
 			"title": "審計院立案移送急件回執",
-			"body": "魯爾合成燃料二廠浮報採購案已由第二複核庭立案，相關派系已透過次長室多次查詢貴室承辦紀錄。",
+			"body": body_txt,
 		})
 	if bool(st.flags.get("Q1_BER_OVER_REDUCED", false)):
 		items.append({
@@ -2008,7 +2025,18 @@ func _show_focus_view(target: CanvasItem) -> void:
 	_focus_tween.tween_property(target, "modulate:a", 1.0, ThemeScript.VIEW_TRANS_DURATION)
 
 
+func _on_ledger_close_requested() -> void:
+	if _ledger_return_to_review:
+		_ledger_return_to_review = false
+		_show_focus_view(_dossier_overlay)
+		_update_stamp_dock_visibility()
+		_sync_all_visuals()
+		return
+	close_focus()
+
+
 func close_focus() -> void:
+	_ledger_return_to_review = false
 	_stamp_popover.visible = false
 	_set_red_pencil_mode(false)
 	for child in _focus_layer.get_children():
@@ -2536,7 +2564,16 @@ func _refresh_phone_view() -> void:
 		var single_reply: String = str(log_entry.get("response", ""))
 		if not single_reply.is_empty():
 			_append_dialogue_line(speaker_name, single_reply, ThemeScript.INK_PRIMARY)
+		if _phone_selected_ext == "102":
+			var late_line_called: String = str(st.flags.get("MARTIN_LATE_DISPATCH_REPLY", ""))
+			if not late_line_called.is_empty():
+				_append_dialogue_line(speaker_name, late_line_called, ThemeScript.RED_PENCIL_LINE)
 		return
+
+	if _phone_selected_ext == "102":
+		var late_line: String = str(st.flags.get("MARTIN_LATE_DISPATCH_REPLY", ""))
+		if not late_line.is_empty():
+			_append_dialogue_line(speaker_name, late_line, ThemeScript.RED_PENCIL_LINE)
 
 	for c in ext_data.get("choices", []):
 		var cid: String = str(c.get("choice_id", ""))
@@ -2916,7 +2953,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	await _save_shot(target_dir, "07_family_photo_back.png")
 
 	_phone_selected_ext = "102"
-	session.call_phone("102", "CONFIRM_INDEX_TABS")
+	session.call_phone("102", "ASK_PREDECESSOR")
 	session.dispatch_deputy_audit("RFM-1938-IND-004")
 	open_phone_dialogue()
 	_snap_focus_opaque(_phone_overlay)
@@ -2949,6 +2986,20 @@ func _run_visual_capture(target_dir: String) -> void:
 			_red_pencil_overlay.add_bound_evidence_link(ind_card, "cracking_pipe_unit_price", arch_card, "cracking_pipe_unit_price")
 	_sync_all_visuals()
 	await _save_shot(target_dir, "09_dossier_review_stamps.png")
+
+	open_desk_document("RFM-1938-BER-002")
+	_ensure_archive_card_on_desk("RFM-1938-IND-004-A", true)
+	var ber_card: PaperCardScript = _open_cards.get("RFM-1938-BER-002", null)
+	var note_card: PaperCardScript = _open_cards.get("RFM-1938-IND-004-A", null)
+	if ind_card != null and ber_card != null and note_card != null:
+		ind_card.position = Vector2(180, 46)
+		ber_card.position = Vector2(460, 110)
+		note_card.position = Vector2(820, 160)
+		ber_card.move_to_front()
+		_select_doc("RFM-1938-BER-002")
+	await _wait_frames(3)
+	await _save_shot(target_dir, "14_overlapping_cards.png")
+	collapse_paper_card("RFM-1938-IND-004-A")
 
 	session.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
 	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})

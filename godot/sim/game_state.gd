@@ -39,6 +39,7 @@ var deferred_reversals: Array = []
 var pending_heavy_ind_investments: Array = []
 var faction_w: Dictionary = {}
 var faction_s: Dictionary = {}
+var character_trust: Dictionary = {}
 
 var family_cash: float = SimConst.Q1_FAMILY_CASH_START_RM
 var family_estrangement: int = 0
@@ -69,6 +70,11 @@ func _init() -> void:
 	for faction_id in SimConst.ALL_FACTIONS:
 		faction_w[faction_id] = 0.0
 		faction_s[faction_id] = 0.0
+	character_trust = {
+		SimConst.TRUST_CHAR_BERG: 0,
+		SimConst.TRUST_CHAR_MARTIN: 0,
+		SimConst.TRUST_CHAR_DIETRICH: 0,
+	}
 	budget_alloc_ratios = SimConst.DEFAULT_BUDGET_ALLOC_RATIOS.duplicate(true)
 
 
@@ -90,6 +96,10 @@ func add_faction_shelter(faction_id: String, delta: float) -> void:
 	if not faction_s.has(faction_id):
 		faction_s[faction_id] = 0.0
 	faction_s[faction_id] = max(0.0, float(faction_s[faction_id]) + delta)
+
+
+func add_character_trust(char_key: String, delta: int) -> void:
+	character_trust[char_key] = int(character_trust.get(char_key, 0)) + delta
 
 
 func advance_clock(minutes: int) -> void:
@@ -138,6 +148,7 @@ func to_dict() -> Dictionary:
 		"pending_heavy_ind_investments": pending_heavy_ind_investments.duplicate(true),
 		"faction_w": faction_w.duplicate(true),
 		"faction_s": faction_s.duplicate(true),
+		"character_trust": character_trust.duplicate(true),
 		"family_cash": family_cash,
 		"family_estrangement": family_estrangement,
 		"family_size_coeff": family_size_coeff,
@@ -202,6 +213,14 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	s.pending_heavy_ind_investments = (data.get("pending_heavy_ind_investments", []) as Array).duplicate(true)
 	s.faction_w = (data.get("faction_w", {}) as Dictionary).duplicate(true)
 	s.faction_s = (data.get("faction_s", {}) as Dictionary).duplicate(true)
+	s.character_trust = {}
+	var raw_trust: Dictionary = data.get("character_trust", {})
+	for char_key in [SimConst.TRUST_CHAR_BERG, SimConst.TRUST_CHAR_MARTIN, SimConst.TRUST_CHAR_DIETRICH]:
+		s.character_trust[char_key] = int(raw_trust.get(char_key, 0))
+	for extra_key in raw_trust.keys():
+		var k_str: String = str(extra_key)
+		if not s.character_trust.has(k_str):
+			s.character_trust[k_str] = int(raw_trust[extra_key])
 	for faction_id in SimConst.ALL_FACTIONS:
 		if not s.faction_w.has(faction_id):
 			s.faction_w[faction_id] = 0.0

@@ -279,7 +279,10 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 		var eq_b: bool = str(match_spec.get("field_b", "")) == field_b
 		if eq_a and eq_ref and eq_b:
 			found_flaw = true
-			summary = str(match_spec.get("summary", ""))
+			if doc_id == "RFM-1938-IND-004" and ref_id == SimConst.DEPUTY_AUDIT_COPY_DOC_ID:
+				summary = "對照馬丁現場密查便條 RFM-1938-IND-004-A，魯爾二廠實際入廠鋼管每噸 1000 馬克，差額每噸 180 馬克流向萊茵工業運輸社，160 份分包合計抽水 6 億馬克。"
+			else:
+				summary = str(match_spec.get("summary", ""))
 			doc_state["evidence_found"] = true
 			doc_state["evidence_summary"] = summary
 	state.document_states[doc_id] = doc_state
@@ -340,45 +343,42 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 	var phone_note: String = ""
 	var phone_receipt: String = ""
 	if ext_id == "101":
-		if choice_id == "CHECK_TREASURY_RULE":
-			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.PHONE_101_TREASURY_BANK_S_DELTA)
-			state.flags["PHONE_101_BERG_STANCE"] = "TREASURY_RULE"
-			phone_note = "總理府底線：明帳歸零"
-			phone_receipt = "次長辦公室已記下你的立場，承諾於央行方向代為周旋"
-			_append_phone_memo(ext_id, "貝爾格重申總理府底線：季末明帳必須歸零，不得見紅。")
-		elif choice_id == "REPORT_PROGRESS":
-			state.add_faction_shelter(SimConst.FACTION_INDUSTRY, SimConst.PHONE_101_PROGRESS_IND_S_DELTA)
-			state.add_faction_hostility(SimConst.FACTION_BANK, SimConst.PHONE_101_PROGRESS_BANK_W_DELTA)
-			state.flags["PHONE_101_BERG_STANCE"] = "REPORT_PROGRESS"
-			phone_note = "已代向林德納通報進度"
-			phone_receipt = "次長辦公室已記下你的立場，重工擴產處暫緩施壓"
-			_append_phone_memo(ext_id, "林德納已致電貝爾格催辦鋼構撥款，傍晚前須有定論。")
+		if choice_id == "PROBE_IND_LIMIT":
+			state.flags["flag_berg_warned_ind_margin"] = true
+			state.add_character_trust(SimConst.TRUST_CHAR_BERG, SimConst.TRUST_DELTA_PHONE)
+			phone_note = "貝爾格暗示：元帥只看總盤與軍備，砍單價須有紙本憑證"
+			phone_receipt = "次長辦公室已掛線，通話紀錄已記入備忘"
+			_append_phone_memo(ext_id, "貝爾格暗示：元帥只看總盤與軍備，砍單價須有紙本憑證")
+		elif choice_id == "PROBE_HOSPITAL_SIGN":
+			state.flags["flag_berg_flagged_hospital_risk"] = true
+			phone_note = "貝爾格提醒：市立醫院人事屬內政部清理範圍，切勿替人背書"
+			phone_receipt = "次長辦公室已掛線，通話紀錄已記入備忘"
+			_append_phone_memo(ext_id, "貝爾格提醒：市立醫院人事屬內政部清理範圍，切勿替人背書")
 	elif ext_id == "102":
-		if choice_id == "CONFIRM_INDEX_TABS":
-			delivered_archive_id = SimConst.Q1_BASELINE_ARCHIVE_DOC_ID
-			if not state.pulled_archive_docs.has(delivered_archive_id):
-				state.pulled_archive_docs.append(delivered_archive_id)
-			state.flags["MARTIN_DELIVERED_IND_001"] = true
-			phone_note = "已將 RFM-1937-IND-001 送上案頭"
-			phone_receipt = "馬丁已把 1937 工業部基準表放到你的審閱桌上"
-			_append_phone_memo(ext_id, "馬丁已將 RFM-1937-IND-001 工業部基準表送至案頭審閱區。")
-		elif choice_id == "CHECK_SCHEDULE":
-			state.flags["MARTIN_CONFIRMED_1800_RULE"] = true
-			phone_note = "已確認 18:00 收發封袋規矩"
-			phone_receipt = "收發科已排定 18:00 準點封袋，未批案將依舊規代辦"
-			_append_phone_memo(ext_id, "收發處 18:00 準點鎖箱，未批公文將由副手依舊規代辦。")
+		if choice_id == "ASK_PREDECESSOR":
+			state.flags["flag_martin_shared_predecessor_truth"] = true
+			state.add_character_trust(SimConst.TRUST_CHAR_MARTIN, SimConst.TRUST_DELTA_PHONE)
+			phone_note = "馬丁轉述前任遺言：四年計畫署帳目有人中飽私囊"
+			phone_receipt = "馬丁已將前任線索交代完畢"
+			_append_phone_memo(ext_id, "馬丁轉述前任遺言：四年計畫署帳目有人中飽私囊")
+		elif choice_id == "HOLD_IND_COURIER":
+			state.flags["flag_martin_delayed_ind_push"] = true
+			state.add_character_trust(SimConst.TRUST_CHAR_MARTIN, SimConst.TRUST_DELTA_PHONE)
+			state.add_faction_hostility(SimConst.FACTION_INDUSTRY, SimConst.IND_DELAY_PUSH_W_DELTA)
+			phone_note = "馬丁壓下四年計畫署急件，已與林德納結下梁子"
+			phone_receipt = "收發口已攔下四年計畫署急件"
+			_append_phone_memo(ext_id, "馬丁壓下四年計畫署急件，已與林德納結下梁子")
 	elif ext_id == "103":
-		if choice_id == "REPORT_SAMPLING":
-			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.PHONE_103_REPORT_AUDITOR_S_DELTA)
-			state.flags["DIETRICH_SAMPLING_FILED"] = true
-			phone_note = "已正式備案：魯爾抽樣覆核"
-			phone_receipt = "審計院已將貴室覆核記錄入簿，日後移送查辦將獲採信"
-			_append_phone_memo(ext_id, "已向審計院預先報備覆核魯爾抽樣憑證，紀錄入簿。")
-		elif choice_id == "CONFIRM_AUDIT_STANDARD":
-			state.flags["DIETRICH_STANDARD_NOTED"] = true
-			phone_note = "已確認移送實證受理標準"
-			phone_receipt = "審計院已說明立案要件，移送查辦須附紅筆基準實證"
-			_append_phone_memo(ext_id, "審計院僅受理附基準表紅筆實證之移送案件。")
+		if choice_id == "PROBE_AUDIT_IND":
+			state.flags["flag_dietrich_ind_boundary"] = true
+			phone_note = "迪特里希底線：移送四年計畫署必須附硬憑證，否則退件記過"
+			phone_receipt = "審計院已說明立案要件，移送須附硬憑證"
+			_append_phone_memo(ext_id, "迪特里希底線：移送四年計畫署必須附硬憑證，否則退件記過")
+		elif choice_id == "PROBE_AUDIT_STERN":
+			state.flags["flag_dietrich_hospital_deflected"] = true
+			phone_note = "迪特里希對斯特恩醫師簽名拒絕表態，僅稱按程序核對"
+			phone_receipt = "審計院對斯特恩醫師簽名不置可否"
+			_append_phone_memo(ext_id, "迪特里希對斯特恩醫師簽名拒絕表態，僅稱按程序核對")
 
 	if not phone_note.is_empty():
 		state.flags["PHONE_NOTE_" + ext_id] = phone_note
@@ -425,8 +425,12 @@ func dispatch_deputy_audit(doc_id: String) -> Dictionary:
 		return {"ok": false, "error": "already_deputy_audited", "time_spent_min": 0}
 	var is_late: bool = state.clock_minutes >= SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN
 	state.advance_clock(SimConst.TIME_DEPUTY_AUDIT_MIN)
+	var late_reply: String = ""
 	if is_late:
 		state.hidden_deputy_strain += SimConst.DEPUTY_STRAIN_DELTA
+		state.flags["flag_martin_missed_clinic_q1"] = true
+		late_reply = "已經快五點了，我先跑這趟，小女兒的藥晚點再託鄰居去拿"
+		state.flags["MARTIN_LATE_DISPATCH_REPLY"] = late_reply
 	doc_state["deputy_audited"] = true
 	state.document_states[doc_id] = doc_state
 
@@ -439,15 +443,20 @@ func dispatch_deputy_audit(doc_id: String) -> Dictionary:
 		if not state.archive_docs.has(created_archive_id):
 			state.archive_docs.append(created_archive_id)
 		state.flags["MARTIN_AUDIT_COPY_CREATED"] = true
-		state.flags["PHONE_NOTE_102"] = "已帶回魯爾二廠抄件入櫃"
-		state.flags["PHONE_RECEIPT_102"] = "馬丁已完成現場協查，抄件 %s 已歸入工業部卷宗櫃" % created_archive_id
-		_append_phone_memo("102", "馬丁已完成協查，抄件 %s 已歸入工業部卷宗櫃。" % created_archive_id)
+		state.flags["PHONE_NOTE_102"] = "馬丁查回萊茵工業運輸社抽成密查便條"
+		if is_late:
+			state.flags["PHONE_RECEIPT_102"] = "%s。密查便條 %s 已歸入工業部卷宗櫃" % [late_reply, created_archive_id]
+			_append_phone_memo("102", late_reply)
+		else:
+			state.flags["PHONE_RECEIPT_102"] = "馬丁已完成現場密查，便條 %s 已歸入工業部卷宗櫃" % created_archive_id
+		_append_phone_memo("102", "馬丁帶回密查便條 %s：差額流向萊茵工業運輸社。" % created_archive_id)
 	return {
 		"ok": true,
 		"error": "",
 		"time_spent_min": SimConst.TIME_DEPUTY_AUDIT_MIN,
 		"clock_minutes": state.clock_minutes,
 		"late_dispatch": is_late,
+		"late_reply": late_reply,
 		"created_archive_id": created_archive_id,
 	}
 
@@ -500,6 +509,10 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 			state.add_faction_hostility(SimConst.FACTION_INDUSTRY, SimConst.PROVEN_PROSECUTE_FACTION_W_DELTA)
 			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.PROVEN_PROSECUTE_AUDITOR_S_DELTA)
 			state.flags["PROSECUTED_" + doc_id] = true
+			if doc_id == "RFM-1938-IND-004" and bool(doc_state.get("deputy_audited", false)):
+				state.flags["flag_ind_kickback_exposed"] = true
+				state.add_character_trust(SimConst.TRUST_CHAR_DIETRICH, SimConst.TRUST_DELTA_KICKBACK_EXPOSED)
+				state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.KICKBACK_EXPOSED_AUDITOR_S_DELTA)
 		else:
 			state.adjust_audit_cracks(SimConst.UNPROVEN_PROSECUTE_AUDIT_PENALTY)
 			state.mark_ledger_falsified()

@@ -32,6 +32,9 @@ func _initialize() -> void:
 	_run_test("pocket_watch_sync_and_q1_handover_defaults", _test_pocket_watch_sync_and_q1_handover_defaults)
 	await _run_test_async("archive_focus_fallback_and_drag_stamp_bump", _test_archive_focus_fallback_and_drag_stamp_bump)
 	_run_test("phone_contact_note_and_receipt_update", _test_phone_contact_note_and_receipt_update)
+	await _run_test_async("stage38_card_zorder_and_field_drag", _test_stage38_card_zorder_and_field_drag)
+	_run_test("stage38_ledger_return_stack", _test_stage38_ledger_return_stack)
+	_run_test("stage38_phone_names_flags_and_kickback", _test_stage38_phone_names_flags_and_kickback)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -141,12 +144,12 @@ func _test_q1_golden_path_and_serialization() -> void:
 	_assert_true(bool(stamp_ber.get("ok", false)), "stamp approve BER-002 ok")
 	_assert_approx(float(stamp_ber.get("allocated_b", -1.0)), 6.0, 0.0001, "BER-002 allocated 6B")
 
-	var phone_103: Dictionary = session.call_phone("103", "CONFIRM_AUDIT_STANDARD")
+	var phone_103: Dictionary = session.call_phone("103", "PROBE_AUDIT_IND")
 	_assert_true(bool(phone_103.get("ok", false)), "call 103 ok")
 	_assert_eq(str(phone_103.get("stage", "")), "after_stamp", "phone 103 stage after_stamp")
 	_assert_eq(int(phone_103.get("time_spent_min", -1)), 30, "phone call costs 30 min")
 
-	var phone_103_repeat: Dictionary = session.call_phone("103", "REPORT_SAMPLING")
+	var phone_103_repeat: Dictionary = session.call_phone("103", "PROBE_AUDIT_STERN")
 	_assert_false(bool(phone_103_repeat.get("ok", true)), "redial 103 rejected in same phase")
 	_assert_eq(str(phone_103_repeat.get("error", "")), "already_called_this_phase", "redial error code")
 
@@ -631,30 +634,32 @@ func _test_phone_consequences_no_duplicate_and_deputy_copy() -> void:
 	_enter_q1_desk_review(session)
 	var st := session.get_state()
 
-	var bank_s_before: float = float(st.faction_s.get(SimConst.FACTION_BANK, 0.0))
-	var r101: Dictionary = session.call_phone("101", "CHECK_TREASURY_RULE")
+	var r101: Dictionary = session.call_phone("101", "PROBE_IND_LIMIT")
 	_assert_true(bool(r101.get("ok", false)), "call 101 ok")
-	_assert_true(float(st.faction_s.get(SimConst.FACTION_BANK, 0.0)) > bank_s_before, "101 increases bank shelter")
+	_assert_true(bool(st.flags.get("flag_berg_warned_ind_margin", false)), "101 sets flag_berg_warned_ind_margin")
+	_assert_eq(int(st.character_trust.get("berg", 0)), 1, "101 increases berg trust by 1")
 	_assert_eq(str(r101.get("response", "")), str(r101.get("reply_followup", "")), "101 stores single non-duplicated reply")
 
-	var r102: Dictionary = session.call_phone("102", "CONFIRM_INDEX_TABS")
+	var r102: Dictionary = session.call_phone("102", "ASK_PREDECESSOR")
 	_assert_true(bool(r102.get("ok", false)), "call 102 ok")
-	_assert_eq(str(r102.get("delivered_archive_id", "")), "RFM-1937-IND-001", "102 delivers RFM-1937-IND-001")
-	_assert_true(st.pulled_archive_docs.has("RFM-1937-IND-001"), "RFM-1937-IND-001 recorded in pulled_archive_docs")
+	_assert_true(bool(st.flags.get("flag_martin_shared_predecessor_truth", false)), "102 sets flag_martin_shared_predecessor_truth")
+	_assert_eq(int(st.character_trust.get("martin", 0)), 1, "102 increases martin trust by 1")
 
 	var dep_res: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
 	_assert_true(bool(dep_res.get("ok", false)), "dispatch martin audit ok")
 	_assert_eq(str(dep_res.get("created_archive_id", "")), "RFM-1938-IND-004-A", "martin audit creates IND-004-A")
 	_assert_true(st.archive_docs.has("RFM-1938-IND-004-A"), "IND-004-A added to archive drawer")
+	var note_doc: Dictionary = session.get_archive_doc_data("RFM-1938-IND-004-A")
+	_assert_true(str(note_doc.get("title", "")).contains("抽成去向"), "IND-004-A is field kickback note")
+	_assert_true(str(note_doc.get("fields", {}).get("kickback_agent", {}).get("value_text", "")).contains("萊茵工業運輸社"), "IND-004-A mentions shell agent")
 	var cmp_copy: Dictionary = session.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
 	_assert_true(bool(cmp_copy.get("found_flaw", false)), "red pencil matches martin audit copy IND-004-A")
 	var dep_dup: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
 	_assert_false(bool(dep_dup.get("ok", true)), "duplicate martin audit rejected")
 
-	var s_before_103: float = float(st.faction_s.get(SimConst.FACTION_BANK, 0.0))
-	var r103: Dictionary = session.call_phone("103", "REPORT_SAMPLING")
-	_assert_true(bool(r103.get("ok", false)), "call 103 report sampling ok")
-	_assert_true(float(st.faction_s.get(SimConst.FACTION_BANK, 0.0)) > s_before_103, "103 sampling report adds shelter")
+	var r103: Dictionary = session.call_phone("103", "PROBE_AUDIT_STERN")
+	_assert_true(bool(r103.get("ok", false)), "call 103 stern ok")
+	_assert_true(bool(st.flags.get("flag_dietrich_hospital_deflected", false)), "103 sets flag_dietrich_hospital_deflected")
 	_assert_true(st.phone_memos.size() >= 4, "phone memos updated for 101, 102, audit, 103")
 
 
@@ -786,21 +791,143 @@ func _test_phone_contact_note_and_receipt_update() -> void:
 	_assert_true(note_lbl != null and receipt_lbl != null and receipt_bar != null, "phone feedback widgets exist")
 	_assert_false(receipt_bar.visible, "receipt bar hidden before calling")
 
-	instance.call("_on_phone_choice_pressed", "101", "CHECK_TREASURY_RULE")
-	_assert_true(note_lbl.text.contains("明帳歸零"), "101 contact note updated")
+	instance.call("_on_phone_choice_pressed", "101", "PROBE_IND_LIMIT")
+	_assert_true(note_lbl.text.contains("砍單價須有紙本憑證"), "101 contact note updated")
 	_assert_true(receipt_bar.visible and receipt_lbl.text.contains("次長辦公室"), "101 receipt bar shown")
 
 	instance.set("_phone_selected_ext", "102")
 	instance.call("_refresh_phone_view")
-	instance.call("_on_phone_choice_pressed", "102", "CONFIRM_INDEX_TABS")
-	_assert_true(note_lbl.text.contains("RFM-1937-IND-001"), "102 contact note updated")
-	_assert_true(receipt_lbl.text.contains("1937 工業部基準表"), "102 receipt updated")
+	instance.call("_on_phone_choice_pressed", "102", "ASK_PREDECESSOR")
+	_assert_true(note_lbl.text.contains("中飽私囊"), "102 contact note updated")
+	_assert_true(receipt_lbl.text.contains("前任線索"), "102 receipt updated")
 
 	instance.set("_phone_selected_ext", "103")
 	instance.call("_refresh_phone_view")
-	instance.call("_on_phone_choice_pressed", "103", "REPORT_SAMPLING")
-	_assert_true(note_lbl.text.contains("魯爾抽樣覆核"), "103 contact note updated")
+	instance.call("_on_phone_choice_pressed", "103", "PROBE_AUDIT_IND")
+	_assert_true(note_lbl.text.contains("硬憑證"), "103 contact note updated")
 	_assert_true(receipt_lbl.text.contains("審計院"), "103 receipt updated")
 
 	root.remove_child(instance)
 	instance.free()
+
+
+func _test_stage38_card_zorder_and_field_drag() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("open_desk_document", "RFM-1938-BER-002")
+	await process_frame
+
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var ber_card: Control = instance.find_child("Paper_RFM-1938-BER-002", true, false) as Control
+	_assert_true(ind_card != null and ber_card != null, "both desk cards opened")
+	for child in ind_card.get_children():
+		if child is Control and child.get_class() == "Control" and not (child is PanelContainer):
+			_assert_eq(child.z_index, 0, "CardFrameFx z_index must be 0")
+			_assert_true(child.z_as_relative, "CardFrameFx z_as_relative must be true")
+
+	var start_pos: Vector2 = ind_card.position
+	var field_btn: Button = ind_card.find_child("Field_cracking_pipe_unit_price", true, false) as Button
+	_assert_true(field_btn != null, "field button found on IND-004")
+	if field_btn != null:
+		var press_ev := InputEventMouseButton.new()
+		press_ev.button_index = MOUSE_BUTTON_LEFT
+		press_ev.pressed = true
+		press_ev.global_position = Vector2(300.0, 300.0)
+		ind_card.call("_on_field_gui_input", press_ev, "cracking_pipe_unit_price", field_btn)
+
+		var move_ev := InputEventMouseMotion.new()
+		move_ev.global_position = Vector2(440.0, 380.0)
+		ind_card.call("_on_field_gui_input", move_ev, "cracking_pipe_unit_price", field_btn)
+
+		var rel_ev := InputEventMouseButton.new()
+		rel_ev.button_index = MOUSE_BUTTON_LEFT
+		rel_ev.pressed = false
+		rel_ev.global_position = Vector2(440.0, 380.0)
+		ind_card.call("_on_field_gui_input", rel_ev, "cracking_pipe_unit_price", field_btn)
+
+		_assert_approx(ind_card.position.x - start_pos.x, 140.0, 1.0, "dragging field row moves card x")
+		_assert_approx(ind_card.position.y - start_pos.y, 80.0, 1.0, "dragging field row moves card y")
+		_assert_true(ind_card.get_index() > ber_card.get_index(), "dragging card moves it to front")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage38_ledger_return_stack() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+
+	var dossier_overlay: Control = instance.find_child("DossierReviewOverlay", true, false) as Control
+	var ledger_overlay: Control = instance.find_child("LedgerSettlementOverlay", true, false) as Control
+	var ledger_btn: Button = instance.find_child("OpenLedgerFromDeskBtn", true, false) as Button
+	_assert_true(ledger_btn != null, "OpenLedgerFromDeskBtn exists")
+	_assert_eq(ledger_btn.text, "翻帳本", "OpenLedgerFromDeskBtn label matches spec")
+
+	ledger_btn.pressed.emit()
+	_assert_true(ledger_overlay.visible, "ledger opens from desk review")
+	_assert_false(dossier_overlay.visible, "dossier hides while ledger open")
+
+	instance.call("_on_ledger_close_requested")
+	_assert_true(dossier_overlay.visible, "closing ledger returns to dossier review")
+	_assert_false(ledger_overlay.visible, "ledger closed")
+	_assert_true(instance.find_child("Paper_RFM-1938-IND-004", true, false) != null, "open card preserved after ledger return")
+
+	instance.call("close_focus")
+	instance.call("_on_prop_clicked", "ledger")
+	_assert_true(ledger_overlay.visible, "ledger opens from desk prop")
+	instance.call("_on_ledger_close_requested")
+	_assert_false(ledger_overlay.visible, "desk prop ledger closes")
+	_assert_false(dossier_overlay.visible, "desk prop ledger returns to desk view")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage38_phone_names_flags_and_kickback() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var ext_101: Button = instance.find_child("ExtBtn_101", true, false) as Button
+	var ext_102: Button = instance.find_child("ExtBtn_102", true, false) as Button
+	var ext_103: Button = instance.find_child("ExtBtn_103", true, false) as Button
+	_assert_eq(ext_101.text, "101 貝爾格", "ext 101 real name")
+	_assert_eq(ext_102.text, "102 馬丁", "ext 102 real name")
+	_assert_eq(ext_103.text, "103 迪特里希", "ext 103 real name")
+	root.remove_child(instance)
+	instance.free()
+
+	var s1 := SessionScript.new()
+	_enter_q1_desk_review(s1)
+	s1.call_phone("101", "PROBE_HOSPITAL_SIGN")
+	s1.call_phone("102", "HOLD_IND_COURIER")
+	_assert_true(bool(s1.get_state().flags.get("flag_berg_flagged_hospital_risk", false)), "101B flag set")
+	_assert_true(bool(s1.get_state().flags.get("flag_martin_delayed_ind_push", false)), "102B flag set")
+	_assert_eq(int(s1.get_state().character_trust.get("martin", 0)), 1, "102B martin trust +1")
+	_assert_true(float(s1.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0)) > 0.0, "102B ind hostility increased")
+
+	s1.get_state().clock_minutes = SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN
+	var late_res: Dictionary = s1.dispatch_deputy_audit("RFM-1938-IND-004")
+	_assert_true(bool(late_res.get("late_dispatch", false)), "dispatch after 16:30 flagged late")
+	_assert_eq(s1.get_state().hidden_deputy_strain, 1, "late dispatch increments hidden_deputy_strain")
+	_assert_true(bool(s1.get_state().flags.get("flag_martin_missed_clinic_q1", false)), "late dispatch sets flag_martin_missed_clinic_q1")
+	_assert_true(str(late_res.get("late_reply", "")).contains("小女兒的藥"), "late dispatch returns verbatim reply")
+
+	var cmp: Dictionary = s1.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp.get("found_flaw", false)), "field note matches red pencil")
+	var pros: Dictionary = s1.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_assert_true(bool(pros.get("ok", false)), "prosecute IND-004 ok")
+	_assert_true(bool(s1.get_state().flags.get("flag_ind_kickback_exposed", false)), "kickback exposed flag set")
+	_assert_true(int(s1.get_state().character_trust.get("dietrich", 0)) >= 2, "dietrich trust boosted on kickback exposure")
+
+	var saved: Dictionary = s1.save_state_dict()
+	var json_str: String = JSON.stringify(saved)
+	var restored: StateScript = StateScript.from_dict(JSON.parse_string(json_str) as Dictionary)
+	_assert_eq(JSON.stringify(restored.to_dict()), json_str, "stage38 character_trust and flags serialize identically")

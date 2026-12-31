@@ -19,7 +19,7 @@
 ### `godot/sim/` — 純模擬狀態機、白箱公式、工時與結算（嚴禁引用 UI／場景）
 - `godot/sim/economy_engine.gd`：`class_name EconomyEngine`；函式：`get_season_coeff`, `calc_inflation_multiplier`, `calc_ration_rate`, `calc_scarcity_premium`, `calc_family_expense_rm`, `calc_requisition_cash_b`, `calc_deferred_audit_delta`, `calc_deferred_reversal_amount` 等 13 項公開函式
 - `godot/sim/game_session.gd`：`class_name GameSession`；函式：`load_quarter_data`, `get_state`, `save_state_dict`, `load_state_dict`, `get_quarter_data`, `get_doc_data`, `get_archive_doc_data`, `get_all_archive_docs` 等 31 項公開函式
-- `godot/sim/game_state.gd`：`class_name GameState`；函式：`mark_ledger_falsified`, `adjust_audit_cracks`, `add_faction_hostility`, `add_faction_shelter`, `advance_clock`, `get_total_allocated_b`, `to_dict`, `from_dict`
+- `godot/sim/game_state.gd`：`class_name GameState`；函式：`mark_ledger_falsified`, `adjust_audit_cracks`, `add_faction_hostility`, `add_faction_shelter`, `add_character_trust`, `advance_clock`, `get_total_allocated_b`, `to_dict` 等 9 項公開函式
 - `godot/sim/save_manager.gd`：`class_name SaveManager`；函式：`get_slot_path`, `save_slot`, `load_slot`, `list_slots`, `delete_slot`
 
 ### `godot/tests/` — 自動化單元測試與不變量驗證

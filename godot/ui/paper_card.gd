@@ -13,6 +13,7 @@ const DESK_CARD_SIZE := Vector2(590.0, 680.0)
 const ARCHIVE_CARD_SIZE := Vector2(510.0, 520.0)
 const ARCHIVE_BG := Color("#CBD3DA")
 const ARCHIVE_BORDER := Color("#6E7B86")
+const DRAG_THRESHOLD_PX := 6.0
 
 var doc_id: String = ""
 var is_archive: bool = false
@@ -21,6 +22,10 @@ var is_drop_hover: bool = false
 var _red_pencil_mode: bool = false
 var _dragging: bool = false
 var _drag_offset: Vector2 = Vector2.ZERO
+var _field_press_active: bool = false
+var _field_press_start: Vector2 = Vector2.ZERO
+var _field_press_key: String = ""
+var _field_press_btn: Button = null
 var _field_buttons: Dictionary = {}
 var _active_border_panel: PanelContainer
 var _frame_fx: Control
@@ -40,7 +45,8 @@ class CardFrameFx extends Control:
 	func _init(p_card: PaperCard) -> void:
 		owner_card = p_card
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		z_index = 12
+		z_index = 0
+		z_as_relative = true
 
 	func _draw() -> void:
 		if owner_card == null:
@@ -156,6 +162,7 @@ func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 	_clip_badge = PanelContainer.new()
 	_clip_badge.name = "ActiveClipBadge_" + doc_id
 	_clip_badge.visible = false
+	_clip_badge.mouse_filter = Control.MOUSE_FILTER_PASS
 	_clip_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BRASS_PRIMARY, ThemeScript.BRASS_SHADOW, 1, 10, 2))
 	var clip_lbl := Label.new()
 	clip_lbl.text = "審批中"
@@ -191,6 +198,7 @@ func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 	var sep := ColorRect.new()
 	sep.color = ThemeScript.PAPER_BORDER
 	sep.custom_minimum_size = Vector2(0, 2)
+	sep.mouse_filter = Control.MOUSE_FILTER_PASS
 	vbox.add_child(sep)
 
 	var amount_text: String = "請款額　%.0f 億馬克" % float(doc_data.get("requested_amount_b", 0.0))
@@ -219,6 +227,7 @@ func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_PASS
 	vbox.add_child(sp)
 
 	_stamp_badge = StampImprintView.new(self)
@@ -244,6 +253,7 @@ func _build_archive_body(arch_data: Dictionary) -> void:
 	vbox.add_child(top_row)
 
 	var tag_pill := PanelContainer.new()
+	tag_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 	tag_pill.add_theme_stylebox_override("panel", ThemeScript.make_box(ARCHIVE_BORDER, ThemeScript.INK_PRIMARY, 1, 10, 2))
 	var doc_tag := Label.new()
 	doc_tag.text = "歷史舊檔・僅供比對"
@@ -253,6 +263,7 @@ func _build_archive_body(arch_data: Dictionary) -> void:
 
 	var top_sp := Control.new()
 	top_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_sp.mouse_filter = Control.MOUSE_FILTER_PASS
 	top_row.add_child(top_sp)
 
 	var collapse_btn := Button.new()
@@ -290,6 +301,7 @@ func _build_archive_body(arch_data: Dictionary) -> void:
 	var sep := ColorRect.new()
 	sep.color = ARCHIVE_BORDER
 	sep.custom_minimum_size = Vector2(0, 1)
+	sep.mouse_filter = Control.MOUSE_FILTER_PASS
 	vbox.add_child(sep)
 
 	var fields: Dictionary = arch_data.get("fields", {})
@@ -297,8 +309,19 @@ func _build_archive_body(arch_data: Dictionary) -> void:
 		var fdata: Dictionary = fields[key]
 		_add_inspect_field(vbox, str(key), str(fdata.get("label", "")), str(fdata.get("value_text", "")), ARCHIVE_BG)
 
+	var private_note: String = str(arch_data.get("private_note", ""))
+	if not private_note.is_empty():
+		var note_lbl := Label.new()
+		note_lbl.name = "narrative_private_note"
+		note_lbl.text = private_note
+		note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note_lbl.custom_minimum_size = Vector2(460, 0)
+		ThemeScript.apply_label_style(note_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE)
+		vbox.add_child(note_lbl)
+
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_PASS
 	vbox.add_child(sp)
 
 
@@ -323,11 +346,54 @@ func _add_inspect_field(parent: VBoxContainer, field_key: String, label_text: St
 		ThemeScript.INK_SECONDARY
 	)
 	field_btn.pressed.connect(_on_field_pressed.bind(field_key, field_btn))
+	field_btn.gui_input.connect(_on_field_gui_input.bind(field_key, field_btn))
 	parent.add_child(field_btn)
 	_field_buttons[field_key] = field_btn
 
 
+func _on_field_gui_input(event: InputEvent, field_key: String, btn: Button) -> void:
+	if _red_pencil_mode:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				var pointer_pos: Vector2 = mb.global_position
+				_field_press_active = true
+				_dragging = false
+				_field_press_start = pointer_pos
+				_field_press_key = field_key
+				_field_press_btn = btn
+				_drag_offset = pointer_pos - global_position
+				move_to_front()
+				doc_selected.emit(doc_id)
+				btn.accept_event()
+			elif _field_press_active and _field_press_btn == btn:
+				var was_dragging: bool = _dragging
+				_field_press_active = false
+				_dragging = false
+				var released_key: String = _field_press_key
+				_field_press_key = ""
+				_field_press_btn = null
+				if was_dragging:
+					clamp_to_parent()
+				else:
+					field_clicked.emit(doc_id, released_key, btn.get_global_rect())
+				btn.accept_event()
+	elif event is InputEventMouseMotion and _field_press_active and _field_press_btn == btn:
+		var mm := event as InputEventMouseMotion
+		var pointer_pos: Vector2 = mm.global_position
+		if (not _dragging) and pointer_pos.distance_to(_field_press_start) > DRAG_THRESHOLD_PX:
+			_dragging = true
+		if _dragging:
+			global_position = pointer_pos - _drag_offset
+			clamp_to_parent()
+			btn.accept_event()
+
+
 func _on_field_pressed(field_key: String, btn: Button) -> void:
+	if not _red_pencil_mode:
+		return
 	move_to_front()
 	doc_selected.emit(doc_id)
 	field_clicked.emit(doc_id, field_key, btn.get_global_rect())
@@ -459,12 +525,13 @@ func _gui_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				_dragging = true
-				_drag_offset = get_global_mouse_position() - global_position
+				_drag_offset = mb.global_position - global_position
 				move_to_front()
 				doc_selected.emit(doc_id)
 			else:
 				_dragging = false
 				clamp_to_parent()
 	elif event is InputEventMouseMotion and _dragging:
-		global_position = get_global_mouse_position() - _drag_offset
+		var mm := event as InputEventMouseMotion
+		global_position = mm.global_position - _drag_offset
 		clamp_to_parent()
