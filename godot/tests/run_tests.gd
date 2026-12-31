@@ -4,6 +4,7 @@ const SimConst = preload("res://data/sim_constants.gd")
 const StateScript = preload("res://sim/game_state.gd")
 const EconomyScript = preload("res://sim/economy_engine.gd")
 const SessionScript = preload("res://sim/game_session.gd")
+const SaveManagerScript = preload("res://sim/save_manager.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -19,6 +20,7 @@ func _init() -> void:
 	_run_test("whitebox_formula_constants_and_stamp_costs", _test_whitebox_formula_constants_and_stamp_costs)
 	_run_test("unproven_prosecute_and_archive_index_tabs", _test_unproven_prosecute_and_archive_index_tabs)
 	_run_test("three_poison_requisition_and_cash_balance_guard", _test_three_poison_requisition_and_cash_balance_guard)
+	_run_test("save_manager_disk_persistence", _test_save_manager_disk_persistence)
 	_run_test("main_office_scene_smoke_binding", _test_main_office_scene_smoke_binding)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
@@ -344,6 +346,65 @@ func _test_three_poison_requisition_and_cash_balance_guard() -> void:
 	_assert_approx(s.last_ration_rate, 0.15, 0.0001, "zero civil_alloc clamps ration rate to 0.15")
 
 
+func _test_save_manager_disk_persistence() -> void:
+	var tmp_dir: String = "user://test_saves_stage3"
+	var abs_dir: String = ProjectSettings.globalize_path(tmp_dir)
+	for slot_id in [1, 2, 3]:
+		SaveManagerScript.delete_slot(slot_id, tmp_dir)
+
+	var bad_save: Dictionary = SaveManagerScript.save_slot(0, {}, tmp_dir)
+	_assert_false(bool(bad_save.get("ok", true)), "slot_id 0 rejected")
+
+	var session := SessionScript.new()
+	_enter_q1_desk_review(session)
+	session.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_GREY_PEN, {})
+	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	session.apply_settlement_poison(4.0, 20.0, 0.0)
+	var fin_res: Dictionary = session.finalize_ledger_settlement()
+	_assert_true(bool(fin_res.get("ok", false)), "finalize settlement before save ok")
+	var night_res: Dictionary = session.choose_berlin_night("BECKER_CAFE")
+	_assert_true(bool(night_res.get("ok", false)), "choose berlin night before save ok")
+
+	var src_state := session.get_state()
+	var save_res: Dictionary = SaveManagerScript.save_slot(1, session.save_state_dict(), tmp_dir)
+	_assert_true(bool(save_res.get("ok", false)), "save_slot 1 ok")
+	_assert_false(str(save_res.get("saved_at", "")).contains("/"), "saved_at contains no slash")
+
+	var slots: Array[Dictionary] = SaveManagerScript.list_slots(tmp_dir, 3)
+	_assert_eq(slots.size(), 3, "list_slots returns 3 entries")
+	_assert_true(bool(slots[0].get("exists", false)), "slot 1 exists in list")
+	_assert_false(bool(slots[1].get("exists", true)), "slot 2 empty in list")
+	_assert_false(bool(slots[2].get("exists", true)), "slot 3 empty in list")
+	_assert_eq(int(slots[0].get("quarter_index", 0)), 1, "slot 1 metadata quarter_index")
+	_assert_eq(str(slots[0].get("phase", "")), SimConst.PHASE_QUARTER_COMPLETE, "slot 1 metadata phase")
+
+	var load_res: Dictionary = SaveManagerScript.load_slot(1, tmp_dir)
+	_assert_true(bool(load_res.get("ok", false)), "load_slot 1 ok")
+	var restored_session := SessionScript.new()
+	restored_session.load_state_dict(load_res.get("state", {}))
+	var dst_state := restored_session.get_state()
+
+	_assert_eq(dst_state.ever_falsified_ledger, src_state.ever_falsified_ledger, "persisted ever_falsified_ledger")
+	_assert_eq(dst_state.deferred_reversals.size(), src_state.deferred_reversals.size(), "persisted deferred_reversals size")
+	if dst_state.deferred_reversals.size() > 0 and src_state.deferred_reversals.size() > 0:
+		_assert_approx(
+			float(dst_state.deferred_reversals[0].get("reversal_amount", 0.0)),
+			float(src_state.deferred_reversals[0].get("reversal_amount", 0.0)),
+			0.0001,
+			"persisted reversal_amount"
+		)
+	_assert_eq(dst_state.night_choice_id, src_state.night_choice_id, "persisted night_choice_id")
+	_assert_approx(dst_state.family_cash, src_state.family_cash, 0.0001, "persisted family_cash")
+	_assert_approx(dst_state.audit_cracks, src_state.audit_cracks, 0.0001, "persisted audit_cracks")
+
+	var del_res: Dictionary = SaveManagerScript.delete_slot(1, tmp_dir)
+	_assert_true(bool(del_res.get("ok", false)), "delete_slot 1 ok")
+	var missing_res: Dictionary = SaveManagerScript.load_slot(1, tmp_dir)
+	_assert_false(bool(missing_res.get("ok", true)), "deleted slot cannot be loaded")
+	DirAccess.remove_absolute(abs_dir)
+
+
 func _test_main_office_scene_smoke_binding() -> void:
 	var packed: Resource = load("res://scenes/main_office.tscn")
 	_assert_true(packed is PackedScene, "main_office.tscn loads as PackedScene")
@@ -370,7 +431,17 @@ func _test_main_office_scene_smoke_binding() -> void:
 		"PhoneOverlay",
 		"MapZoomOverlay",
 		"EndOfDayOverlay",
-		"SettlementHandoffOverlay",
+		"LedgerSettlementOverlay",
+		"ApplyPoisonBtn",
+		"FinalizeLedgerBtn",
+		"BerlinNightOverlay",
+		"BerlinNightChoicesBox",
+		"QuarterReceiptBox",
+		"SaveLoadOverlay",
+		"WallSaveLoadBtn",
+		"DeskSaveLoadBtn",
+		"SaveSlotBtn_1",
+		"LoadSlotBtn_1",
 		"WallClockLabel",
 		"DeskClockLabel",
 		"ToDeskGuideBar",

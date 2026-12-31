@@ -14,6 +14,8 @@ EXPECTED_CAPTURES = [
     "02_head_up_office.png",
     "03_desk_red_pencil_stamps.png",
     "04_phone_contacts.png",
+    "05_ledger_settlement.png",
+    "06_berlin_night.png",
 ]
 
 

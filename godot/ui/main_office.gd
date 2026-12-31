@@ -7,6 +7,10 @@ const AssetLoaderScript = preload("res://ui/asset_loader.gd")
 const PaperCardScript = preload("res://ui/paper_card.gd")
 const RedPencilScript = preload("res://ui/red_pencil_overlay.gd")
 const ScratchpadScript = preload("res://ui/scratchpad_note.gd")
+const SaveManagerScript = preload("res://sim/save_manager.gd")
+const LedgerViewScript = preload("res://ui/ledger_settlement_view.gd")
+const BerlinNightViewScript = preload("res://ui/berlin_night_view.gd")
+const SaveLoadPanelScript = preload("res://ui/save_load_panel.gd")
 
 var session: SessionScript
 var _world_host: Control
@@ -47,7 +51,9 @@ var _morning_filing_overlay: Control
 var _phone_overlay: Control
 var _map_zoom_overlay: Control
 var _end_of_day_overlay: Control
-var _settlement_overlay: Control
+var _ledger_view: LedgerViewScript
+var _berlin_night_view: BerlinNightViewScript
+var _save_load_panel: SaveLoadPanelScript
 
 var _alloc_spins: Dictionary = {}
 var _alloc_sum_label: Label
@@ -57,7 +63,6 @@ var _phone_detail_role: Label
 var _phone_detail_body: Label
 var _phone_choices_box: VBoxContainer
 var _selected_ext_id: String = "101"
-var _settlement_cash_label: Label
 var _end_day_status_label: Label
 
 
@@ -121,6 +126,13 @@ func _build_head_up_view() -> void:
 	view_tag.text = "帝國財政部總主計長室　抬頭視角"
 	ThemeScript.apply_label_style(view_tag, ThemeScript.FONT_META, ThemeScript.BRASS_HOVER)
 	header_row.add_child(view_tag)
+
+	var save_wall_btn := Button.new()
+	save_wall_btn.name = "WallSaveLoadBtn"
+	save_wall_btn.text = "卷宗存讀檔"
+	ThemeScript.apply_button_style(save_wall_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_SHADOW, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 14, 4)
+	save_wall_btn.pressed.connect(_on_open_save_load)
+	header_row.add_child(save_wall_btn)
 
 	var window_frame := PanelContainer.new()
 	window_frame.name = "WindowProp"
@@ -558,6 +570,12 @@ func _build_desk_view() -> void:
 	ThemeScript.apply_button_style(bell_btn, ThemeScript.BRASS_PRIMARY, ThemeScript.BRASS_HOVER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 2, 10, 10)
 	bell_btn.pressed.connect(_on_open_end_of_day)
 	bell_vbox.add_child(bell_btn)
+	var save_desk_btn := Button.new()
+	save_desk_btn.name = "DeskSaveLoadBtn"
+	save_desk_btn.text = "卷宗存讀檔"
+	ThemeScript.apply_button_style(save_desk_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_SHADOW, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 10, 8)
+	save_desk_btn.pressed.connect(_on_open_save_load)
+	bell_vbox.add_child(save_desk_btn)
 	right_col.add_child(bell_box)
 
 	_build_stamp_tray()
@@ -691,7 +709,9 @@ func _build_overlays() -> void:
 	_build_phone_overlay()
 	_build_map_zoom_overlay()
 	_build_end_of_day_overlay()
-	_build_settlement_overlay()
+	_build_ledger_settlement_view()
+	_build_berlin_night_view()
+	_build_save_load_panel()
 
 
 func _make_scrim_overlay(node_name: String) -> Array:
@@ -1046,41 +1066,29 @@ func _build_end_of_day_overlay() -> void:
 	vbox.add_child(cancel_btn)
 
 
-func _build_settlement_overlay() -> void:
-	var pair: Array = _make_scrim_overlay("SettlementHandoffOverlay")
-	_settlement_overlay = pair[0]
-	var center: CenterContainer = pair[1]
+func _build_ledger_settlement_view() -> void:
+	_ledger_view = LedgerViewScript.new()
+	_ledger_view.apply_poison_requested.connect(_on_ledger_apply_poison)
+	_ledger_view.finalize_requested.connect(_on_ledger_finalize)
+	_ledger_view.close_requested.connect(_on_ledger_close)
+	_overlay_layer.add_child(_ledger_view)
 
-	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(ThemeScript.PAPER_LEDGER, ThemeScript.INK_PRIMARY, ThemeScript.BRASS_SHADOW, 6, 36, 28)
-	frame[0].custom_minimum_size = Vector2(780, 0)
-	center.add_child(frame[0])
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
-	frame[1].add_child(vbox)
+func _build_berlin_night_view() -> void:
+	_berlin_night_view = BerlinNightViewScript.new()
+	_berlin_night_view.night_choice_selected.connect(_on_night_choice_selected)
+	_berlin_night_view.open_save_requested.connect(_on_open_save_load)
+	_berlin_night_view.restart_requested.connect(_on_restart_q1)
+	_overlay_layer.add_child(_berlin_night_view)
 
-	var title := Label.new()
-	title.text = "《帝國總務帳簿》季末交接單"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADLINE, ThemeScript.INK_PRIMARY)
-	vbox.add_child(title)
 
-	_settlement_cash_label = Label.new()
-	_settlement_cash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(_settlement_cash_label, ThemeScript.FONT_HEADER, ThemeScript.STAMP_REJECT)
-	vbox.add_child(_settlement_cash_label)
-
-	var info := Label.new()
-	info.text = "本階段案頭審批已完成並順利交接至季末結算階段。三毒藥互動平帳介面、Q1《柏林之夜》完整敘事與本機存讀檔檔案槽將於 Stage 3 接入。"
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(info, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	vbox.add_child(info)
-
-	var back_btn := Button.new()
-	back_btn.text = "檢視案頭已批公文"
-	ThemeScript.apply_button_style(back_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
-	back_btn.pressed.connect(func() -> void: _settlement_overlay.visible = false)
-	vbox.add_child(back_btn)
+func _build_save_load_panel() -> void:
+	_save_load_panel = SaveLoadPanelScript.new()
+	_save_load_panel.save_slot_requested.connect(_on_save_slot_requested)
+	_save_load_panel.load_slot_requested.connect(_on_load_slot_requested)
+	_save_load_panel.delete_slot_requested.connect(_on_delete_slot_requested)
+	_save_load_panel.close_requested.connect(func() -> void: _save_load_panel.visible = false)
+	_overlay_layer.add_child(_save_load_panel)
 
 
 func _build_toast() -> void:
@@ -1161,7 +1169,13 @@ func _show_initial_phase_overlay() -> void:
 	_morning_paper_overlay.visible = (phase == SimConst.PHASE_MORNING_PAPER)
 	_budget_alloc_overlay.visible = (phase == SimConst.PHASE_BUDGET_ALLOC)
 	_morning_filing_overlay.visible = (phase == SimConst.PHASE_MORNING_FILING)
-	_settlement_overlay.visible = (phase == SimConst.PHASE_LEDGER_SETTLEMENT)
+	_ledger_view.visible = (phase == SimConst.PHASE_LEDGER_SETTLEMENT)
+	if phase == SimConst.PHASE_LEDGER_SETTLEMENT:
+		_ledger_view.refresh_from_session(session)
+	if phase == SimConst.PHASE_BERLIN_NIGHT or phase == SimConst.PHASE_QUARTER_COMPLETE:
+		_berlin_night_view.show_with_fade(session, true)
+	else:
+		_berlin_night_view.visible = false
 
 
 func _sync_all_ui() -> void:
@@ -1179,8 +1193,7 @@ func _sync_all_ui() -> void:
 
 	var s := session.get_state()
 	if s.phase == SimConst.PHASE_LEDGER_SETTLEMENT:
-		_settlement_cash_label.text = "當前國庫現金餘額　%.1f 億馬克" % s.cash_rm
-		_settlement_overlay.visible = true
+		_ledger_view.refresh_from_session(session)
 
 	var ds: Dictionary = s.document_states.get(_selected_doc_id, {})
 	var has_ev: bool = bool(ds.get("evidence_found", false))
@@ -1566,7 +1579,9 @@ func _on_stop_at_1800() -> void:
 	_end_of_day_overlay.visible = false
 	if bool(res.get("ok", false)):
 		_sync_all_ui()
-		_settlement_overlay.visible = true
+		_ledger_view.reset_inputs()
+		_ledger_view.refresh_from_session(session)
+		_ledger_view.visible = true
 	else:
 		_show_toast("目前階段無法執行十八時停筆。")
 
@@ -1579,6 +1594,151 @@ func _on_continue_overtime() -> void:
 		_show_toast("已選擇留守加班，本季《柏林之夜》已鎖定。")
 	else:
 		_show_toast("目前階段無法選擇留守加班。")
+
+
+func _on_ledger_apply_poison(debt_b: float, defer_b: float, req_tons: float) -> void:
+	var res: Dictionary = session.apply_settlement_poison(debt_b, defer_b, req_tons)
+	if not bool(res.get("ok", false)):
+		var err: String = str(res.get("error", ""))
+		if err == "insufficient_civil_goods":
+			_show_toast("強徵數量超過實體民生物資池上限。")
+		elif err == "negative_poison_amount":
+			_show_toast("調節數值不得為負數。")
+		else:
+			_show_toast("目前階段無法登帳調節。")
+		return
+	_ledger_view.reset_inputs()
+	_ledger_view.refresh_from_session(session)
+	_sync_all_ui()
+	_show_toast("三毒藥調節已登帳入冊，當前國庫現金 %.1f 億馬克。" % session.get_state().cash_rm)
+
+
+func _on_ledger_finalize() -> void:
+	var res: Dictionary = session.finalize_ledger_settlement()
+	if not bool(res.get("ok", false)):
+		_show_toast("明帳尚有赤字，未歸零前不得封冊過季。")
+		return
+	_ledger_view.visible = false
+	_sync_all_ui()
+	_berlin_night_view.show_with_fade(session, false)
+
+
+func _on_ledger_close() -> void:
+	_ledger_view.visible = false
+	_sync_all_ui()
+
+
+func _on_night_choice_selected(choice_id: String) -> void:
+	var res: Dictionary = session.choose_berlin_night(choice_id)
+	if not bool(res.get("ok", false)):
+		_show_toast("目前無法選擇《柏林之夜》去處。")
+		return
+	var chosen: Dictionary = res.get("choice", {})
+	_berlin_night_view.show_story_result(chosen)
+	_sync_all_ui()
+
+
+func _on_open_save_load() -> void:
+	_save_load_panel.refresh_slots()
+	_save_load_panel.visible = true
+
+
+func _on_save_slot_requested(slot_id: int) -> void:
+	var res: Dictionary = SaveManagerScript.save_slot(slot_id, session.save_state_dict())
+	if bool(res.get("ok", false)):
+		_save_load_panel.refresh_slots()
+		_show_toast("已存入檔案槽 %d。" % slot_id)
+	else:
+		_show_toast("存檔失敗，請稍後再試。")
+
+
+func _on_load_slot_requested(slot_id: int) -> void:
+	var res: Dictionary = SaveManagerScript.load_slot(slot_id)
+	if not bool(res.get("ok", false)):
+		_show_toast("讀取檔案槽 %d 失敗。" % slot_id)
+		return
+	var state_dict: Dictionary = res.get("state", {})
+	session.load_state_dict(state_dict)
+	_save_load_panel.visible = false
+	_phone_overlay.visible = false
+	_map_zoom_overlay.visible = false
+	_end_of_day_overlay.visible = false
+	_rebuild_desk_from_session()
+	_sync_all_ui()
+	_show_initial_phase_overlay()
+	_show_toast("已讀取檔案槽 %d，案頭狀態已重建。" % slot_id)
+
+
+func _on_delete_slot_requested(slot_id: int) -> void:
+	var res: Dictionary = SaveManagerScript.delete_slot(slot_id)
+	if bool(res.get("ok", false)):
+		_save_load_panel.refresh_slots()
+		_show_toast("已刪除檔案槽 %d。" % slot_id)
+	else:
+		_show_toast("無法刪除檔案槽 %d。" % slot_id)
+
+
+func _on_restart_q1() -> void:
+	session = SessionScript.new()
+	_berlin_night_view.visible = false
+	_ledger_view.visible = false
+	_save_load_panel.visible = false
+	_phone_overlay.visible = false
+	_map_zoom_overlay.visible = false
+	_end_of_day_overlay.visible = false
+	_rebuild_desk_from_session()
+	_set_view_instant(true)
+	_sync_all_ui()
+	_show_initial_phase_overlay()
+	_show_toast("已重開 1938 第一季試玩。")
+
+
+func _rebuild_desk_from_session() -> void:
+	for id in _paper_cards.keys():
+		var card: Node = _paper_cards[id]
+		if is_instance_valid(card):
+			card.queue_free()
+	_paper_cards.clear()
+	_archive_pulled = false
+	_red_pencil_mode = false
+	_pending_compare.clear()
+	_reduce_panel.visible = false
+	_reduce_panel_open = false
+	_red_pencil_overlay.clear_pending()
+	_red_pencil_overlay.clear_evidence_links()
+	_red_pencil_btn.text = "啟用紅鉛筆比對（30 分）"
+	ThemeScript.apply_button_style(_red_pencil_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_LEDGER, ThemeScript.RED_PENCIL_LINE, ThemeScript.RED_PENCIL_LINE, ThemeScript.FONT_META, 2, 10, 8, ThemeScript.RED_PENCIL_LINE)
+
+	_build_desk_documents()
+	var s := session.get_state()
+	var need_archive_card: bool = false
+	for doc_id in _paper_cards.keys():
+		var ds: Dictionary = s.document_states.get(doc_id, {})
+		var card: PaperCardScript = _paper_cards[doc_id]
+		if bool(ds.get("evidence_found", false)):
+			card.show_evidence_summary(str(ds.get("evidence_summary", "")))
+			need_archive_card = true
+		if str(ds.get("status", "PENDING")) == "STAMPED":
+			card.show_stamp_imprint(
+				str(ds.get("stamp_type", "")),
+				float(ds.get("allocated_b", 0.0)),
+				float(ds.get("reduced_b", 0.0))
+			)
+
+	if need_archive_card:
+		for arch_data in session.get_quarter_data().get("archive_docs", []):
+			if str(arch_data.get("doc_id", "")) == "ARCHIVE_IND_1937_BASELINE":
+				var arch_card := PaperCardScript.new()
+				arch_card.setup_archive_document(arch_data)
+				arch_card.position = Vector2(360, 320)
+				arch_card.doc_selected.connect(_on_doc_selected)
+				arch_card.field_clicked.connect(_on_paper_field_clicked)
+				_desk_surface_area.add_child(arch_card)
+				_paper_cards[arch_card.doc_id] = arch_card
+				_archive_pulled = true
+				break
+
+	_desk_surface_area.move_child(_red_pencil_overlay, _desk_surface_area.get_child_count() - 1)
 
 
 func _check_capture_arg() -> void:
@@ -1623,6 +1783,23 @@ func _run_visual_captures(capture_dir: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_save_capture(capture_dir, "04_phone_contacts.png")
+
+	_phone_overlay.visible = false
+	_execute_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	_execute_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	_on_stop_at_1800()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_save_capture(capture_dir, "05_ledger_settlement.png")
+
+	_on_ledger_apply_poison(18.0, 0.0, 0.0)
+	var fin_res: Dictionary = session.finalize_ledger_settlement()
+	if bool(fin_res.get("ok", false)):
+		_ledger_view.visible = false
+		_berlin_night_view.show_with_fade(session, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_save_capture(capture_dir, "06_berlin_night.png")
 
 	get_tree().quit(0)
 
