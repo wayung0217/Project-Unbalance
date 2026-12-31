@@ -56,6 +56,10 @@ var last_family_expense_rm: float = 0.0
 var budget_alloc_ratios: Dictionary = {}
 var document_states: Dictionary = {}
 var phone_call_log: Dictionary = {}
+var phone_memos: Array = []
+var pulled_archive_docs: Array = []
+var drawer_items: Array = []
+var dynamic_archive_docs: Dictionary = {}
 var on_1800_default_log: Array = []
 var flags: Dictionary = {}
 var archive_docs: Array = []
@@ -147,6 +151,10 @@ func to_dict() -> Dictionary:
 		"budget_alloc_ratios": budget_alloc_ratios.duplicate(true),
 		"document_states": document_states.duplicate(true),
 		"phone_call_log": phone_call_log.duplicate(true),
+		"phone_memos": phone_memos.duplicate(true),
+		"pulled_archive_docs": pulled_archive_docs.duplicate(true),
+		"drawer_items": drawer_items.duplicate(true),
+		"dynamic_archive_docs": dynamic_archive_docs.duplicate(true),
 		"on_1800_default_log": on_1800_default_log.duplicate(true),
 		"flags": flags.duplicate(true),
 		"archive_docs": archive_docs.duplicate(true),
@@ -225,6 +233,10 @@ static func from_dict(data: Dictionary) -> RefCounted:
 		var call_entry: Dictionary = (raw_calls[call_key] as Dictionary).duplicate(true)
 		call_entry["clock_minutes"] = int(call_entry.get("clock_minutes", 0))
 		s.phone_call_log[str(call_key)] = call_entry
+	s.phone_memos = (data.get("phone_memos", []) as Array).duplicate(true)
+	s.pulled_archive_docs = (data.get("pulled_archive_docs", []) as Array).duplicate(true)
+	s.drawer_items = (data.get("drawer_items", []) as Array).duplicate(true)
+	s.dynamic_archive_docs = (data.get("dynamic_archive_docs", {}) as Dictionary).duplicate(true)
 	s.on_1800_default_log = []
 	for raw_def in data.get("on_1800_default_log", []):
 		var def_entry: Dictionary = (raw_def as Dictionary).duplicate(true)

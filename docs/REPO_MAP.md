@@ -18,7 +18,7 @@
 
 ### `godot/sim/` — 純模擬狀態機、白箱公式、工時與結算（嚴禁引用 UI／場景）
 - `godot/sim/economy_engine.gd`：`class_name EconomyEngine`；函式：`get_season_coeff`, `calc_inflation_multiplier`, `calc_ration_rate`, `calc_scarcity_premium`, `calc_family_expense_rm`, `calc_requisition_cash_b`, `calc_deferred_audit_delta`, `calc_deferred_reversal_amount` 等 13 項公開函式
-- `godot/sim/game_session.gd`：`class_name GameSession`；函式：`load_quarter_data`, `get_state`, `save_state_dict`, `load_state_dict`, `get_quarter_data`, `get_doc_data`, `get_clock_label`, `get_stamp_cost_min` 等 25 項公開函式
+- `godot/sim/game_session.gd`：`class_name GameSession`；函式：`load_quarter_data`, `get_state`, `save_state_dict`, `load_state_dict`, `get_quarter_data`, `get_doc_data`, `get_archive_doc_data`, `get_all_archive_docs` 等 27 項公開函式
 - `godot/sim/game_state.gd`：`class_name GameState`；函式：`mark_ledger_falsified`, `adjust_audit_cracks`, `add_faction_hostility`, `add_faction_shelter`, `advance_clock`, `get_total_allocated_b`, `to_dict`, `from_dict`
 - `godot/sim/save_manager.gd`：`class_name SaveManager`；函式：`get_slot_path`, `save_slot`, `load_slot`, `list_slots`, `delete_slot`
 
@@ -28,8 +28,8 @@
 ### `godot/ui/` — 雙視角辦公室與案頭道具介面（Stage 2 起實作）
 - `godot/ui/asset_loader.gd`：`class_name AssetLoader`；函式：`get_asset_path`, `has_asset`, `load_texture_if_present`
 - `godot/ui/berlin_night_view.gd`：`class_name BerlinNightView`；函式：`snap_opaque`, `show_night_choices`, `show_night_story`, `show_quarter_receipt`
-- `godot/ui/ledger_settlement_view.gd`：`class_name LedgerSettlementView`；函式：`refresh_from_session`, `reset_inputs`
-- `godot/ui/main_office.gd`：函式：`open_dossier_review`, `open_desk_document`, `open_archive_cabinet`, `open_phone_dialogue`, `open_save_load`, `open_ledger_or_end_of_day`, `close_focus`, `collapse_paper_card`
+- `godot/ui/ledger_settlement_view.gd`：`class_name LedgerSettlementView`；函式：`select_page`, `open_for_session`, `refresh_from_session`, `reset_inputs`
+- `godot/ui/main_office.gd`：函式：`set_camera_view`, `toggle_system_menu`, `open_ledger_book`, `open_notice_board`, `open_family_photo`, `toggle_family_photo_flip`, `open_dossier_review`, `open_desk_document` 等 14 項公開函式
 - `godot/ui/office_props.gd`：`class_name OfficeProps`
 - `godot/ui/office_theme.gd`：`class_name OfficeTheme`；函式：`make_box`, `apply_label_style`, `apply_button_style`, `apply_slider_style`, `create_double_frame`, `sky_color_for_minutes`, `build_base_theme`
 - `godot/ui/paper_card.gd`：`class_name PaperCard`；函式：`setup_desk_document`, `setup_archive_document`, `set_selected`, `set_red_pencil_mode`, `get_field_global_rect`, `show_evidence_summary`, `show_stamp_imprint`, `clamp_to_parent`

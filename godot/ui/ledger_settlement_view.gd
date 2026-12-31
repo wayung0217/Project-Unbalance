@@ -4,10 +4,41 @@ extends ColorRect
 signal apply_poison_requested(issue_debt_b: float, defer_amount_b: float, req_civil_tons: float)
 signal finalize_requested()
 signal close_requested()
+signal start_settlement_requested()
 
 const SimConst = preload("res://data/sim_constants.gd")
 const EconomyScript = preload("res://sim/economy_engine.gd")
 const ThemeScript = preload("res://ui/office_theme.gd")
+
+var _active_page: String = "books"
+var _tab_handover_btn: Button
+var _tab_books_btn: Button
+var _tab_settle_btn: Button
+
+var _handover_spread: HBoxContainer
+var _books_spread: HBoxContainer
+var _settle_spread: HBoxContainer
+
+var _narrative_handover_title: Label
+var _narrative_handover_date: Label
+var _narrative_handover_body: Label
+var _narrative_resume_body: Label
+var _ledger_resume_meta_lbl: Label
+
+var _ledger_bk_start_lbl: Label
+var _ledger_bk_tax_lbl: Label
+var _ledger_bk_bond_lbl: Label
+var _ledger_bk_alloc_lbl: Label
+var _ledger_bk_cash_lbl: Label
+var _ledger_bk_heavy_lbl: Label
+var _ledger_bk_civil_lbl: Label
+var _ledger_bk_debt_lbl: Label
+var _ledger_bk_inf_lbl: Label
+var _ledger_quad_state_lbl: Label
+var _ledger_quad_people_lbl: Label
+var _ledger_quad_war_lbl: Label
+var _ledger_quad_family_lbl: Label
+var _books_end_day_btn: Button
 
 var _ledger_start_cash_lbl: Label
 var _ledger_tax_lbl: Label
@@ -51,15 +82,75 @@ func _build_ui() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
+	var outer_col := VBoxContainer.new()
+	outer_col.add_theme_constant_override("separation", 0)
+	center.add_child(outer_col)
+
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 8)
+	outer_col.add_child(tab_row)
+
+	_tab_handover_btn = _make_tab_btn("LedgerTabHandoverBtn", "扉頁交接", "handover")
+	tab_row.add_child(_tab_handover_btn)
+	_tab_books_btn = _make_tab_btn("LedgerTabBooksBtn", "總帳四表", "books")
+	tab_row.add_child(_tab_books_btn)
+	_tab_settle_btn = _make_tab_btn("LedgerTabSettleBtn", "平帳籌措", "settle")
+	tab_row.add_child(_tab_settle_btn)
+
+	var tab_spacer := Control.new()
+	tab_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_row.add_child(tab_spacer)
+
+	var top_close_btn := Button.new()
+	top_close_btn.name = "CloseLedgerTopBtn"
+	top_close_btn.text = "合上帳簿"
+	top_close_btn.custom_minimum_size = Vector2(140, 42)
+	ThemeScript.apply_button_style(top_close_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 2, 14, 6)
+	top_close_btn.pressed.connect(func() -> void: close_requested.emit())
+	tab_row.add_child(top_close_btn)
+
 	var cover := PanelContainer.new()
-	cover.custom_minimum_size = Vector2(1580, 860)
+	cover.custom_minimum_size = Vector2(1580, 820)
 	cover.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, 3, 12, 12))
-	center.add_child(cover)
+	outer_col.add_child(cover)
 
+	var stack := Control.new()
+	stack.custom_minimum_size = Vector2(1556, 796)
+	cover.add_child(stack)
+
+	_handover_spread = _make_spread_container("HandoverSpread")
+	stack.add_child(_handover_spread)
+	_build_handover_pages(_handover_spread)
+
+	_books_spread = _make_spread_container("FourBooksSpread")
+	stack.add_child(_books_spread)
+	_build_four_books_pages(_books_spread)
+
+	_settle_spread = _make_spread_container("SettlementSpread")
+	stack.add_child(_settle_spread)
+	_build_settlement_pages(_settle_spread)
+
+	select_page("books")
+
+
+func _make_tab_btn(node_name: String, label_txt: String, page_id: String) -> Button:
+	var btn := Button.new()
+	btn.name = node_name
+	btn.text = label_txt
+	btn.custom_minimum_size = Vector2(156, 44)
+	btn.pressed.connect(func() -> void: select_page(page_id))
+	return btn
+
+
+func _make_spread_container(node_name: String) -> HBoxContainer:
 	var spread := HBoxContainer.new()
+	spread.name = node_name
+	spread.set_anchors_preset(Control.PRESET_FULL_RECT)
 	spread.add_theme_constant_override("separation", 0)
-	cover.add_child(spread)
+	return spread
 
+
+func _make_book_pages(spread: HBoxContainer) -> Array[PanelContainer]:
 	var left_page := PanelContainer.new()
 	left_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_page.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_LEDGER, ThemeScript.PAPER_BORDER, 2, 28, 22))
@@ -74,9 +165,182 @@ func _build_ui() -> void:
 	right_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_page.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_LEDGER, ThemeScript.PAPER_BORDER, 2, 28, 22))
 	spread.add_child(right_page)
+	return [left_page, right_page]
 
-	_build_left_page(left_page)
-	_build_right_page(right_page)
+
+func _build_handover_pages(spread: HBoxContainer) -> void:
+	var pages: Array[PanelContainer] = _make_book_pages(spread)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 12)
+	pages[0].add_child(lv)
+
+	_narrative_handover_title = Label.new()
+	_narrative_handover_title.text = "前任總主計長交接便箋"
+	ThemeScript.apply_label_style(_narrative_handover_title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	lv.add_child(_narrative_handover_title)
+
+	_narrative_handover_date = Label.new()
+	ThemeScript.apply_label_style(_narrative_handover_date, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+	lv.add_child(_narrative_handover_date)
+
+	lv.add_child(_make_rule(ThemeScript.INK_PRIMARY, 2))
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lv.add_child(scroll)
+
+	_narrative_handover_body = Label.new()
+	_narrative_handover_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_handover_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_narrative_handover_body.add_theme_constant_override("line_spacing", 8)
+	ThemeScript.apply_label_style(_narrative_handover_body, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	scroll.add_child(_narrative_handover_body)
+
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 14)
+	pages[1].add_child(rv)
+
+	var r_title := Label.new()
+	r_title.text = "人事履歷卡"
+	ThemeScript.apply_label_style(r_title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	rv.add_child(r_title)
+
+	rv.add_child(_make_rule(ThemeScript.INK_PRIMARY, 2))
+
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, 2, 22, 18))
+	rv.add_child(card)
+
+	_narrative_resume_body = Label.new()
+	_narrative_resume_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_resume_body.add_theme_constant_override("line_spacing", 10)
+	ThemeScript.apply_label_style(_narrative_resume_body, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	card.add_child(_narrative_resume_body)
+
+	var meta_box := PanelContainer.new()
+	meta_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.BRASS_SHADOW, 1, 20, 14))
+	rv.add_child(meta_box)
+
+	_ledger_resume_meta_lbl = Label.new()
+	_ledger_resume_meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ledger_resume_meta_lbl.add_theme_constant_override("line_spacing", 8)
+	ThemeScript.apply_label_style(_ledger_resume_meta_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
+	meta_box.add_child(_ledger_resume_meta_lbl)
+
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rv.add_child(sp)
+
+	var go_books_btn := Button.new()
+	go_books_btn.text = "翻閱四本帳"
+	go_books_btn.custom_minimum_size = Vector2(0, 48)
+	ThemeScript.apply_button_style(go_books_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 8)
+	go_books_btn.pressed.connect(func() -> void: select_page("books"))
+	rv.add_child(go_books_btn)
+
+
+func _build_four_books_pages(spread: HBoxContainer) -> void:
+	var pages: Array[PanelContainer] = _make_book_pages(spread)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 10)
+	pages[0].add_child(lv)
+
+	var l_title := Label.new()
+	l_title.text = "國庫明帳與實物雙池"
+	ThemeScript.apply_label_style(l_title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	lv.add_child(l_title)
+
+	var ledger_sub := Label.new()
+	ledger_sub.text = "借方 SOLL 與 貸方 HABEN　單位億馬克"
+	ThemeScript.apply_label_style(ledger_sub, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+	lv.add_child(ledger_sub)
+
+	lv.add_child(_make_rule(ThemeScript.INK_PRIMARY, 2))
+
+	_ledger_bk_start_lbl = _add_ledger_row(lv, "期初國庫現金")
+	_ledger_bk_tax_lbl = _add_ledger_row(lv, "本季常規稅收")
+	_ledger_bk_bond_lbl = _add_ledger_row(lv, "公開市場長債")
+	_ledger_bk_alloc_lbl = _add_ledger_row(lv, "已批公文實撥")
+	lv.add_child(_make_rule(ThemeScript.PAPER_BORDER, 1))
+	_ledger_bk_cash_lbl = _add_ledger_row(lv, "當前帳面餘額")
+
+	lv.add_child(_make_rule(ThemeScript.INK_PRIMARY, 2))
+	var pool_hdr := Label.new()
+	pool_hdr.text = "實物雙池與暗債"
+	ThemeScript.apply_label_style(pool_hdr, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+	lv.add_child(pool_hdr)
+
+	_ledger_bk_heavy_lbl = _add_ledger_row(lv, "重工產能上限")
+	_ledger_bk_civil_lbl = _add_ledger_row(lv, "民生物資存量")
+	_ledger_bk_debt_lbl = _add_ledger_row(lv, "表外承兌暗帳")
+	_ledger_bk_inf_lbl = _add_ledger_row(lv, "黑市通膨指數")
+
+	var lsp := Control.new()
+	lsp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lv.add_child(lsp)
+
+	_books_end_day_btn = Button.new()
+	_books_end_day_btn.name = "BooksProceedSettleBtn"
+	_books_end_day_btn.text = "十八時封帳"
+	_books_end_day_btn.custom_minimum_size = Vector2(0, 48)
+	ThemeScript.apply_button_style(_books_end_day_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 8)
+	_books_end_day_btn.pressed.connect(func() -> void: start_settlement_requested.emit())
+	lv.add_child(_books_end_day_btn)
+
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 12)
+	pages[1].add_child(rv)
+
+	var r_title := Label.new()
+	r_title.text = "四本無法平的帳"
+	ThemeScript.apply_label_style(r_title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	rv.add_child(r_title)
+
+	rv.add_child(_make_rule(ThemeScript.INK_PRIMARY, 2))
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	rv.add_child(grid)
+
+	_ledger_quad_state_lbl = _make_quad_card(grid, "國家帳", ThemeScript.STAMP_REDUCE)
+	_ledger_quad_people_lbl = _make_quad_card(grid, "人民帳", ThemeScript.STAMP_APPROVE)
+	_ledger_quad_war_lbl = _make_quad_card(grid, "戰爭帳", ThemeScript.STAMP_REJECT)
+	_ledger_quad_family_lbl = _make_quad_card(grid, "家庭帳", ThemeScript.BRASS_SHADOW)
+
+
+func _make_quad_card(parent: GridContainer, title_txt: String, accent: Color) -> Label:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, accent, 2, 18, 16))
+	parent.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	panel.add_child(vbox)
+
+	var title := Label.new()
+	title.text = title_txt
+	ThemeScript.apply_label_style(title, ThemeScript.FONT_SUBHEAD, accent)
+	vbox.add_child(title)
+
+	vbox.add_child(_make_rule(accent, 2))
+
+	var ledger_lbl := Label.new()
+	ledger_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ledger_lbl.add_theme_constant_override("line_spacing", 8)
+	ThemeScript.apply_label_style(ledger_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
+	vbox.add_child(ledger_lbl)
+	return ledger_lbl
+
+
+func _build_settlement_pages(spread: HBoxContainer) -> void:
+	var pages: Array[PanelContainer] = _make_book_pages(spread)
+	_build_left_page(pages[0])
+	_build_right_page(pages[1])
 
 
 func _build_left_page(parent: PanelContainer) -> void:
@@ -163,14 +427,7 @@ func _build_right_page(parent: PanelContainer) -> void:
 	vbox.add_child(_make_rule(ThemeScript.INK_PRIMARY, 2))
 
 	var debt_block: Dictionary = _make_poison_slider_block(
-		vbox,
-		"增發特別承兌暗債",
-		"億",
-		0.0,
-		60.0,
-		0.5,
-		ThemeScript.STAMP_REDUCE,
-		"Debt"
+		vbox, "增發特別承兌暗債", "億", 0.0, 60.0, 0.5, ThemeScript.STAMP_REDUCE, "Debt"
 	)
 	_debt_slider = debt_block["slider"]
 	_ledger_debt_val_lbl = debt_block["value_lbl"]
@@ -178,14 +435,7 @@ func _build_right_page(parent: PanelContainer) -> void:
 	(debt_block["fill_btn"] as Button).pressed.connect(_on_quick_fill_debt)
 
 	var defer_block: Dictionary = _make_poison_slider_block(
-		vbox,
-		"跨期在途款項遞延",
-		"億",
-		0.0,
-		60.0,
-		0.5,
-		ThemeScript.STAMP_PROSECUTE,
-		"Defer"
+		vbox, "跨期在途款項遞延", "億", 0.0, 60.0, 0.5, ThemeScript.STAMP_PROSECUTE, "Defer"
 	)
 	_defer_slider = defer_block["slider"]
 	_ledger_defer_val_lbl = defer_block["value_lbl"]
@@ -193,14 +443,7 @@ func _build_right_page(parent: PanelContainer) -> void:
 	(defer_block["fill_btn"] as Button).pressed.connect(_on_quick_fill_defer)
 
 	var req_block: Dictionary = _make_poison_slider_block(
-		vbox,
-		"強徵民生實物變現",
-		"萬噸",
-		0.0,
-		1000.0,
-		10.0,
-		ThemeScript.STAMP_REJECT,
-		"Req"
+		vbox, "強徵民生實物變現", "萬噸", 0.0, 1000.0, 10.0, ThemeScript.STAMP_REJECT, "Req"
 	)
 	_req_slider = req_block["slider"]
 	_ledger_req_val_lbl = req_block["value_lbl"]
@@ -351,11 +594,49 @@ func _make_rule(col: Color, h: int) -> ColorRect:
 	return r
 
 
+func select_page(page_id: String) -> void:
+	var is_settlement: bool = _cached_state != null and str(_cached_state.phase) == SimConst.PHASE_LEDGER_SETTLEMENT
+	if page_id == "settle" and not is_settlement:
+		page_id = "books"
+	_active_page = page_id
+	_handover_spread.visible = (page_id == "handover")
+	_books_spread.visible = (page_id == "books")
+	_settle_spread.visible = (page_id == "settle")
+	_tab_settle_btn.visible = is_settlement
+	_style_tab(_tab_handover_btn, page_id == "handover")
+	_style_tab(_tab_books_btn, page_id == "books")
+	_style_tab(_tab_settle_btn, page_id == "settle")
+
+
+func _style_tab(btn: Button, active: bool) -> void:
+	ThemeScript.apply_button_style(
+		btn,
+		ThemeScript.PAPER_LEDGER if active else ThemeScript.BG_WALNUT_MID,
+		ThemeScript.PAPER_DOC if active else ThemeScript.BG_WALNUT_LIGHT,
+		ThemeScript.BRASS_PRIMARY if active else ThemeScript.BRASS_SHADOW,
+		ThemeScript.INK_PRIMARY if active else ThemeScript.INK_ON_DARK,
+		ThemeScript.FONT_BODY_MIN,
+		2,
+		16,
+		6
+	)
+
+
+func open_for_session(session: RefCounted, preferred_page: String = "") -> void:
+	refresh_from_session(session)
+	var st = session.call("get_state")
+	if not preferred_page.is_empty():
+		select_page(preferred_page)
+	elif str(st.phase) == SimConst.PHASE_LEDGER_SETTLEMENT:
+		select_page("settle")
+	else:
+		select_page("books")
+
+
 func _remaining_deficit() -> float:
 	if _cached_state == null:
 		return 0.0
-	var cash: float = float(_cached_state.cash_rm)
-	return max(0.0, -cash)
+	return max(0.0, -float(_cached_state.cash_rm))
 
 
 func _on_quick_fill_debt() -> void:
@@ -387,6 +668,66 @@ func refresh_from_session(session: RefCounted) -> void:
 	var s = _cached_state
 	var q_idx: int = int(s.quarter_index)
 	var due_rev: float = float(session.call("get_due_reversals_for_quarter", q_idx))
+	var is_settlement: bool = str(s.phase) == SimConst.PHASE_LEDGER_SETTLEMENT
+
+	var handover: Dictionary = _cached_quarter_data.get("handover_note", {})
+	_narrative_handover_title.text = str(handover.get("title", "前任總主計長交接便箋"))
+	_narrative_handover_date.text = str(handover.get("date_label", ""))
+	_narrative_handover_body.text = str(handover.get("body", ""))
+
+	var resume: Dictionary = _cached_quarter_data.get("personnel_resume", {})
+	_narrative_resume_body.text = "%s\n%s\n%s\n%s\n\n%s" % [
+		str(resume.get("name_label", "")),
+		str(resume.get("origin_label", "")),
+		str(resume.get("salary_label", "")),
+		str(resume.get("family_label", "")),
+		str(resume.get("note_label", "")),
+	]
+	_ledger_resume_meta_lbl.text = "當前時鐘：%s\n本期階段：%s\n待審或已批總額：%.1f 億馬克\n表外暗帳結餘：%.1f 億馬克" % [
+		str(session.call("get_clock_label")),
+		_phase_zh(str(s.phase)),
+		float(s.get_total_allocated_b()),
+		float(s.off_balance_debt),
+	]
+
+	_ledger_bk_start_lbl.text = "%.1f" % float(s.quarter_start_cash_b)
+	_ledger_bk_tax_lbl.text = "+%.1f" % float(s.quarter_tax_b)
+	_ledger_bk_bond_lbl.text = "+%.1f" % float(s.quarter_bond_b)
+	_ledger_bk_alloc_lbl.text = "-%.1f" % float(s.get_total_allocated_b())
+	_ledger_bk_cash_lbl.text = "%.1f 億" % float(s.cash_rm)
+	_ledger_bk_heavy_lbl.text = "%.0f 萬噸" % float(s.heavy_ind_cap)
+	_ledger_bk_civil_lbl.text = "%.0f 萬噸" % float(s.civil_goods)
+	_ledger_bk_debt_lbl.text = "%.1f 億" % float(s.off_balance_debt)
+	_ledger_bk_inf_lbl.text = "%.3f 倍" % float(s.last_inflation_index)
+
+	_books_end_day_btn.visible = (str(s.phase) == SimConst.PHASE_DESK_REVIEW)
+
+	_ledger_quad_state_lbl.text = "期末明帳現金：%.1f 億馬克\n常規稅收與長債：%.1f 億馬克\n表外承兌暗帳：%.1f 億馬克\n審計院帳面裂痕：%.1f" % [
+		float(s.cash_rm),
+		float(s.quarter_tax_b) + float(s.quarter_bond_b),
+		float(s.off_balance_debt),
+		float(s.audit_cracks),
+	]
+	_ledger_quad_people_lbl.text = "民生物資存量：%.0f 萬噸\n當季配給核定：%.0f 萬噸\n官方配給覆蓋率：%.1f%%\n黑市通膨倍數：%.3f 倍" % [
+		float(s.civil_goods),
+		float(s.civil_alloc),
+		float(s.last_ration_rate) * 100.0,
+		float(s.last_inflation_index),
+	]
+	var war_pct: float = float(s.budget_alloc_ratios.get("WAR", 0.35)) * 100.0
+	var ind_pct: float = float(s.budget_alloc_ratios.get("IND", 0.30)) * 100.0
+	_ledger_quad_war_lbl.text = "軍工預算切餅：%.0f%%\n重工擴產切餅：%.0f%%\n重工產能配額：%.0f 萬噸\n本季強徵變現：%.1f 億馬克" % [
+		war_pct,
+		ind_pct,
+		float(s.heavy_ind_alloc),
+		float(s.quarter_requisition_cash_b),
+	]
+	_ledger_quad_family_lbl.text = "家庭現金餘額：%.0f 馬克\n凍漲季度薪俸：%.0f 馬克\n估算季度開銷：%.0f 馬克\n官方糧煤配給：%.1f%%" % [
+		float(s.family_cash),
+		SimConst.QUARTERLY_SALARY_RM,
+		float(s.last_family_expense_rm),
+		float(s.last_ration_rate) * 100.0,
+	]
 
 	_ledger_start_cash_lbl.text = "%.1f" % float(s.quarter_start_cash_b)
 	_ledger_tax_lbl.text = "+%.1f" % float(s.quarter_tax_b)
@@ -429,6 +770,7 @@ func refresh_from_session(session: RefCounted) -> void:
 		_ledger_lock_note_lbl.text = "尚有赤字，未歸零前不得封冊"
 		ThemeScript.apply_label_style(_ledger_lock_note_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.RED_PENCIL_LINE)
 		_finalize_btn.disabled = true
+		_finalize_btn.add_theme_color_override("font_disabled_color", Color("#C5C2B8"))
 	else:
 		ThemeScript.apply_label_style(_ledger_cash_end_lbl, ThemeScript.FONT_HEADLINE, ThemeScript.STAMP_APPROVE)
 		_ledger_lock_note_lbl.text = "明帳已平衡，可簽署封冊過季"
@@ -436,6 +778,11 @@ func refresh_from_session(session: RefCounted) -> void:
 		_finalize_btn.disabled = false
 
 	_req_slider.max_value = max(0.0, float(s.civil_goods))
+	_tab_settle_btn.visible = is_settlement
+	if is_settlement and _active_page != "settle":
+		select_page("settle")
+	elif (not is_settlement) and _active_page == "settle":
+		select_page("books")
 	_update_preview()
 
 
@@ -508,3 +855,23 @@ func _stamp_to_zh(stamp_type: String) -> String:
 			return "灰色鋼筆"
 		_:
 			return "待批"
+
+
+func _phase_zh(phase: String) -> String:
+	match phase:
+		SimConst.PHASE_MORNING_PAPER:
+			return "晨報閱覽"
+		SimConst.PHASE_BUDGET_ALLOC:
+			return "季度切餅令"
+		SimConst.PHASE_MORNING_FILING:
+			return "晨間收發"
+		SimConst.PHASE_DESK_REVIEW:
+			return "案頭審批"
+		SimConst.PHASE_LEDGER_SETTLEMENT:
+			return "十八時平帳"
+		SimConst.PHASE_BERLIN_NIGHT:
+			return "柏林之夜"
+		SimConst.PHASE_QUARTER_COMPLETE:
+			return "季末結算"
+		_:
+			return "進行中"

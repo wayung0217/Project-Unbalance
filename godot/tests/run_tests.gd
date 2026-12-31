@@ -25,6 +25,10 @@ func _initialize() -> void:
 	_run_test("main_office_scene_smoke_binding", _test_main_office_scene_smoke_binding)
 	await _run_test_async("red_pencil_drag_and_collapse_lifecycle", _test_red_pencil_drag_and_collapse_lifecycle)
 	_run_test("ledger_reopen_after_return_to_desk", _test_ledger_reopen_after_return_to_desk)
+	_run_test("world_host_dual_view_and_props", _test_world_host_dual_view_and_props)
+	_run_test("budget_allocation_strict_100_lock", _test_budget_allocation_strict_100_lock)
+	_run_test("phone_consequences_no_duplicate_and_deputy_copy", _test_phone_consequences_no_duplicate_and_deputy_copy)
+	_run_test("esc_system_menu_and_zero_min_ledger_browse", _test_esc_system_menu_and_zero_min_ledger_browse)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -429,19 +433,29 @@ func _test_main_office_scene_smoke_binding() -> void:
 		return
 	root.add_child(instance)
 	_assert_true(instance.get("session") != null, "main_office binds GameSession")
+	_assert_true(instance.find_child("DeputyDoorProp", true, false) == null, "DeputyDoorProp must be removed")
 	for node_name in [
-		"OfficePanorama",
+		"WorldHost",
+		"HeadUpView",
+		"DeskView",
 		"FocusLayer",
+		"TallWindowProp",
 		"EuropeMapProp",
+		"NoticeBoardProp",
 		"WallClockProp",
 		"ArchiveCabinetProp",
-		"DeputyDoorProp",
 		"RotaryPhoneProp",
+		"PhoneMemoProp",
 		"MorningPaperProp",
+		"FamilyPhotoProp",
 		"DeskLedgerBookProp",
 		"PendingTrayProp",
 		"StampedTrayProp",
-		"SaveDrawerProp",
+		"DeskDrawerProp",
+		"SystemMenuOverlay",
+		"DeskDrawerOverlay",
+		"FamilyPhotoOverlay",
+		"NoticeBoardOverlay",
 		"DossierReviewOverlay",
 		"ReviewDeskArea",
 		"RedPencilOverlay",
@@ -466,11 +480,12 @@ func _test_main_office_scene_smoke_binding() -> void:
 		var found: Node = instance.find_child(node_name, true, false)
 		_assert_true(found != null, "node exists: " + node_name)
 
-	var panorama: Node = instance.find_child("OfficePanorama", true, false)
-	if panorama != null:
-		for child in panorama.get_children():
-			_assert_false(child is HBoxContainer, "OfficePanorama has no direct HBoxContainer")
-			_assert_false(child is VBoxContainer, "OfficePanorama has no direct VBoxContainer")
+	for view_name in ["HeadUpView", "DeskView"]:
+		var view_node: Node = instance.find_child(view_name, true, false)
+		if view_node != null:
+			for child in view_node.get_children():
+				_assert_false(child is HBoxContainer, view_name + " has no direct HBoxContainer")
+				_assert_false(child is VBoxContainer, view_name + " has no direct VBoxContainer")
 
 	var focus_layer: Control = instance.find_child("FocusLayer", true, false) as Control
 	if focus_layer != null:
@@ -565,6 +580,102 @@ func _test_ledger_reopen_after_return_to_desk() -> void:
 	instance.call("open_ledger_or_end_of_day")
 	_assert_true(ledger_overlay.visible, "ledger reopens directly without softlock")
 	_assert_false(eod_overlay.visible, "eod does not hijack reopen in LEDGER_SETTLEMENT")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_world_host_dual_view_and_props() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var world_host: Control = instance.find_child("WorldHost", true, false) as Control
+	var head_up: Control = instance.find_child("HeadUpView", true, false) as Control
+	var desk: Control = instance.find_child("DeskView", true, false) as Control
+	_assert_true(world_host != null and head_up != null and desk != null, "WorldHost dual views exist")
+	_assert_approx(world_host.size.y, 2160.0, 0.5, "WorldHost height is 200% (2160)")
+	_assert_approx(head_up.position.y, 0.0, 0.5, "HeadUpView at y=0")
+	_assert_approx(desk.position.y, 1080.0, 0.5, "DeskView at y=1080")
+	_assert_approx(world_host.position.y, -1080.0, 0.5, "Initial landing view is DeskView")
+	instance.call("set_camera_view", true, true)
+	_assert_approx(world_host.position.y, 0.0, 0.5, "Switch to HeadUpView y=0")
+	instance.call("set_camera_view", false, true)
+	_assert_approx(world_host.position.y, -1080.0, 0.5, "Switch back to DeskView y=-1080")
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_budget_allocation_strict_100_lock() -> void:
+	var session := SessionScript.new()
+	session.complete_morning_paper()
+	var low_res: Dictionary = session.submit_budget_allocation({"WAR": 0.30, "IND": 0.30, "CIVIL": 0.20, "RESERVE": 0.10})
+	_assert_false(bool(low_res.get("ok", true)), "budget sum 90% rejected")
+	_assert_eq(str(low_res.get("error", "")), "budget_sum_not_100", "budget 90% error code")
+	var high_res: Dictionary = session.submit_budget_allocation({"WAR": 40.0, "IND": 40.0, "CIVIL": 25.0, "RESERVE": 10.0})
+	_assert_false(bool(high_res.get("ok", true)), "budget sum 115% rejected")
+	_assert_eq(str(high_res.get("error", "")), "budget_sum_not_100", "budget 115% error code")
+	var ok_pct: Dictionary = session.submit_budget_allocation({"WAR": 35.0, "IND": 30.0, "CIVIL": 25.0, "RESERVE": 10.0})
+	_assert_true(bool(ok_pct.get("ok", false)), "budget sum exact 100% accepted")
+
+
+func _test_phone_consequences_no_duplicate_and_deputy_copy() -> void:
+	var session := SessionScript.new()
+	_enter_q1_desk_review(session)
+	var st := session.get_state()
+
+	var bank_s_before: float = float(st.faction_s.get(SimConst.FACTION_BANK, 0.0))
+	var r101: Dictionary = session.call_phone("101", "CHECK_TREASURY_RULE")
+	_assert_true(bool(r101.get("ok", false)), "call 101 ok")
+	_assert_true(float(st.faction_s.get(SimConst.FACTION_BANK, 0.0)) > bank_s_before, "101 increases bank shelter")
+	_assert_eq(str(r101.get("response", "")), str(r101.get("reply_followup", "")), "101 stores single non-duplicated reply")
+
+	var r102: Dictionary = session.call_phone("102", "CONFIRM_INDEX_TABS")
+	_assert_true(bool(r102.get("ok", false)), "call 102 ok")
+	_assert_eq(str(r102.get("delivered_archive_id", "")), "RFM-1937-IND-001", "102 delivers RFM-1937-IND-001")
+	_assert_true(st.pulled_archive_docs.has("RFM-1937-IND-001"), "RFM-1937-IND-001 recorded in pulled_archive_docs")
+
+	var dep_res: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
+	_assert_true(bool(dep_res.get("ok", false)), "dispatch martin audit ok")
+	_assert_eq(str(dep_res.get("created_archive_id", "")), "RFM-1938-IND-004-A", "martin audit creates IND-004-A")
+	_assert_true(st.archive_docs.has("RFM-1938-IND-004-A"), "IND-004-A added to archive drawer")
+	var cmp_copy: Dictionary = session.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp_copy.get("found_flaw", false)), "red pencil matches martin audit copy IND-004-A")
+	var dep_dup: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
+	_assert_false(bool(dep_dup.get("ok", true)), "duplicate martin audit rejected")
+
+	var s_before_103: float = float(st.faction_s.get(SimConst.FACTION_BANK, 0.0))
+	var r103: Dictionary = session.call_phone("103", "REPORT_SAMPLING")
+	_assert_true(bool(r103.get("ok", false)), "call 103 report sampling ok")
+	_assert_true(float(st.faction_s.get(SimConst.FACTION_BANK, 0.0)) > s_before_103, "103 sampling report adds shelter")
+	_assert_true(st.phone_memos.size() >= 4, "phone memos updated for 101, 102, audit, 103")
+
+
+func _test_esc_system_menu_and_zero_min_ledger_browse() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	var clock_before: int = sess.get_state().clock_minutes
+
+	var sys_menu: Control = instance.find_child("SystemMenuOverlay", true, false) as Control
+	_assert_false(sys_menu.visible, "SystemMenuOverlay initially hidden")
+	instance.call("toggle_system_menu")
+	_assert_true(sys_menu.visible, "SystemMenuOverlay opens on toggle")
+	instance.call("toggle_system_menu")
+	_assert_false(sys_menu.visible, "SystemMenuOverlay closes on toggle")
+
+	instance.call("open_ledger_book", "handover")
+	var ledger_overlay: Control = instance.find_child("LedgerSettlementOverlay", true, false) as Control
+	var handover_spread: Control = instance.find_child("HandoverSpread", true, false) as Control
+	_assert_true(ledger_overlay.visible, "ledger opens during DESK_REVIEW")
+	_assert_true(handover_spread.visible, "handover note spread visible")
+	_assert_eq(sess.get_state().clock_minutes, clock_before, "browsing ledger costs 0 minutes")
+
+	instance.call("open_ledger_book", "books")
+	var books_spread: Control = instance.find_child("FourBooksSpread", true, false) as Control
+	_assert_true(books_spread.visible, "four books spread visible")
+	_assert_eq(sess.get_state().clock_minutes, clock_before, "browsing four books costs 0 minutes")
 
 	root.remove_child(instance)
 	instance.free()

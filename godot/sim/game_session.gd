@@ -56,6 +56,12 @@ func _setup_initial_state() -> void:
 	state.archive_docs.clear()
 	for arch_id in _archive_index.keys():
 		state.archive_docs.append(arch_id)
+	state.phone_memos.clear()
+	state.pulled_archive_docs.clear()
+	state.dynamic_archive_docs.clear()
+	state.drawer_items.clear()
+	for item_entry in quarter_data.get("drawer_items", []):
+		state.drawer_items.append(str(item_entry.get("item_id", "")))
 	state.document_states.clear()
 	for doc_id in _doc_index.keys():
 		state.document_states[doc_id] = {
@@ -96,6 +102,31 @@ func get_doc_data(doc_id: String) -> Dictionary:
 	return (_doc_index[doc_id] as Dictionary).duplicate(true)
 
 
+func get_archive_doc_data(doc_id: String) -> Dictionary:
+	if _archive_index.has(doc_id):
+		return (_archive_index[doc_id] as Dictionary).duplicate(true)
+	if state.dynamic_archive_docs.has(doc_id):
+		return (state.dynamic_archive_docs[doc_id] as Dictionary).duplicate(true)
+	return {}
+
+
+func get_all_archive_docs() -> Array:
+	var result: Array = []
+	for arch in quarter_data.get("archive_docs", []):
+		result.append((arch as Dictionary).duplicate(true))
+	for doc_id in state.dynamic_archive_docs.keys():
+		result.append((state.dynamic_archive_docs[doc_id] as Dictionary).duplicate(true))
+	return result
+
+
+func _append_phone_memo(ext_id: String, memo_text: String) -> void:
+	state.phone_memos.append({
+		"ext_id": ext_id,
+		"clock_label": get_clock_label(),
+		"text": memo_text,
+	})
+
+
 func get_clock_label() -> String:
 	var total_min: int = SimConst.DAY_START_HOUR * SimConst.MINUTES_PER_HOUR + SimConst.DAY_START_MINUTE + state.clock_minutes
 	var hour: int = int(total_min / SimConst.MINUTES_PER_HOUR)
@@ -127,15 +158,20 @@ func submit_budget_allocation(ratios: Dictionary) -> Dictionary:
 	var sanitized: Dictionary = {}
 	var total_ratio: float = 0.0
 	for key in SimConst.DEFAULT_BUDGET_ALLOC_RATIOS.keys():
-		var val: float = float(ratios.get(key, SimConst.DEFAULT_BUDGET_ALLOC_RATIOS[key]))
+		var val: float = float(ratios.get(key, 0.0))
 		if val < SimConst.DEFAULT_BUDGET_RATIO_MIN:
 			return {"ok": false, "error": "negative_budget_ratio", "time_spent_min": 0}
 		sanitized[key] = val
 		total_ratio += val
 	if total_ratio <= 0.0:
 		return {"ok": false, "error": "empty_budget_allocation", "time_spent_min": 0}
-	for key in sanitized.keys():
-		sanitized[key] = float(sanitized[key]) / total_ratio
+	var is_unit_ratio: bool = abs(total_ratio - 1.0) <= SimConst.BUDGET_SUM_TOLERANCE_RATIO
+	var is_percent_sum: bool = abs(total_ratio - 100.0) <= SimConst.BUDGET_SUM_TOLERANCE_PCT
+	if not is_unit_ratio and not is_percent_sum:
+		return {"ok": false, "error": "budget_sum_not_100", "time_spent_min": 0, "total_ratio": total_ratio}
+	if is_percent_sum:
+		for key in sanitized.keys():
+			sanitized[key] = float(sanitized[key]) / 100.0
 	state.budget_alloc_ratios = sanitized
 	state.heavy_ind_alloc = state.heavy_ind_cap * float(sanitized.get("IND", 0.0))
 	var civil_ratio_factor: float = float(sanitized.get("CIVIL", 0.0)) / float(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS["CIVIL"])
@@ -183,16 +219,19 @@ func read_document(doc_id: String) -> Dictionary:
 func pull_archive_doc(doc_id: String) -> Dictionary:
 	if state.phase != SimConst.PHASE_DESK_REVIEW:
 		return {"ok": false, "error": "invalid_phase", "time_spent_min": 0}
-	if not _archive_index.has(doc_id) or not state.archive_docs.has(doc_id):
+	var arch_data: Dictionary = get_archive_doc_data(doc_id)
+	if arch_data.is_empty() or not state.archive_docs.has(doc_id):
 		return {"ok": false, "error": "archive_doc_not_found", "time_spent_min": 0}
 	var cost: int = SimConst.TIME_ARCHIVE_WITH_INDEX_MIN if state.has_deputy_index_tabs else SimConst.TIME_ARCHIVE_NO_INDEX_MIN
 	state.advance_clock(cost)
+	if not state.pulled_archive_docs.has(doc_id):
+		state.pulled_archive_docs.append(doc_id)
 	return {
 		"ok": true,
 		"error": "",
 		"time_spent_min": cost,
 		"clock_minutes": state.clock_minutes,
-		"archive_doc": (_archive_index[doc_id] as Dictionary).duplicate(true),
+		"archive_doc": arch_data,
 	}
 
 
@@ -212,7 +251,12 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 	var summary: String = ""
 	if not match_spec.is_empty():
 		var eq_a: bool = str(match_spec.get("field_a", "")) == field_a
-		var eq_ref: bool = str(match_spec.get("ref_id", "")) == ref_id
+		var target_ref: String = str(match_spec.get("ref_id", ""))
+		var eq_ref: bool = (target_ref == ref_id) or (
+			doc_id == "RFM-1938-IND-004"
+			and ref_id == SimConst.DEPUTY_AUDIT_COPY_DOC_ID
+			and state.dynamic_archive_docs.has(ref_id)
+		)
 		var eq_b: bool = str(match_spec.get("field_b", "")) == field_b
 		if eq_a and eq_ref and eq_b:
 			found_flaw = true
@@ -270,15 +314,48 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 	var stage: String = _resolve_phone_stage()
 	var responses: Dictionary = ext_data.get("responses", {})
 	var opening: String = str(ext_data.get("opening", ""))
-	var reply: String = str(responses.get(stage, ""))
 	var reply_followup: String = str(matched_choice.get("reply_followup", ""))
+	var reply: String = reply_followup if not reply_followup.is_empty() else str(responses.get(stage, ""))
+	var delivered_archive_id: String = ""
+
+	if ext_id == "101":
+		if choice_id == "CHECK_TREASURY_RULE":
+			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.PHONE_101_TREASURY_BANK_S_DELTA)
+			state.flags["PHONE_101_BERG_STANCE"] = "TREASURY_RULE"
+			_append_phone_memo(ext_id, "貝爾格重申總理府底線：季末明帳必須歸零，不得見紅。")
+		elif choice_id == "REPORT_PROGRESS":
+			state.add_faction_shelter(SimConst.FACTION_INDUSTRY, SimConst.PHONE_101_PROGRESS_IND_S_DELTA)
+			state.add_faction_hostility(SimConst.FACTION_BANK, SimConst.PHONE_101_PROGRESS_BANK_W_DELTA)
+			state.flags["PHONE_101_BERG_STANCE"] = "REPORT_PROGRESS"
+			_append_phone_memo(ext_id, "林德納已致電貝爾格催辦鋼構撥款，傍晚前須有定論。")
+	elif ext_id == "102":
+		if choice_id == "CONFIRM_INDEX_TABS":
+			delivered_archive_id = SimConst.Q1_BASELINE_ARCHIVE_DOC_ID
+			if not state.pulled_archive_docs.has(delivered_archive_id):
+				state.pulled_archive_docs.append(delivered_archive_id)
+			state.flags["MARTIN_DELIVERED_IND_001"] = true
+			_append_phone_memo(ext_id, "馬丁已將 RFM-1937-IND-001 工業部基準表送至案頭審閱區。")
+		elif choice_id == "CHECK_SCHEDULE":
+			state.flags["MARTIN_CONFIRMED_1800_RULE"] = true
+			_append_phone_memo(ext_id, "收發處十八時準點鎖箱，未批公文將由副手依舊規代辦。")
+	elif ext_id == "103":
+		if choice_id == "REPORT_SAMPLING":
+			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.PHONE_103_REPORT_AUDITOR_S_DELTA)
+			state.flags["DIETRICH_SAMPLING_FILED"] = true
+			_append_phone_memo(ext_id, "已向審計院預先報備覆核魯爾抽樣憑證，紀錄入簿。")
+		elif choice_id == "CONFIRM_AUDIT_STANDARD":
+			state.flags["DIETRICH_STANDARD_NOTED"] = true
+			_append_phone_memo(ext_id, "審計院僅受理附基準表紅筆實證之移送案件。")
+
+	EconomyScript.recompute_state_metrics(state)
 	state.phone_call_log[call_key] = {
 		"ext_id": ext_id,
 		"choice_id": choice_id,
 		"stage": stage,
 		"opening": opening,
 		"response": reply,
-		"reply_followup": reply_followup,
+		"reply_followup": reply,
+		"delivered_archive_id": delivered_archive_id,
 		"clock_minutes": state.clock_minutes,
 	}
 	return {
@@ -289,7 +366,8 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 		"stage": stage,
 		"opening": opening,
 		"response": reply,
-		"reply_followup": reply_followup,
+		"reply_followup": reply,
+		"delivered_archive_id": delivered_archive_id,
 		"time_spent_min": SimConst.TIME_PHONE_CALL_MIN,
 		"clock_minutes": state.clock_minutes,
 	}
@@ -300,19 +378,33 @@ func dispatch_deputy_audit(doc_id: String) -> Dictionary:
 		return {"ok": false, "error": "invalid_phase", "time_spent_min": 0}
 	if not _doc_index.has(doc_id) or not state.document_states.has(doc_id):
 		return {"ok": false, "error": "invalid_doc_id", "time_spent_min": 0}
+	var doc_state: Dictionary = state.document_states[doc_id]
+	if bool(doc_state.get("deputy_audited", false)):
+		return {"ok": false, "error": "already_deputy_audited", "time_spent_min": 0}
 	var is_late: bool = state.clock_minutes >= SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN
 	state.advance_clock(SimConst.TIME_DEPUTY_AUDIT_MIN)
 	if is_late:
 		state.hidden_deputy_strain += SimConst.DEPUTY_STRAIN_DELTA
-	var doc_state: Dictionary = state.document_states[doc_id]
 	doc_state["deputy_audited"] = true
 	state.document_states[doc_id] = doc_state
+
+	var created_archive_id: String = ""
+	var template: Dictionary = quarter_data.get("deputy_audit_copy_doc", {})
+	if not template.is_empty():
+		var copy_doc: Dictionary = template.duplicate(true)
+		created_archive_id = str(copy_doc.get("doc_id", SimConst.DEPUTY_AUDIT_COPY_DOC_ID))
+		state.dynamic_archive_docs[created_archive_id] = copy_doc
+		if not state.archive_docs.has(created_archive_id):
+			state.archive_docs.append(created_archive_id)
+		state.flags["MARTIN_AUDIT_COPY_CREATED"] = true
+		_append_phone_memo("102", "馬丁已完成協查，抄件 %s 已歸入工業部卷宗櫃。" % created_archive_id)
 	return {
 		"ok": true,
 		"error": "",
 		"time_spent_min": SimConst.TIME_DEPUTY_AUDIT_MIN,
 		"clock_minutes": state.clock_minutes,
 		"late_dispatch": is_late,
+		"created_archive_id": created_archive_id,
 	}
 
 

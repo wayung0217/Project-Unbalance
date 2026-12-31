@@ -11,13 +11,19 @@ GODOT_DIR = ROOT / "godot"
 OUT_DIR = GODOT_DIR / ".visual_check"
 DEFAULT_RESOLUTIONS = "1920x1080,1280x720"
 EXPECTED_CAPTURES = [
-    "01_office_panorama.png",
-    "02_morning_paper.png",
-    "03_dossier_review_stamps.png",
-    "04_archive_cabinet.png",
-    "05_phone_dialogue.png",
-    "06_ledger_settlement.png",
-    "07_berlin_night.png",
+    "01_head_up_view.png",
+    "02_desk_view.png",
+    "03_morning_paper.png",
+    "04_budget_alloc.png",
+    "05_ledger_handover.png",
+    "06_ledger_four_books.png",
+    "07_family_photo_back.png",
+    "08_notice_board.png",
+    "09_dossier_review_stamps.png",
+    "10_phone_and_contact_card.png",
+    "11_desk_drawer.png",
+    "12_ledger_settlement.png",
+    "13_berlin_night.png",
 ]
 
 
@@ -70,9 +76,9 @@ def run_capture(godot_bin: str, width: int, height: int) -> int:
         "--resolution",
         f"{width}x{height}",
         "--quit-after",
-        "420",
+        "600",
         "--",
-        f"--capture-stage35={target_dir}",
+        f"--capture-stage36={target_dir}",
     ]
     xvfb = shutil.which("xvfb-run")
     cmd = [xvfb, "-a", *base_cmd] if xvfb else base_cmd
