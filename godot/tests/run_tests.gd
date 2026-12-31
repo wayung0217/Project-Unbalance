@@ -255,6 +255,9 @@ func _test_stop_1800_overtime_and_defensive_boundaries() -> void:
 	_assert_true(s2.get_state().overtime_used, "overtime_used true")
 	_assert_true(s2.get_state().night_locked_by_overtime, "overtime locks berlin night")
 	_assert_eq(s2.get_state().family_estrangement, 1, "overtime adds family estrangement")
+	var ot_repeat: Dictionary = s2.continue_overtime()
+	_assert_true(bool(ot_repeat.get("ok", false)), "repeat continue_overtime safe")
+	_assert_eq(s2.get_state().family_estrangement, 1, "repeat continue_overtime does not double-increment estrangement")
 	s2.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
 	s2.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
 	s2.finish_overtime_to_settlement()
@@ -334,3 +337,7 @@ func _test_three_poison_requisition_and_cash_balance_guard() -> void:
 	_assert_true(bool(req_res.get("ok", false)), "requisition 100W tons + issue 14B debt ok")
 	_assert_approx(s.civil_goods, 900.0, 0.0001, "physical civil pool conserved (1000-100)")
 	_assert_approx(s.cash_rm, 0.0, 0.0001, "100W tons yields 10B + 14B = 24B")
+
+	s.civil_alloc = 0.0
+	EconomyScript.recompute_state_metrics(s)
+	_assert_approx(s.last_ration_rate, 0.15, 0.0001, "zero civil_alloc clamps ration rate to 0.15")
