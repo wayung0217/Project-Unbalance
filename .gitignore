@@ -12,6 +12,7 @@ __pycache__/
 # 截圖與本機暫存輸出
 artifacts/
 screenshots/
+godot/.visual_check/
 *.tmp
 *.log
 

@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parent.parent
 GODOT_DIR = ROOT / "godot"
 SIM_DIR = GODOT_DIR / "sim"
 DATA_DIR = GODOT_DIR / "data"
+UI_DIR = GODOT_DIR / "ui"
+SCENES_DIR = GODOT_DIR / "scenes"
 
 SCAN_EXTENSIONS = {".gd", ".tscn", ".tres"}
 
@@ -195,6 +197,8 @@ def main() -> int:
                 scan_common_lines(path, violations)
             if SIM_DIR in path.parents and path.suffix in SCAN_EXTENSIONS:
                 scan_sim_boundaries(path, violations)
+            if (UI_DIR in path.parents or SCENES_DIR in path.parents) and path.suffix in SCAN_EXTENSIONS:
+                scan_data_gd_strings(path, violations)
 
     if DATA_DIR.exists():
         for path in sorted(DATA_DIR.rglob("*")):
