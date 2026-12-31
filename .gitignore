@@ -1,0 +1,23 @@
+# Godot 4+
+.godot/
+godot/.godot/
+*.translation
+export_presets.cfg
+
+# Python / 腳本暫存
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 截圖與本機暫存輸出
+artifacts/
+screenshots/
+*.tmp
+*.log
+
+# OS / 編輯器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
