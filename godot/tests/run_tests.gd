@@ -19,6 +19,7 @@ func _init() -> void:
 	_run_test("whitebox_formula_constants_and_stamp_costs", _test_whitebox_formula_constants_and_stamp_costs)
 	_run_test("unproven_prosecute_and_archive_index_tabs", _test_unproven_prosecute_and_archive_index_tabs)
 	_run_test("three_poison_requisition_and_cash_balance_guard", _test_three_poison_requisition_and_cash_balance_guard)
+	_run_test("main_office_scene_smoke_binding", _test_main_office_scene_smoke_binding)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -341,3 +342,49 @@ func _test_three_poison_requisition_and_cash_balance_guard() -> void:
 	s.civil_alloc = 0.0
 	EconomyScript.recompute_state_metrics(s)
 	_assert_approx(s.last_ration_rate, 0.15, 0.0001, "zero civil_alloc clamps ration rate to 0.15")
+
+
+func _test_main_office_scene_smoke_binding() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	_assert_true(packed is PackedScene, "main_office.tscn loads as PackedScene")
+	if not (packed is PackedScene):
+		return
+	var instance: Node = (packed as PackedScene).instantiate()
+	_assert_true(instance is Control, "main_office root is Control")
+	if not (instance is Control):
+		if instance != null:
+			instance.free()
+		return
+	root.add_child(instance)
+	_assert_true(instance.get("session") != null, "main_office binds GameSession")
+	for node_name in [
+		"WorldHost",
+		"HeadUpView",
+		"DeskView",
+		"DeskSurfaceArea",
+		"RedPencilOverlay",
+		"StampTray",
+		"MorningPaperOverlay",
+		"BudgetAllocOverlay",
+		"MorningFilingOverlay",
+		"PhoneOverlay",
+		"MapZoomOverlay",
+		"EndOfDayOverlay",
+		"SettlementHandoffOverlay",
+		"WallClockLabel",
+		"DeskClockLabel",
+		"ToDeskGuideBar",
+		"ToHeadUpGuideBar",
+	]:
+		var found: Node = instance.find_child(node_name, true, false)
+		_assert_true(found != null, "node exists: " + node_name)
+	for stamp_id in SimConst.ALL_STAMPS:
+		var stamp_btn: Node = instance.find_child("StampBtn_" + stamp_id, true, false)
+		_assert_true(stamp_btn is Button, "stamp button exists: " + stamp_id)
+		if stamp_btn is Button:
+			_assert_false((stamp_btn as Button).disabled, "stamp button always enabled: " + stamp_id)
+	var world_host: Control = instance.find_child("WorldHost", true, false) as Control
+	if world_host != null:
+		_assert_approx(world_host.size.y, 2160.0, 0.01, "WorldHost vertical 200% height is 2160")
+	root.remove_child(instance)
+	instance.free()

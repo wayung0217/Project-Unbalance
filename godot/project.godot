@@ -7,6 +7,7 @@ config_version=5
 
 config/name="Project: UNBALANCED"
 config/description="無法平帳 — 1938-1945 財政部總主計長桌面審計模擬"
+run/main_scene="res://scenes/main_office.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [display]

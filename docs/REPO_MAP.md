@@ -25,10 +25,15 @@
 - `godot/tests/run_tests.gd`
 
 ### `godot/ui/` — 雙視角辦公室與案頭道具介面（Stage 2 起實作）
-- （目前尚無模組檔案）
+- `godot/ui/asset_loader.gd`：`class_name AssetLoader`；函式：`get_asset_path`, `has_asset`, `load_texture_if_present`, `create_art_slot`
+- `godot/ui/main_office.gd`
+- `godot/ui/office_theme.gd`：`class_name OfficeTheme`；函式：`make_box`, `apply_label_style`, `apply_button_style`, `create_double_frame`, `build_base_theme`
+- `godot/ui/paper_card.gd`：`class_name PaperCard`；函式：`setup_desk_document`, `setup_archive_document`, `set_selected`, `set_red_pencil_mode`, `get_field_global_rect`, `show_evidence_summary`, `show_stamp_imprint`, `clamp_to_parent`
+- `godot/ui/red_pencil_overlay.gd`：`class_name RedPencilOverlay`；函式：`set_pending_rect`, `clear_pending`, `add_evidence_link`, `clear_evidence_links`, `show_miss_marker`
+- `godot/ui/scratchpad_note.gd`：`class_name ScratchpadNote`；函式：`set_formula`, `evaluate_expression`
 
 ### `godot/scenes/` — Godot 場景檔（Stage 2 起實作）
-- （目前尚無模組檔案）
+- `godot/scenes/main_office.tscn`
 
 ### `godot/assets/` — 美術與音效資產（Stage 2 起實作）
 - （目前尚無模組檔案）
@@ -36,6 +41,7 @@
 ### `scripts/` — 紅線靜態掃描與索引生成腳本
 - `scripts/gen_repo_map.py`
 - `scripts/lint_redlines.py`
+- `scripts/visual_check.py`
 
 ### `.github/workflows/` — 雲端 CI 工作流程
 - `.github/workflows/ci.yml`
