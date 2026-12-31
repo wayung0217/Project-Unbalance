@@ -127,6 +127,25 @@ func _append_phone_memo(ext_id: String, memo_text: String) -> void:
 	})
 
 
+func mark_handover_intro_shown() -> void:
+	state.flags["Q1_HANDOVER_INTRO_SHOWN"] = true
+
+
+func consume_q1_ledger_first_open() -> bool:
+	if state.quarter_index == 1 and not bool(state.flags.get("Q1_LEDGER_DEFAULT_HANDOVER_SHOWN", false)):
+		state.flags["Q1_LEDGER_DEFAULT_HANDOVER_SHOWN"] = true
+		return true
+	return false
+
+
+func get_phone_contact_note(ext_id: String) -> String:
+	return str(state.flags.get("PHONE_NOTE_" + ext_id, ""))
+
+
+func get_phone_receipt(ext_id: String) -> String:
+	return str(state.flags.get("PHONE_RECEIPT_" + ext_id, ""))
+
+
 func get_clock_label() -> String:
 	var total_min: int = SimConst.DAY_START_HOUR * SimConst.MINUTES_PER_HOUR + SimConst.DAY_START_MINUTE + state.clock_minutes
 	var hour: int = int(total_min / SimConst.MINUTES_PER_HOUR)
@@ -318,15 +337,21 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 	var reply: String = reply_followup if not reply_followup.is_empty() else str(responses.get(stage, ""))
 	var delivered_archive_id: String = ""
 
+	var phone_note: String = ""
+	var phone_receipt: String = ""
 	if ext_id == "101":
 		if choice_id == "CHECK_TREASURY_RULE":
 			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.PHONE_101_TREASURY_BANK_S_DELTA)
 			state.flags["PHONE_101_BERG_STANCE"] = "TREASURY_RULE"
+			phone_note = "總理府底線：明帳歸零"
+			phone_receipt = "次長辦公室已記下你的立場，承諾於央行方向代為周旋"
 			_append_phone_memo(ext_id, "貝爾格重申總理府底線：季末明帳必須歸零，不得見紅。")
 		elif choice_id == "REPORT_PROGRESS":
 			state.add_faction_shelter(SimConst.FACTION_INDUSTRY, SimConst.PHONE_101_PROGRESS_IND_S_DELTA)
 			state.add_faction_hostility(SimConst.FACTION_BANK, SimConst.PHONE_101_PROGRESS_BANK_W_DELTA)
 			state.flags["PHONE_101_BERG_STANCE"] = "REPORT_PROGRESS"
+			phone_note = "已代向林德納通報進度"
+			phone_receipt = "次長辦公室已記下你的立場，重工擴產處暫緩施壓"
 			_append_phone_memo(ext_id, "林德納已致電貝爾格催辦鋼構撥款，傍晚前須有定論。")
 	elif ext_id == "102":
 		if choice_id == "CONFIRM_INDEX_TABS":
@@ -334,18 +359,31 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 			if not state.pulled_archive_docs.has(delivered_archive_id):
 				state.pulled_archive_docs.append(delivered_archive_id)
 			state.flags["MARTIN_DELIVERED_IND_001"] = true
+			phone_note = "已將 RFM-1937-IND-001 送上案頭"
+			phone_receipt = "馬丁已把 1937 工業部基準表放到你的審閱桌上"
 			_append_phone_memo(ext_id, "馬丁已將 RFM-1937-IND-001 工業部基準表送至案頭審閱區。")
 		elif choice_id == "CHECK_SCHEDULE":
 			state.flags["MARTIN_CONFIRMED_1800_RULE"] = true
-			_append_phone_memo(ext_id, "收發處十八時準點鎖箱，未批公文將由副手依舊規代辦。")
+			phone_note = "已確認 18:00 收發封袋規矩"
+			phone_receipt = "收發科已排定 18:00 準點封袋，未批案將依舊規代辦"
+			_append_phone_memo(ext_id, "收發處 18:00 準點鎖箱，未批公文將由副手依舊規代辦。")
 	elif ext_id == "103":
 		if choice_id == "REPORT_SAMPLING":
 			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.PHONE_103_REPORT_AUDITOR_S_DELTA)
 			state.flags["DIETRICH_SAMPLING_FILED"] = true
+			phone_note = "已正式備案：魯爾抽樣覆核"
+			phone_receipt = "審計院已將貴室覆核記錄入簿，日後移送查辦將獲採信"
 			_append_phone_memo(ext_id, "已向審計院預先報備覆核魯爾抽樣憑證，紀錄入簿。")
 		elif choice_id == "CONFIRM_AUDIT_STANDARD":
 			state.flags["DIETRICH_STANDARD_NOTED"] = true
+			phone_note = "已確認移送實證受理標準"
+			phone_receipt = "審計院已說明立案要件，移送查辦須附紅筆基準實證"
 			_append_phone_memo(ext_id, "審計院僅受理附基準表紅筆實證之移送案件。")
+
+	if not phone_note.is_empty():
+		state.flags["PHONE_NOTE_" + ext_id] = phone_note
+	if not phone_receipt.is_empty():
+		state.flags["PHONE_RECEIPT_" + ext_id] = phone_receipt
 
 	EconomyScript.recompute_state_metrics(state)
 	state.phone_call_log[call_key] = {
@@ -356,6 +394,8 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 		"response": reply,
 		"reply_followup": reply,
 		"delivered_archive_id": delivered_archive_id,
+		"contact_note": phone_note,
+		"receipt": phone_receipt,
 		"clock_minutes": state.clock_minutes,
 	}
 	return {
@@ -368,6 +408,8 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 		"response": reply,
 		"reply_followup": reply,
 		"delivered_archive_id": delivered_archive_id,
+		"contact_note": phone_note,
+		"receipt": phone_receipt,
 		"time_spent_min": SimConst.TIME_PHONE_CALL_MIN,
 		"clock_minutes": state.clock_minutes,
 	}
@@ -397,6 +439,8 @@ func dispatch_deputy_audit(doc_id: String) -> Dictionary:
 		if not state.archive_docs.has(created_archive_id):
 			state.archive_docs.append(created_archive_id)
 		state.flags["MARTIN_AUDIT_COPY_CREATED"] = true
+		state.flags["PHONE_NOTE_102"] = "已帶回魯爾二廠抄件入櫃"
+		state.flags["PHONE_RECEIPT_102"] = "馬丁已完成現場協查，抄件 %s 已歸入工業部卷宗櫃" % created_archive_id
 		_append_phone_memo("102", "馬丁已完成協查，抄件 %s 已歸入工業部卷宗櫃。" % created_archive_id)
 	return {
 		"ok": true,

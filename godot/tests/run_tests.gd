@@ -29,6 +29,9 @@ func _initialize() -> void:
 	_run_test("budget_allocation_strict_100_lock", _test_budget_allocation_strict_100_lock)
 	_run_test("phone_consequences_no_duplicate_and_deputy_copy", _test_phone_consequences_no_duplicate_and_deputy_copy)
 	_run_test("esc_system_menu_and_zero_min_ledger_browse", _test_esc_system_menu_and_zero_min_ledger_browse)
+	_run_test("pocket_watch_sync_and_q1_handover_defaults", _test_pocket_watch_sync_and_q1_handover_defaults)
+	await _run_test_async("archive_focus_fallback_and_drag_stamp_bump", _test_archive_focus_fallback_and_drag_stamp_bump)
+	_run_test("phone_contact_note_and_receipt_update", _test_phone_contact_note_and_receipt_update)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -443,7 +446,12 @@ func _test_main_office_scene_smoke_binding() -> void:
 		"EuropeMapProp",
 		"NoticeBoardProp",
 		"WallClockProp",
+		"PocketWatchProp",
 		"ArchiveCabinetProp",
+		"HandoverIntroOverlay",
+		"AcceptHandoverBtn",
+		"PhoneReceiptBar",
+		"StampDragGhost",
 		"RotaryPhoneProp",
 		"PhoneMemoProp",
 		"MorningPaperProp",
@@ -676,6 +684,123 @@ func _test_esc_system_menu_and_zero_min_ledger_browse() -> void:
 	var books_spread: Control = instance.find_child("FourBooksSpread", true, false) as Control
 	_assert_true(books_spread.visible, "four books spread visible")
 	_assert_eq(sess.get_state().clock_minutes, clock_before, "browsing four books costs 0 minutes")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_pocket_watch_sync_and_q1_handover_defaults() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+
+	var wall_clock: Control = instance.find_child("WallClockProp", true, false) as Control
+	var pocket_watch: Control = instance.find_child("PocketWatchProp", true, false) as Control
+	_assert_true(wall_clock != null and pocket_watch != null, "WallClockProp and PocketWatchProp exist")
+
+	sess.complete_morning_paper()
+	sess.submit_budget_allocation(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS)
+	instance.call("_on_filing_completed")
+
+	var intro_overlay: Control = instance.find_child("HandoverIntroOverlay", true, false) as Control
+	_assert_true(intro_overlay != null and intro_overlay.visible, "Q1 filing auto-opens HandoverIntroOverlay")
+	_assert_eq(int(pocket_watch.get("clock_minutes")), int(wall_clock.get("clock_minutes")), "pocket watch syncs with wall clock at 11:30")
+
+	sess.get_state().advance_clock(30)
+	instance.call("_sync_all_visuals")
+	_assert_eq(int(pocket_watch.get("clock_minutes")), 180, "pocket watch updates to 180 min")
+	_assert_eq(int(pocket_watch.get("clock_minutes")), int(wall_clock.get("clock_minutes")), "pocket watch stays synced after clock advance")
+
+	instance.call("close_focus")
+	var ledger_overlay: Control = instance.find_child("LedgerSettlementOverlay", true, false) as Control
+	var handover_spread: Control = instance.find_child("HandoverSpread", true, false) as Control
+	var books_spread: Control = instance.find_child("FourBooksSpread", true, false) as Control
+
+	instance.call("open_ledger_book")
+	_assert_true(ledger_overlay.visible and handover_spread.visible, "Q1 first ledger open defaults to handover page")
+	instance.call("close_focus")
+	instance.call("open_ledger_book")
+	_assert_true(ledger_overlay.visible and books_spread.visible, "Q1 subsequent ledger open defaults to books page")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_archive_focus_fallback_and_drag_stamp_bump() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_on_pull_archive_pressed", "RFM-1937-IND-001")
+	await process_frame
+
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var arch_card: Control = instance.find_child("Archive_RFM-1937-IND-001", true, false) as Control
+	_assert_true(ind_card != null and arch_card != null, "desk and archive cards present")
+	ind_card.position = Vector2(90, 42)
+	arch_card.position = Vector2(760, 48)
+	await process_frame
+
+	instance.call("_select_doc", "RFM-1937-IND-001")
+	var drop_arch: Dictionary = instance.call("drop_stamp_at_global_pos", SimConst.STAMP_APPROVE, arch_card.get_global_rect().get_center())
+	_assert_false(bool(drop_arch.get("ok", true)), "dropping stamp on archive rejected")
+	_assert_eq(str(drop_arch.get("reason", "")), "archive_only", "archive drop returns archive_only")
+	_assert_eq(str(sess.get_state().document_states["RFM-1938-IND-004"]["status"]), "PENDING", "archive drop leaves desk doc pending")
+
+	var shakes_before: int = int(instance.get("stamp_shake_count"))
+	instance.call("_on_stamp_tool_pressed", SimConst.STAMP_APPROVE)
+	_assert_eq(str(sess.get_state().document_states["RFM-1938-IND-004"]["status"]), "STAMPED", "clicking stamp while archive selected falls back to pending desk doc")
+	_assert_true(int(instance.get("stamp_shake_count")) > shakes_before, "stamping triggers shake counter")
+	var imprint: Control = ind_card.find_child("StampImprint_RFM-1938-IND-004", true, false) as Control
+	_assert_true(imprint != null and imprint.visible, "stamp imprint becomes visible")
+
+	instance.call("open_desk_document", "RFM-1938-BER-002")
+	await process_frame
+	var ber_card: Control = instance.find_child("Paper_RFM-1938-BER-002", true, false) as Control
+	ber_card.position = Vector2(200, 42)
+	await process_frame
+	var shakes_before_drag: int = int(instance.get("stamp_shake_count"))
+	var drop_ber: Dictionary = instance.call("drop_stamp_at_global_pos", SimConst.STAMP_APPROVE, ber_card.get_global_rect().get_center())
+	_assert_true(bool(drop_ber.get("ok", false)), "drag-drop stamp hits BER-002")
+	_assert_eq(str(sess.get_state().document_states["RFM-1938-BER-002"]["status"]), "STAMPED", "BER-002 stamped by drag-drop")
+	_assert_true(int(instance.get("stamp_shake_count")) > shakes_before_drag, "drag-drop stamp triggers shake")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_phone_contact_note_and_receipt_update() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_phone_dialogue")
+
+	var note_lbl: Label = instance.find_child("narrative_contact_note", true, false) as Label
+	var receipt_lbl: Label = instance.find_child("receipt_phone_lbl", true, false) as Label
+	var receipt_bar: Control = instance.find_child("PhoneReceiptBar", true, false) as Control
+	_assert_true(note_lbl != null and receipt_lbl != null and receipt_bar != null, "phone feedback widgets exist")
+	_assert_false(receipt_bar.visible, "receipt bar hidden before calling")
+
+	instance.call("_on_phone_choice_pressed", "101", "CHECK_TREASURY_RULE")
+	_assert_true(note_lbl.text.contains("明帳歸零"), "101 contact note updated")
+	_assert_true(receipt_bar.visible and receipt_lbl.text.contains("次長辦公室"), "101 receipt bar shown")
+
+	instance.set("_phone_selected_ext", "102")
+	instance.call("_refresh_phone_view")
+	instance.call("_on_phone_choice_pressed", "102", "CONFIRM_INDEX_TABS")
+	_assert_true(note_lbl.text.contains("RFM-1937-IND-001"), "102 contact note updated")
+	_assert_true(receipt_lbl.text.contains("1937 工業部基準表"), "102 receipt updated")
+
+	instance.set("_phone_selected_ext", "103")
+	instance.call("_refresh_phone_view")
+	instance.call("_on_phone_choice_pressed", "103", "REPORT_SAMPLING")
+	_assert_true(note_lbl.text.contains("魯爾抽樣覆核"), "103 contact note updated")
+	_assert_true(receipt_lbl.text.contains("審計院"), "103 receipt updated")
 
 	root.remove_child(instance)
 	instance.free()

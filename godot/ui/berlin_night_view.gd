@@ -232,7 +232,7 @@ func show_night_story(session: SessionScript, choice_data: Dictionary) -> void:
 	_cached_session = session
 	_showing_story = true
 	_story_title_lbl.text = "柏林之夜"
-	_story_sub_lbl.text = "一九三八年早春夜色沉降"
+	_story_sub_lbl.text = "1938 年早春夜色沉降"
 	_choices_box.visible = false
 	_story_box.visible = true
 	_receipt_box.visible = false
@@ -247,7 +247,7 @@ func show_quarter_receipt(session: SessionScript) -> void:
 	_showing_story = false
 	var s = session.get_state()
 	_story_title_lbl.text = "季末歸檔回執"
-	_story_sub_lbl.text = "一九三八年第一季　總主計長室存查"
+	_story_sub_lbl.text = "1938 年第 1 季　總主計長室存查"
 	_choices_box.visible = false
 	_story_box.visible = false
 	_receipt_box.visible = true

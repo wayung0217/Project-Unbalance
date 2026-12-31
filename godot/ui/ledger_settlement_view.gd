@@ -281,7 +281,7 @@ func _build_four_books_pages(spread: HBoxContainer) -> void:
 
 	_books_end_day_btn = Button.new()
 	_books_end_day_btn.name = "BooksProceedSettleBtn"
-	_books_end_day_btn.text = "十八時封帳"
+	_books_end_day_btn.text = "18:00 封帳"
 	_books_end_day_btn.custom_minimum_size = Vector2(0, 48)
 	ThemeScript.apply_button_style(_books_end_day_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 8)
 	_books_end_day_btn.pressed.connect(func() -> void: start_settlement_requested.emit())
@@ -629,6 +629,8 @@ func open_for_session(session: RefCounted, preferred_page: String = "") -> void:
 		select_page(preferred_page)
 	elif str(st.phase) == SimConst.PHASE_LEDGER_SETTLEMENT:
 		select_page("settle")
+	elif bool(session.call("consume_q1_ledger_first_open")):
+		select_page("handover")
 	else:
 		select_page("books")
 
@@ -868,7 +870,7 @@ func _phase_zh(phase: String) -> String:
 		SimConst.PHASE_DESK_REVIEW:
 			return "案頭審批"
 		SimConst.PHASE_LEDGER_SETTLEMENT:
-			return "十八時平帳"
+			return "18:00 平帳"
 		SimConst.PHASE_BERLIN_NIGHT:
 			return "柏林之夜"
 		SimConst.PHASE_QUARTER_COMPLETE:

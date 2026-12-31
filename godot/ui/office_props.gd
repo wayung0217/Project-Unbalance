@@ -531,7 +531,7 @@ class EuropeMapProp extends InteractivePropBase:
 		draw_string(font, vienna + Vector2(8, 5), "維也納", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ThemeScript.STAMP_REJECT)
 
 		if is_zoomed:
-			draw_string(font, Vector2(mx + 22, my + 34), "一九三八年早春　中歐鐵路與重工佈防圖", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ThemeScript.INK_PRIMARY)
+			draw_string(font, Vector2(mx + 22, my + 34), "1938 年早春　中歐鐵路與重工佈防圖", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ThemeScript.INK_PRIMARY)
 
 		draw_rect(map_r, ThemeScript.INK_SECONDARY, false, 1.5)
 
@@ -685,6 +685,9 @@ class NoticeBoardProp extends InteractivePropBase:
 
 class PhoneMemoProp extends InteractivePropBase:
 	var _memo_count: int = 0
+	var _unread_pulse: bool = false
+	var _pulse_alpha: float = 0.0
+	var _pulse_tween: Tween
 
 	func _init() -> void:
 		super._init("phone_memo", "通話備忘")
@@ -694,6 +697,28 @@ class PhoneMemoProp extends InteractivePropBase:
 
 	func set_memo_count(count: int) -> void:
 		_memo_count = count
+		queue_redraw()
+
+	func set_unread_highlight(active: bool) -> void:
+		if _unread_pulse == active:
+			return
+		_unread_pulse = active
+		if _pulse_tween != null and _pulse_tween.is_valid():
+			_pulse_tween.kill()
+		if active:
+			_pulse_alpha = 0.9
+			_pulse_tween = create_tween()
+			_pulse_tween.set_loops()
+			_pulse_tween.set_trans(Tween.TRANS_SINE)
+			_pulse_tween.set_ease(Tween.EASE_IN_OUT)
+			_pulse_tween.tween_method(_set_pulse_alpha, 0.25, 1.0, 0.65)
+			_pulse_tween.tween_method(_set_pulse_alpha, 1.0, 0.25, 0.65)
+		else:
+			_pulse_alpha = 0.0
+		queue_redraw()
+
+	func _set_pulse_alpha(v: float) -> void:
+		_pulse_alpha = v
 		queue_redraw()
 
 	func _draw() -> void:
@@ -713,9 +738,89 @@ class PhoneMemoProp extends InteractivePropBase:
 		for i in range(lines):
 			var fy: float = 0.44 + float(i) * 0.18
 			draw_line(tl.lerp(bl, fy) + Vector2(16, 0), tr.lerp(br, fy) + Vector2(-20 - float(i % 2) * 28, 0), line_col, 2.0)
+		if _unread_pulse:
+			var glow := ThemeScript.BRASS_HOVER
+			glow.a = _pulse_alpha
+			draw_polyline(PackedVector2Array([tl + Vector2(-3, -3), tr + Vector2(3, -3), br + Vector2(3, 3), bl + Vector2(-3, 3), tl + Vector2(-3, -3)]), glow, 4.0)
+			draw_circle(tr + Vector2(-18, 18), 6.0, Color(ThemeScript.RED_PENCIL_LINE.r, ThemeScript.RED_PENCIL_LINE.g, ThemeScript.RED_PENCIL_LINE.b, _pulse_alpha))
 		var rim := _rim_color()
 		if rim.a > 0.0:
 			draw_polyline(PackedVector2Array([tl, tr, br, bl, tl]), rim, 3.0)
+
+
+class PocketWatchProp extends InteractivePropBase:
+	var clock_minutes: int = 0
+
+	func _init() -> void:
+		super._init("pocket_watch", "金殼懷錶")
+		name = "PocketWatchProp"
+		custom_minimum_size = Vector2(156, 168)
+		size = Vector2(156, 168)
+
+	func set_clock_minutes(minutes: int, label_text: String) -> void:
+		clock_minutes = minutes
+		set_hover_text(label_text)
+		queue_redraw()
+
+	func _draw() -> void:
+		var oy: float = _lift_y
+		var c := Vector2(size.x * 0.5, size.y * 0.58 + oy)
+		var r: float = 54.0
+
+		var chain_pts := PackedVector2Array([
+			Vector2(c.x, c.y - r - 24.0),
+			Vector2(c.x + 28.0, c.y - r - 30.0),
+			Vector2(c.x + 56.0, c.y - r - 12.0),
+			Vector2(c.x + 68.0, c.y - 12.0),
+			Vector2(c.x + 60.0, c.y + 34.0),
+		])
+		draw_polyline(chain_pts, ThemeScript.BRASS_SHADOW, 4.5)
+		draw_polyline(chain_pts, ThemeScript.BRASS_HOVER, 2.0)
+		for i in range(chain_pts.size()):
+			draw_circle(chain_pts[i], 3.2, ThemeScript.BRASS_PRIMARY)
+
+		draw_circle(c + Vector2(6, 9), r + 8.0, ThemeScript.SHADOW_DEEP)
+
+		var ring_c := Vector2(c.x, c.y - r - 22.0)
+		draw_arc(ring_c, 13.0, 0.0, TAU, 24, ThemeScript.BRASS_SHADOW, 5.0)
+		draw_arc(ring_c, 13.0, 0.0, TAU, 24, ThemeScript.BRASS_HOVER, 2.6)
+		draw_rect(Rect2(c.x - 9.0, c.y - r - 14.0, 18.0, 12.0), ThemeScript.BRASS_PRIMARY, true)
+		draw_rect(Rect2(c.x - 9.0, c.y - r - 14.0, 18.0, 12.0), ThemeScript.BRASS_SHADOW, false, 1.5)
+		draw_rect(Rect2(c.x - 11.0, c.y - r - 18.0, 22.0, 5.0), ThemeScript.BRASS_HOVER, true)
+
+		draw_circle(c, r + 7.0, ThemeScript.BRASS_SHADOW)
+		draw_circle(c, r + 4.0, ThemeScript.BRASS_PRIMARY)
+		draw_arc(c, r + 4.0, -PI * 0.85, -PI * 0.15, 24, ThemeScript.BRASS_HOVER, 2.4)
+		if _hovered or highlight_cue:
+			draw_arc(c, r + 10.0, 0.0, TAU, 40, _rim_color(), 3.2)
+
+		draw_circle(c, r - 4.0, ThemeScript.PAPER_LEDGER)
+		draw_arc(c, r - 4.0, 0.0, TAU, 40, ThemeScript.INK_SECONDARY, 1.8)
+		draw_arc(c, r - 9.0, 0.0, TAU, 40, ThemeScript.PAPER_BORDER, 1.0)
+
+		for i in range(12):
+			var ang: float = -PI * 0.5 + float(i) * (TAU / 12.0)
+			var inner_r: float = r - (16.0 if i % 3 == 0 else 11.0)
+			var outer_r: float = r - 6.0
+			var width: float = 2.8 if i % 3 == 0 else 1.4
+			draw_line(
+				c + Vector2(cos(ang), sin(ang)) * inner_r,
+				c + Vector2(cos(ang), sin(ang)) * outer_r,
+				ThemeScript.INK_PRIMARY,
+				width
+			)
+
+		var total_min: float = float(SimConst.DAY_START_HOUR * 60 + SimConst.DAY_START_MINUTE + clock_minutes)
+		var min_ang: float = -PI * 0.5 + fmod(total_min, 60.0) / 60.0 * TAU
+		var hr_ang: float = -PI * 0.5 + fmod(total_min / 60.0, 12.0) / 12.0 * TAU
+		draw_line(c, c + Vector2(cos(hr_ang), sin(hr_ang)) * (r * 0.46), ThemeScript.INK_PRIMARY, 4.0)
+		draw_line(c, c + Vector2(cos(min_ang), sin(min_ang)) * (r * 0.68), ThemeScript.INK_PRIMARY, 2.4)
+		draw_circle(c, 4.5, ThemeScript.BRASS_SHADOW)
+		draw_circle(c, 2.4, ThemeScript.INK_PRIMARY)
+
+		var sub_c := Vector2(c.x, c.y + 20.0)
+		draw_arc(sub_c, 10.0, 0.0, TAU, 20, ThemeScript.PAPER_BORDER, 1.0)
+		draw_circle(sub_c, 1.5, ThemeScript.INK_SECONDARY)
 
 
 class FamilyPhotoProp extends InteractivePropBase:
@@ -965,8 +1070,8 @@ class DocumentTrayProp extends InteractivePropBase:
 		super._init(p_id, p_hover)
 		is_outbox = outbox
 		name = "StampedTrayProp" if outbox else "PendingTrayProp"
-		custom_minimum_size = Vector2(310, 210)
-		size = Vector2(310, 210)
+		custom_minimum_size = Vector2(340, 224)
+		size = Vector2(340, 224)
 
 	func set_documents(ids: Array[String]) -> void:
 		doc_ids = ids.duplicate()
@@ -1007,13 +1112,13 @@ class DocumentTrayProp extends InteractivePropBase:
 			])
 			draw_colored_polygon(inner_sheet, ThemeScript.PAPER_DOC)
 
-			var tab_x: float = ftl.x + (-14.0 if i == 0 else 136.0)
-			var tab_y: float = ftl.y - (38.0 if i == 0 else 18.0)
-			var tab_r := Rect2(tab_x, tab_y, 152.0, 24.0)
+			var tab_x: float = ftl.x + (2.0 if i == 0 else 152.0)
+			var tab_y: float = ftl.y - (48.0 if i == 0 else 18.0)
+			var tab_r := Rect2(tab_x, tab_y, 146.0, 24.0)
 			draw_rect(tab_r, fcol.lightened(0.08 if i == 0 else 0.02), true)
 			draw_rect(tab_r, ThemeScript.INK_SECONDARY, false, 1.5)
 			var short_id: String = doc_ids[i]
-			draw_string(font, Vector2(tab_r.position.x + 6, tab_r.position.y + 16), short_id, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ThemeScript.INK_PRIMARY)
+			draw_string(font, Vector2(tab_r.position.x + 6, tab_r.position.y + 17), short_id, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ThemeScript.INK_PRIMARY)
 
 			if i == count - 1:
 				for ln in range(3):
@@ -1143,15 +1248,31 @@ class DrawerItemIcon extends Control:
 
 
 class StampToolButton extends Button:
+	signal stamp_clicked(stamp_id: String)
+	signal stamp_drag_started(stamp_id: String, global_pos: Vector2)
+	signal stamp_drag_moved(stamp_id: String, global_pos: Vector2)
+	signal stamp_drag_released(stamp_id: String, global_pos: Vector2)
+
 	var stamp_id: String = ""
 	var ink_color: Color = ThemeScript.STAMP_APPROVE
 	var display_word: String = ""
+	var seal_word: String = ""
 	var is_grey_pen: bool = false
 	var _hovered_tool: bool = false
+	var _press_active: bool = false
+	var _is_dragging: bool = false
+	var _press_global_pos: Vector2 = Vector2.ZERO
 
-	func _init(s_id: String = "", word: String = "", col: Color = ThemeScript.STAMP_APPROVE, grey_pen: bool = false) -> void:
+	func _init(
+		s_id: String = "",
+		zh_lbl: String = "",
+		seal_txt: String = "",
+		col: Color = ThemeScript.STAMP_APPROVE,
+		grey_pen: bool = false
+	) -> void:
 		stamp_id = s_id
-		display_word = word
+		display_word = zh_lbl
+		seal_word = seal_txt
 		ink_color = col
 		is_grey_pen = grey_pen
 		name = "StampBtn_" + s_id
@@ -1159,15 +1280,43 @@ class StampToolButton extends Button:
 		flat = true
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		custom_minimum_size = Vector2(168, 92)
+		custom_minimum_size = Vector2(172, 96)
 		mouse_entered.connect(func() -> void: _hovered_tool = true; queue_redraw())
 		mouse_exited.connect(func() -> void: _hovered_tool = false; queue_redraw())
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				if mb.pressed:
+					_press_active = true
+					_is_dragging = false
+					_press_global_pos = mb.global_position
+					queue_redraw()
+					accept_event()
+				elif _press_active:
+					_press_active = false
+					if _is_dragging:
+						_is_dragging = false
+						stamp_drag_released.emit(stamp_id, mb.global_position)
+					else:
+						stamp_clicked.emit(stamp_id)
+					queue_redraw()
+					accept_event()
+		elif event is InputEventMouseMotion and _press_active:
+			var mm := event as InputEventMouseMotion
+			if (not _is_dragging) and mm.global_position.distance_to(_press_global_pos) > 10.0:
+				_is_dragging = true
+				stamp_drag_started.emit(stamp_id, mm.global_position)
+			elif _is_dragging:
+				stamp_drag_moved.emit(stamp_id, mm.global_position)
+			accept_event()
 
 	func _draw() -> void:
 		var w: float = size.x
 		var h: float = size.y
 		var lift: float = -4.0 if _hovered_tool else 0.0
-		if is_pressed():
+		if _press_active and not _is_dragging:
 			lift = 2.0
 
 		var tray_r := Rect2(2, 6, w - 4, h - 8)
@@ -1175,6 +1324,7 @@ class StampToolButton extends Button:
 		draw_rect(tray_r, ThemeScript.BRASS_HOVER if _hovered_tool else ThemeScript.BRASS_SHADOW, false, 2.0)
 
 		var cx: float = w * 0.5
+		var font: Font = ThemeDB.fallback_font
 		if is_grey_pen:
 			var shaft := PackedVector2Array([
 				Vector2(cx - 56, 36 + lift),
@@ -1199,25 +1349,74 @@ class StampToolButton extends Button:
 			draw_colored_polygon(nib, Color("#C4C8C5"))
 			draw_line(Vector2(cx + 36, 26 + lift), Vector2(cx + 58, 21 + lift), ThemeScript.INK_PRIMARY, 1.5)
 		else:
-			var base_r := Rect2(cx - 50, 42 + lift, 100, 14)
+			var base_r := Rect2(cx - 56, 40 + lift, 112, 20)
 			draw_rect(Rect2(base_r.position + Vector2(3, 4), base_r.size), ThemeScript.SHADOW_SOFT, true)
 			draw_rect(base_r, ink_color, true)
 			draw_rect(base_r, ThemeScript.INK_PRIMARY, false, 1.5)
-			draw_rect(Rect2(cx - 44, 34 + lift, 88, 9), ThemeScript.BG_WALNUT_MID, true)
-			draw_rect(Rect2(cx - 12, 24 + lift, 24, 11), ThemeScript.BRASS_PRIMARY, true)
+			draw_rect(base_r.grow(-3.0), ThemeScript.INK_ON_DARK, false, 1.0)
+			var sw: float = font.get_string_size(seal_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string(font, Vector2((w - sw) * 0.5, base_r.position.y + 14.0), seal_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ThemeScript.INK_ON_DARK)
+			draw_rect(Rect2(cx - 46, 32 + lift, 92, 9), ThemeScript.BG_WALNUT_MID, true)
+			draw_rect(Rect2(cx - 12, 22 + lift, 24, 11), ThemeScript.BRASS_PRIMARY, true)
 			var handle := PackedVector2Array([
-				Vector2(cx - 10, 24 + lift),
-				Vector2(cx - 18, 12 + lift),
-				Vector2(cx + 18, 12 + lift),
-				Vector2(cx + 10, 24 + lift),
+				Vector2(cx - 10, 22 + lift),
+				Vector2(cx - 18, 11 + lift),
+				Vector2(cx + 18, 11 + lift),
+				Vector2(cx + 10, 22 + lift),
 			])
 			draw_colored_polygon(handle, Color("#6C442E"))
-			draw_circle(Vector2(cx, 12 + lift), 12.0, Color("#7A4E34"))
-			draw_arc(Vector2(cx, 12 + lift), 12.0, PI, TAU, 16, Color("#996A4D"), 2.0)
+			draw_circle(Vector2(cx, 11 + lift), 11.0, Color("#7A4E34"))
+			draw_arc(Vector2(cx, 11 + lift), 11.0, PI, TAU, 16, Color("#996A4D"), 2.0)
 
+		var tw: float = font.get_string_size(display_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(font, Vector2((w - tw) * 0.5, h - 13), display_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ThemeScript.INK_ON_DARK)
+
+
+class StampDragGhost extends Control:
+	var stamp_id: String = ""
+	var zh_label: String = ""
+	var seal_word: String = ""
+	var ink_color: Color = ThemeScript.STAMP_APPROVE
+	var is_grey_pen: bool = false
+
+	func _init() -> void:
+		name = "StampDragGhost"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(210, 108)
+		visible = false
+		z_index = 60
+
+	func configure(s_id: String, zh_lbl: String, seal_txt: String, col: Color, grey_pen: bool) -> void:
+		stamp_id = s_id
+		zh_label = zh_lbl
+		seal_word = seal_txt
+		ink_color = col
+		is_grey_pen = grey_pen
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		var cx: float = w * 0.5
+		var seal_r := Rect2(cx - 90, h - 60, 180, 50)
+		var bg := Color(ThemeScript.PAPER_DOC.r, ThemeScript.PAPER_DOC.g, ThemeScript.PAPER_DOC.b, 0.84)
+		var col := Color(ink_color.r, ink_color.g, ink_color.b, 0.90)
+		draw_rect(Rect2(seal_r.position + Vector2(4, 5), seal_r.size), Color(0.09, 0.06, 0.04, 0.34), true)
+		draw_rect(seal_r, bg, true)
+		draw_rect(seal_r, col, false, 3.0)
+		draw_rect(seal_r.grow(-5.0), col, false, 1.5)
+		if is_grey_pen:
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 12, 16), Vector2(cx + 38, 6), Vector2(cx + 42, 18), Vector2(cx - 8, 28)
+			]), Color(ThemeScript.PEN_GREY_INK.r, ThemeScript.PEN_GREY_INK.g, ThemeScript.PEN_GREY_INK.b, 0.88))
+		else:
+			draw_rect(Rect2(cx - 12, 26, 24, 22), Color(ThemeScript.BRASS_PRIMARY.r, ThemeScript.BRASS_PRIMARY.g, ThemeScript.BRASS_PRIMARY.b, 0.88), true)
+			draw_circle(Vector2(cx, 20), 14.0, Color(0.48, 0.31, 0.20, 0.88))
 		var font: Font = ThemeDB.fallback_font
-		var tw: float = font.get_string_size(display_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		draw_string(font, Vector2((w - tw) * 0.5, h - 14), display_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ThemeScript.INK_ON_DARK)
+		var sw: float = font.get_string_size(seal_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(font, Vector2((w - sw) * 0.5, seal_r.position.y + 24), seal_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, col)
+		var zw: float = font.get_string_size(zh_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string(font, Vector2((w - zw) * 0.5, seal_r.position.y + 42), zh_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
 
 
 class RedPencilButton extends Button:

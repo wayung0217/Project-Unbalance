@@ -33,6 +33,7 @@ var _phone_memo_prop: PropsScript.PhoneMemoProp
 var _paper_prop: PropsScript.MorningPaperProp
 var _family_photo_prop: PropsScript.FamilyPhotoProp
 var _ledger_prop: PropsScript.DeskLedgerBookProp
+var _pocket_watch_prop: PropsScript.PocketWatchProp
 var _pending_tray_prop: PropsScript.DocumentTrayProp
 var _stamped_tray_prop: PropsScript.DocumentTrayProp
 var _desk_drawer_prop: PropsScript.DeskDrawerProp
@@ -44,11 +45,17 @@ var _focus_tween: Tween
 var _dock_tween: Tween
 var _camera_tween: Tween
 var _photo_flip_tween: Tween
+var _shake_tween: Tween
 var _is_head_up: bool = false
+var _stamp_audio_player: AudioStreamPlayer
+var stamp_shake_count: int = 0
+const REVIEW_DESK_BASE_POS := Vector2(28.0, 92.0)
 
 var _morning_paper_overlay: ColorRect
 var _budget_overlay: ColorRect
 var _filing_overlay: ColorRect
+var _handover_intro_overlay: ColorRect
+var _narrative_handover_intro_body: Label
 var _dossier_overlay: Control
 var _archive_overlay: ColorRect
 var _phone_overlay: ColorRect
@@ -65,6 +72,8 @@ var _save_load_overlay: SaveLoadPanelScript
 var _review_desk_area: Control
 var _red_pencil_overlay: RedPencilOverlayScript
 var _stamp_dock: PanelContainer
+var _stamp_drag_ghost: PropsScript.StampDragGhost
+var _dragging_stamp_id: String = ""
 var _red_pencil_btn: PropsScript.RedPencilButton
 var _stamp_buttons: Dictionary = {}
 var _stamp_popover: PanelContainer
@@ -73,6 +82,7 @@ var _popover_slider: HSlider
 var _popover_val_lbl: Label
 var _popover_preset_btn: Button
 var _pending_stamp_type: String = ""
+var _pending_stamp_target_doc: String = ""
 
 var _budget_sliders: Dictionary = {}
 var _budget_val_labels: Dictionary = {}
@@ -89,7 +99,10 @@ var _dialogue_speaker_lbl: Label
 var _dialogue_role_lbl: Label
 var _dialogue_history_box: VBoxContainer
 var _dialogue_choices_box: VBoxContainer
+var _phone_receipt_panel: PanelContainer
+var _receipt_phone_lbl: Label
 var _narrative_contact_card_lbl: Label
+var _narrative_contact_note_lbl: Label
 var _phone_memo_box: VBoxContainer
 var _martin_audit_btn: Button
 var _phone_selected_ext: String = "101"
@@ -112,6 +125,7 @@ var _selected_drawer_item_id: String = "ITEM_LIGHTER_1930"
 
 var _open_cards: Dictionary = {}
 var _selected_doc_id: String = ""
+var _last_desk_doc_id: String = ""
 var _red_pencil_active: bool = false
 var _red_first_doc: String = ""
 var _red_first_field: String = ""
@@ -130,6 +144,7 @@ func _ready() -> void:
 	_build_focus_layer()
 	_build_system_menu_overlay()
 	_build_toast()
+	_init_stamp_audio()
 	set_camera_view(false, true)
 	_sync_all_visuals()
 	var capture_dir: String = _parse_capture_arg()
@@ -219,7 +234,7 @@ func _build_world_host() -> void:
 	_desk_view.add_child(_family_photo_prop)
 
 	_pending_tray_prop = PropsScript.DocumentTrayProp.new("inbox", "待審公文", false)
-	_pending_tray_prop.position = Vector2(616.0, 430.0)
+	_pending_tray_prop.position = Vector2(600.0, 430.0)
 	_pending_tray_prop.prop_clicked.connect(_on_prop_clicked)
 	_desk_view.add_child(_pending_tray_prop)
 
@@ -232,6 +247,11 @@ func _build_world_host() -> void:
 	_ledger_prop.position = Vector2(1504.0, 344.0)
 	_ledger_prop.prop_clicked.connect(_on_prop_clicked)
 	_desk_view.add_child(_ledger_prop)
+
+	_pocket_watch_prop = PropsScript.PocketWatchProp.new()
+	_pocket_watch_prop.position = Vector2(1548.0, 588.0)
+	_pocket_watch_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_pocket_watch_prop)
 
 	_desk_drawer_prop = PropsScript.DeskDrawerProp.new()
 	_desk_drawer_prop.position = Vector2(1420.0, 992.0)
@@ -385,6 +405,7 @@ func _build_focus_layer() -> void:
 	_build_morning_paper_overlay()
 	_build_budget_overlay()
 	_build_filing_overlay()
+	_build_handover_intro_overlay()
 	_build_dossier_review_overlay()
 	_build_archive_cabinet_overlay()
 	_build_phone_overlay()
@@ -767,6 +788,75 @@ func _build_filing_overlay() -> void:
 	vbox.add_child(start_btn)
 
 
+func _build_handover_intro_overlay() -> void:
+	_handover_intro_overlay = ColorRect.new()
+	_handover_intro_overlay.name = "HandoverIntroOverlay"
+	_handover_intro_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_handover_intro_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_handover_intro_overlay.visible = false
+	_focus_layer.add_child(_handover_intro_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_handover_intro_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_LEDGER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		40,
+		30
+	)
+	frame[0].custom_minimum_size = Vector2(920, 0)
+	center.add_child(frame[0])
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	frame[1].add_child(vbox)
+
+	var handover: Dictionary = session.get_quarter_data().get("handover_note", {})
+	var doc_title := Label.new()
+	doc_title.text = str(handover.get("title", "前任總主計長交接便箋"))
+	doc_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(doc_title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	vbox.add_child(doc_title)
+
+	var doc_date := Label.new()
+	doc_date.text = str(handover.get("date_label", ""))
+	doc_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(doc_date, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+	vbox.add_child(doc_date)
+
+	var rule := ColorRect.new()
+	rule.color = ThemeScript.INK_PRIMARY
+	rule.custom_minimum_size = Vector2(0, 2)
+	vbox.add_child(rule)
+
+	_narrative_handover_intro_body = Label.new()
+	_narrative_handover_intro_body.name = "narrative_handover_intro_body"
+	_narrative_handover_intro_body.text = str(handover.get("body", ""))
+	_narrative_handover_intro_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_handover_intro_body.add_theme_constant_override("line_spacing", 8)
+	ThemeScript.apply_label_style(_narrative_handover_intro_body, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	vbox.add_child(_narrative_handover_intro_body)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_END
+	vbox.add_child(btn_row)
+
+	var accept_btn := Button.new()
+	accept_btn.name = "AcceptHandoverBtn"
+	accept_btn.text = "收下便箋"
+	accept_btn.custom_minimum_size = Vector2(180, 50)
+	ThemeScript.apply_button_style(accept_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 18, 10)
+	accept_btn.pressed.connect(func() -> void:
+		close_focus()
+		_show_toast("公文已送入收件木盤")
+	)
+	btn_row.add_child(accept_btn)
+
+
 func _build_dossier_review_overlay() -> void:
 	_dossier_overlay = Control.new()
 	_dossier_overlay.name = "DossierReviewOverlay"
@@ -836,7 +926,7 @@ func _build_dossier_review_overlay() -> void:
 
 	_review_desk_area = Control.new()
 	_review_desk_area.name = "ReviewDeskArea"
-	_review_desk_area.position = Vector2(28, 92)
+	_review_desk_area.position = REVIEW_DESK_BASE_POS
 	_review_desk_area.size = Vector2(1864, 836)
 	_review_desk_area.mouse_filter = Control.MOUSE_FILTER_PASS
 	_dossier_overlay.add_child(_review_desk_area)
@@ -848,8 +938,8 @@ func _build_dossier_review_overlay() -> void:
 
 	_stamp_dock = PanelContainer.new()
 	_stamp_dock.name = "StampDock"
-	_stamp_dock.position = Vector2(360, 1090)
-	_stamp_dock.size = Vector2(1200, 114)
+	_stamp_dock.position = Vector2(340, 1090)
+	_stamp_dock.size = Vector2(1240, 118)
 	_stamp_dock.visible = false
 	_stamp_dock.z_index = 35
 	_stamp_dock.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, 3, 18, 10))
@@ -861,25 +951,32 @@ func _build_dossier_review_overlay() -> void:
 	_stamp_dock.add_child(dock_row)
 
 	var stamp_specs: Array[Array] = [
-		[SimConst.STAMP_APPROVE, "GENEHMIGT", ThemeScript.STAMP_APPROVE, false],
-		[SimConst.STAMP_REDUCE, "GEKÜRZT", ThemeScript.STAMP_REDUCE, false],
-		[SimConst.STAMP_REJECT, "ABGELEHNT", ThemeScript.STAMP_REJECT, false],
-		[SimConst.STAMP_PROSECUTE, "PRÜFUNG", ThemeScript.STAMP_PROSECUTE, false],
-		[SimConst.STAMP_GREY_PEN, "灰色鋼筆", ThemeScript.PEN_GREY_INK, true],
+		[SimConst.STAMP_APPROVE, "核准", "GENEHMIGT", ThemeScript.STAMP_APPROVE, false],
+		[SimConst.STAMP_REDUCE, "核減", "GEKÜRZT", ThemeScript.STAMP_REDUCE, false],
+		[SimConst.STAMP_REJECT, "駁回", "ABGELEHNT", ThemeScript.STAMP_REJECT, false],
+		[SimConst.STAMP_PROSECUTE, "移送查辦", "PRÜFUNG", ThemeScript.STAMP_PROSECUTE, false],
+		[SimConst.STAMP_GREY_PEN, "灰色鋼筆", "ÄNDERUNG", ThemeScript.PEN_GREY_INK, true],
 	]
 	for spec in stamp_specs:
 		var s_id: String = str(spec[0])
-		var s_word: String = str(spec[1])
-		var s_col: Color = spec[2]
-		var is_grey: bool = bool(spec[3])
-		var btn := PropsScript.StampToolButton.new(s_id, s_word, s_col, is_grey)
-		btn.pressed.connect(_on_stamp_tool_pressed.bind(s_id))
+		var s_zh: String = str(spec[1])
+		var s_seal: String = str(spec[2])
+		var s_col: Color = spec[3]
+		var is_grey: bool = bool(spec[4])
+		var btn := PropsScript.StampToolButton.new(s_id, s_zh, s_seal, s_col, is_grey)
+		btn.stamp_clicked.connect(_on_stamp_tool_pressed)
+		btn.stamp_drag_started.connect(_on_stamp_drag_started)
+		btn.stamp_drag_moved.connect(_on_stamp_drag_moved)
+		btn.stamp_drag_released.connect(_on_stamp_drag_released)
 		dock_row.add_child(btn)
 		_stamp_buttons[s_id] = btn
 
 	_red_pencil_btn = PropsScript.RedPencilButton.new()
 	_red_pencil_btn.pressed.connect(_toggle_red_pencil_mode)
 	dock_row.add_child(_red_pencil_btn)
+
+	_stamp_drag_ghost = PropsScript.StampDragGhost.new()
+	_dossier_overlay.add_child(_stamp_drag_ghost)
 
 	_build_stamp_popover()
 
@@ -1158,6 +1255,18 @@ func _build_phone_overlay() -> void:
 	_dialogue_choices_box.add_theme_constant_override("separation", 8)
 	mid_col.add_child(_dialogue_choices_box)
 
+	_phone_receipt_panel = PanelContainer.new()
+	_phone_receipt_panel.name = "PhoneReceiptBar"
+	_phone_receipt_panel.visible = false
+	_phone_receipt_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.STAMP_APPROVE, 2, 16, 10))
+	mid_col.add_child(_phone_receipt_panel)
+
+	_receipt_phone_lbl = Label.new()
+	_receipt_phone_lbl.name = "receipt_phone_lbl"
+	_receipt_phone_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(_receipt_phone_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_APPROVE)
+	_phone_receipt_panel.add_child(_receipt_phone_lbl)
+
 	var card_col := VBoxContainer.new()
 	card_col.custom_minimum_size = Vector2(340, 0)
 	card_col.add_theme_constant_override("separation", 10)
@@ -1188,6 +1297,23 @@ func _build_phone_overlay() -> void:
 	_narrative_contact_card_lbl.add_theme_constant_override("line_spacing", 6)
 	ThemeScript.apply_label_style(_narrative_contact_card_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
 	card_v.add_child(_narrative_contact_card_lbl)
+
+	var note_rule := ColorRect.new()
+	note_rule.color = ThemeScript.BRASS_SHADOW
+	note_rule.custom_minimum_size = Vector2(0, 1)
+	card_v.add_child(note_rule)
+
+	var note_hdr := Label.new()
+	note_hdr.text = "行政批註"
+	ThemeScript.apply_label_style(note_hdr, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE)
+	card_v.add_child(note_hdr)
+
+	_narrative_contact_note_lbl = Label.new()
+	_narrative_contact_note_lbl.name = "narrative_contact_note"
+	_narrative_contact_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_contact_note_lbl.add_theme_constant_override("line_spacing", 5)
+	ThemeScript.apply_label_style(_narrative_contact_note_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.RED_PENCIL_LINE)
+	card_v.add_child(_narrative_contact_note_lbl)
 
 	var memo_panel := PanelContainer.new()
 	memo_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1601,10 +1727,12 @@ func _on_prop_clicked(prop_id: String) -> void:
 			if st.phase != SimConst.PHASE_DESK_REVIEW:
 				_show_toast("請先完成晨間指令")
 				return
+			if _phone_memo_prop != null and prop_id == "phone_memo":
+				_phone_memo_prop.set_unread_highlight(false)
 			open_phone_dialogue()
 		"ledger":
 			open_ledger_book()
-		"clock":
+		"clock", "pocket_watch":
 			open_ledger_or_end_of_day()
 
 
@@ -1660,11 +1788,11 @@ func _refresh_family_photo_content() -> void:
 	_ledger_ration_stub.text = "配給率 %.1f%%　預估家計 %.0f 馬克　季薪 %.0f 馬克" % [ration_pct, st.last_family_expense_rm, SimConst.QUARTERLY_SALARY_RM]
 	var letter: String = ""
 	if st.quarter_requisitioned_tons > 0.0 or st.last_ration_rate < 0.75:
-		letter = "親愛的：\n　　今早去街口煤店，配給牌排了兩條街，老闆說民用煤又縮了一截。鄰居提議去黑市換豬油，我先算了算你抽屜裡拿回來的薪袋，還是忍住沒買。晚上別太晚回家，爐火還溫著。\n　　　　　　　　　　　　　　克拉拉"
+		letter = "親愛的：\n　　今早去街口煤店，配給牌排了 2 條街，老闆說民用煤又縮了一截。鄰居提議去黑市換豬油，我先算了算你抽屜裡拿回來的薪袋，還是忍住沒買。晚上別太晚回家，爐火還溫著。\n　　　　　　　　　　　　　　克拉拉"
 	elif st.overtime_used:
-		letter = "親愛的：\n　　豬肩肉替你留到八點半才收進冷櫥。盧卡斯把發條火車修好了，問你明天還會不會留在部裡。部裡的帳永遠算不完，但也別讓自己忘了家門在哪兒。\n　　　　　　　　　　　　　　克拉拉"
+		letter = "親愛的：\n　　豬肩肉替你留到 20:30 才收進冷櫥。盧卡斯把發條火車修好了，問你明天還會不會留在部裡。部裡的帳永遠算不完，但也別讓自己忘了家門在哪兒。\n　　　　　　　　　　　　　　克拉拉"
 	else:
-		letter = "親愛的：\n　　早春的陽光難得照進客廳，我下午替鄰居家女孩上完鋼琴課，順路在威丁區市場買了兩斤黑麥麵包與嫩菜。若今晚六點能準時下班，我們一家好好吃頓熱飯。\n　　　　　　　　　　　　　　克拉拉"
+		letter = "親愛的：\n　　早春的陽光難得照進客廳，我下午替鄰居家女孩上完鋼琴課，順路在威丁區市場買了 2 斤黑麥麵包與嫩菜。若今晚 18:00 能準時下班，我們一家好好吃頓熱飯。\n　　　　　　　　　　　　　　克拉拉"
 	_story_clara_letter.text = letter
 
 
@@ -1675,14 +1803,14 @@ func _collect_notices() -> Array:
 		"short_label": "總務收發",
 		"tone": "cream",
 		"title": "帝國財政部收發處季初通告",
-		"body": "本季起所有往期基準表與簽訖副本一律採 RFM 年份部會編號歸檔。下午六時整準點鎖箱，未批卷宗將由副手依慣例代辦。",
+		"body": "本季起所有往期基準表與簽訖副本一律採 RFM 年份部會編號歸檔。18:00 準點鎖箱，未批卷宗將由副手依慣例代辦。",
 	})
 	if st.off_balance_debt > SimConst.STARTING_OFF_BALANCE_DEBT_B:
 		items.append({
 			"short_label": "央行照會",
 			"tone": "red",
 			"title": "帝國銀行貼現緊縮紅邊照會",
-			"body": "鑒於表外特別承兌票據總額已逾一百二十億馬克基準，目前結餘為 %.1f 億馬克，貼現視窗即日起收緊審查，請貴室審慎評估黑市物價壓力。" % st.off_balance_debt,
+			"body": "鑒於表外特別承兌票據總額已逾 120 億馬克基準，目前結餘為 %.1f 億馬克，貼現視窗即日起收緊審查，請貴室審慎評估黑市物價壓力。" % st.off_balance_debt,
 		})
 	if st.audit_cracks > 0.0:
 		items.append({
@@ -1696,7 +1824,7 @@ func _collect_notices() -> Array:
 			"short_label": "四年署電",
 			"tone": "telegram",
 			"title": "四年計畫署重工擴產處催辦電報",
-			"body": "林德納處長來電表示：魯爾二廠鋼構批次核減六億馬克已造成分包商停工抗議，請總主計長於下一季重審時給予明確交待。",
+			"body": "林德納處長來電表示：魯爾二廠鋼構批次核減 6 億馬克已造成分包商停工抗議，請總主計長於下一季重審時給予明確交待。",
 		})
 	elif bool(st.flags.get("PROSECUTED_RFM-1938-IND-004", false)):
 		items.append({
@@ -1777,7 +1905,7 @@ func open_desk_document(doc_id: String) -> void:
 	var card := PaperCardScript.new()
 	card.setup_desk_document(doc_data)
 	var slot_idx: int = _open_cards.size()
-	card.position = Vector2(96.0 + float(slot_idx % 2) * 580.0, 28.0 + float(slot_idx % 3) * 24.0)
+	card.position = Vector2(96.0 + float(slot_idx % 2) * 620.0, 28.0 + float(slot_idx % 3) * 20.0)
 	card.doc_selected.connect(_select_doc)
 	card.field_clicked.connect(_on_card_field_clicked)
 	card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
@@ -1808,7 +1936,7 @@ func _ensure_archive_card_on_desk(arch_id: String, bring_to_front: bool = true) 
 		return
 	var card := PaperCardScript.new()
 	card.setup_archive_document(arch_data)
-	card.position = Vector2(1180.0, 48.0 if arch_id == SimConst.Q1_BASELINE_ARCHIVE_DOC_ID else 84.0)
+	card.position = Vector2(760.0, 48.0 if arch_id == SimConst.Q1_BASELINE_ARCHIVE_DOC_ID else 92.0)
 	card.doc_selected.connect(_select_doc)
 	card.field_clicked.connect(_on_card_field_clicked)
 	card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
@@ -1944,10 +2072,36 @@ func _update_stamp_dock_visibility() -> void:
 
 func _select_doc(doc_id: String) -> void:
 	_selected_doc_id = doc_id
+	if _open_cards.has(doc_id):
+		var c: PaperCardScript = _open_cards[doc_id]
+		if is_instance_valid(c) and not c.is_archive:
+			_last_desk_doc_id = doc_id
 	for id in _open_cards.keys():
 		var card: PaperCardScript = _open_cards[id]
 		if is_instance_valid(card):
 			card.set_selected(str(id) == doc_id)
+
+
+func _resolve_stamp_target_doc_id() -> String:
+	if not _selected_doc_id.is_empty() and _open_cards.has(_selected_doc_id):
+		var sel: PaperCardScript = _open_cards[_selected_doc_id]
+		if is_instance_valid(sel) and not sel.is_archive:
+			return _selected_doc_id
+	if not _last_desk_doc_id.is_empty() and _open_cards.has(_last_desk_doc_id):
+		var prev: PaperCardScript = _open_cards[_last_desk_doc_id]
+		var pds: Dictionary = session.get_state().document_states.get(_last_desk_doc_id, {})
+		if is_instance_valid(prev) and (not prev.is_archive) and str(pds.get("status", "PENDING")) != "STAMPED":
+			return _last_desk_doc_id
+	for id in _open_cards.keys():
+		var c: PaperCardScript = _open_cards[id]
+		var ds: Dictionary = session.get_state().document_states.get(str(id), {})
+		if is_instance_valid(c) and (not c.is_archive) and str(ds.get("status", "PENDING")) != "STAMPED":
+			return str(id)
+	for id in _open_cards.keys():
+		var c2: PaperCardScript = _open_cards[id]
+		if is_instance_valid(c2) and not c2.is_archive:
+			return str(id)
+	return ""
 
 
 func _toggle_red_pencil_mode() -> void:
@@ -2021,26 +2175,103 @@ func _on_card_field_clicked(doc_id: String, field_key: String, global_rect: Rect
 
 
 func _on_stamp_tool_pressed(stamp_type: String) -> void:
-	if _selected_doc_id.is_empty() or not _open_cards.has(_selected_doc_id):
-		_show_toast("請先點選一份公文")
+	var target_id: String = _resolve_stamp_target_doc_id()
+	if target_id.is_empty():
+		_show_toast("請先打開一份公文")
 		return
-	var selected_card: PaperCardScript = _open_cards[_selected_doc_id]
-	if selected_card.is_archive:
-		_show_toast("舊檔無法落章")
-		return
-	var ds: Dictionary = session.get_state().document_states.get(_selected_doc_id, {})
+	_select_doc(target_id)
+	_apply_stamp_to_target(target_id, stamp_type)
+
+
+func _apply_stamp_to_target(doc_id: String, stamp_type: String) -> void:
+	var ds: Dictionary = session.get_state().document_states.get(doc_id, {})
 	if str(ds.get("status", "PENDING")) == "STAMPED":
 		_show_toast("此案已批覆")
 		return
-
 	if stamp_type == SimConst.STAMP_REDUCE or stamp_type == SimConst.STAMP_GREY_PEN:
-		_open_stamp_popover(_selected_doc_id, stamp_type)
+		_open_stamp_popover(doc_id, stamp_type)
 		return
-	_execute_stamp(_selected_doc_id, stamp_type, {})
+	_execute_stamp(doc_id, stamp_type, {})
+
+
+func _on_stamp_drag_started(stamp_type: String, global_pos: Vector2) -> void:
+	var btn: PropsScript.StampToolButton = _stamp_buttons.get(stamp_type, null)
+	if btn == null or _stamp_drag_ghost == null:
+		return
+	_dragging_stamp_id = stamp_type
+	_stamp_drag_ghost.configure(stamp_type, btn.display_word, btn.seal_word, btn.ink_color, btn.is_grey_pen)
+	_stamp_drag_ghost.global_position = global_pos - _stamp_drag_ghost.size * 0.5
+	_stamp_drag_ghost.visible = true
+	_update_drop_hovers(global_pos)
+
+
+func _on_stamp_drag_moved(_stamp_type: String, global_pos: Vector2) -> void:
+	if _stamp_drag_ghost == null or not _stamp_drag_ghost.visible:
+		return
+	_stamp_drag_ghost.global_position = global_pos - _stamp_drag_ghost.size * 0.5
+	_update_drop_hovers(global_pos)
+
+
+func _on_stamp_drag_released(stamp_type: String, global_pos: Vector2) -> void:
+	if _stamp_drag_ghost != null:
+		_stamp_drag_ghost.visible = false
+	_dragging_stamp_id = ""
+	_clear_drop_hovers()
+	drop_stamp_at_global_pos(stamp_type, global_pos)
+
+
+func _clear_drop_hovers() -> void:
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card):
+			card.set_drop_hover(false)
+
+
+func _find_top_card_at(global_pos: Vector2) -> PaperCardScript:
+	var best_card: PaperCardScript = null
+	var best_idx: int = -1
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if not is_instance_valid(card) or not card.visible:
+			continue
+		if card.get_global_rect().has_point(global_pos):
+			var idx: int = card.get_index()
+			if idx > best_idx:
+				best_idx = idx
+				best_card = card
+	return best_card
+
+
+func _update_drop_hovers(global_pos: Vector2) -> void:
+	var hit: PaperCardScript = _find_top_card_at(global_pos)
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card):
+			card.set_drop_hover(hit == card and not card.is_archive)
+
+
+func drop_stamp_at_global_pos(stamp_type: String, global_pos: Vector2) -> Dictionary:
+	var hit: PaperCardScript = _find_top_card_at(global_pos)
+	if hit == null:
+		return {"ok": false, "reason": "no_target"}
+	if hit.is_archive:
+		_show_toast("舊檔僅供比對")
+		return {"ok": false, "reason": "archive_only", "doc_id": hit.doc_id}
+	var ds: Dictionary = session.get_state().document_states.get(hit.doc_id, {})
+	if str(ds.get("status", "PENDING")) == "STAMPED":
+		_show_toast("此案已批覆")
+		return {"ok": false, "reason": "already_stamped", "doc_id": hit.doc_id}
+	_select_doc(hit.doc_id)
+	if stamp_type == SimConst.STAMP_REDUCE or stamp_type == SimConst.STAMP_GREY_PEN:
+		_open_stamp_popover(hit.doc_id, stamp_type)
+		return {"ok": true, "reason": "popover_opened", "doc_id": hit.doc_id}
+	var res: Dictionary = _execute_stamp(hit.doc_id, stamp_type, {})
+	return res
 
 
 func _open_stamp_popover(doc_id: String, stamp_type: String) -> void:
 	_pending_stamp_type = stamp_type
+	_pending_stamp_target_doc = doc_id
 	var doc_data: Dictionary = session.get_doc_data(doc_id)
 	var req_b: float = float(doc_data.get("requested_amount_b", 0.0))
 	var ds: Dictionary = session.get_state().document_states.get(doc_id, {})
@@ -2063,7 +2294,8 @@ func _open_stamp_popover(doc_id: String, stamp_type: String) -> void:
 
 
 func _on_popover_preset_pressed() -> void:
-	var doc_data: Dictionary = session.get_doc_data(_selected_doc_id)
+	var target_id: String = _pending_stamp_target_doc if not _pending_stamp_target_doc.is_empty() else _resolve_stamp_target_doc_id()
+	var doc_data: Dictionary = session.get_doc_data(target_id)
 	if _pending_stamp_type == SimConst.STAMP_REDUCE:
 		_popover_slider.value = float(doc_data.get("overcharge_total_b", 0.0))
 	else:
@@ -2073,26 +2305,82 @@ func _on_popover_preset_pressed() -> void:
 
 func _on_popover_confirm_pressed() -> void:
 	_stamp_popover.visible = false
+	var target_id: String = _pending_stamp_target_doc if not _pending_stamp_target_doc.is_empty() else _resolve_stamp_target_doc_id()
 	var payload: Dictionary = {}
 	if _pending_stamp_type == SimConst.STAMP_REDUCE:
 		payload["reduce_amount_b"] = _popover_slider.value
 	else:
 		payload["allocated_b"] = _popover_slider.value
-	_execute_stamp(_selected_doc_id, _pending_stamp_type, payload)
+	_execute_stamp(target_id, _pending_stamp_type, payload)
 
 
-func _execute_stamp(doc_id: String, stamp_type: String, payload: Dictionary) -> void:
+func _execute_stamp(doc_id: String, stamp_type: String, payload: Dictionary) -> Dictionary:
 	var res: Dictionary = session.apply_stamp(doc_id, stamp_type, payload)
 	if not bool(res.get("ok", false)):
 		_show_toast("無法落章")
-		return
+		return res
 	if _open_cards.has(doc_id):
 		var card: PaperCardScript = _open_cards[doc_id]
-		card.show_stamp_imprint(stamp_type, float(res.get("allocated_b", 0.0)), float(res.get("reduced_b", 0.0)))
+		card.show_stamp_imprint(stamp_type, float(res.get("allocated_b", 0.0)), float(res.get("reduced_b", 0.0)), true)
+	_trigger_stamp_impact()
 	if _red_pencil_overlay != null:
 		_red_pencil_overlay.remove_links_for_doc(doc_id)
 	_show_toast("已落章送入出件木盤")
 	_sync_all_visuals()
+	return res
+
+
+func _init_stamp_audio() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var player := AudioStreamPlayer.new()
+	player.name = "StampAudioPlayer"
+	var gen := AudioStreamGenerator.new()
+	gen.mix_rate = 22050.0
+	gen.buffer_length = 0.25
+	player.stream = gen
+	player.volume_db = -4.0
+	add_child(player)
+	_stamp_audio_player = player
+
+
+func _play_stamp_thud() -> void:
+	if DisplayServer.get_name() == "headless" or _stamp_audio_player == null:
+		return
+	if not _stamp_audio_player.playing:
+		_stamp_audio_player.play()
+	var playback := _stamp_audio_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if playback == null:
+		return
+	var rate: float = 22050.0
+	var total_frames: int = int(rate * 0.13)
+	var avail: int = playback.get_frames_available()
+	var n: int = min(total_frames, avail)
+	for i in range(n):
+		var t: float = float(i) / rate
+		var env: float = exp(-t * 28.0)
+		var freq: float = lerp(145.0, 52.0, clamp(t / 0.10, 0.0, 1.0))
+		var sample: float = sin(TAU * freq * t) * 0.72 + sin(TAU * freq * 2.1 * t) * 0.18
+		var v: float = clamp(sample * env, -0.95, 0.95)
+		playback.push_frame(Vector2(v, v))
+
+
+func _trigger_stamp_impact() -> void:
+	stamp_shake_count += 1
+	_play_stamp_thud()
+	if _review_desk_area == null:
+		return
+	if _shake_tween != null and _shake_tween.is_valid():
+		_shake_tween.kill()
+	_review_desk_area.position = REVIEW_DESK_BASE_POS
+	_shake_tween = create_tween()
+	_shake_tween.set_trans(Tween.TRANS_SINE)
+	_shake_tween.set_ease(Tween.EASE_OUT)
+	_shake_tween.tween_property(_review_desk_area, "position", REVIEW_DESK_BASE_POS + Vector2(5.0, 4.0), 0.03)
+	_shake_tween.tween_property(_review_desk_area, "position", REVIEW_DESK_BASE_POS + Vector2(-4.0, -3.0), 0.035)
+	_shake_tween.tween_property(_review_desk_area, "position", REVIEW_DESK_BASE_POS + Vector2(2.0, 2.0), 0.035)
+	_shake_tween.set_trans(Tween.TRANS_CUBIC)
+	_shake_tween.tween_property(_review_desk_area, "position", REVIEW_DESK_BASE_POS, 0.04)
 
 
 func _refresh_archive_drawer() -> void:
@@ -2197,6 +2485,13 @@ func _refresh_phone_view() -> void:
 		str(ext_data.get("routing_note", "")),
 		called_str,
 	]
+	var contact_note: String = str(session.call("get_phone_contact_note", _phone_selected_ext))
+	if _narrative_contact_note_lbl != null:
+		_narrative_contact_note_lbl.text = contact_note if not contact_note.is_empty() else "尚無本季批註"
+	var receipt_txt: String = str(session.call("get_phone_receipt", _phone_selected_ext))
+	if _phone_receipt_panel != null and _receipt_phone_lbl != null:
+		_phone_receipt_panel.visible = not receipt_txt.is_empty()
+		_receipt_phone_lbl.text = "行政回執：%s" % receipt_txt
 
 	var ind_ds: Dictionary = st.document_states.get("RFM-1938-IND-004", {})
 	_martin_audit_btn.visible = (_phone_selected_ext == "102")
@@ -2275,6 +2570,8 @@ func _on_phone_choice_pressed(ext_id: String, choice_id: String) -> void:
 	if not delivered_id.is_empty():
 		_ensure_archive_card_on_desk(delivered_id, false)
 		_show_toast("基準表已送至審閱區")
+	if _phone_memo_prop != null:
+		_phone_memo_prop.set_unread_highlight(true)
 	_refresh_phone_view()
 	_sync_all_visuals()
 
@@ -2283,6 +2580,8 @@ func _on_martin_audit_pressed() -> void:
 	var res: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
 	if bool(res.get("ok", false)):
 		_show_toast("協查抄件已入工業櫃")
+		if _phone_memo_prop != null:
+			_phone_memo_prop.set_unread_highlight(true)
 		_refresh_phone_view()
 		_refresh_archive_drawer()
 		_sync_all_visuals()
@@ -2373,14 +2672,19 @@ func _on_budget_submitted() -> void:
 		_show_focus_view(_filing_overlay)
 		_sync_all_visuals()
 	else:
-		_show_toast("四項合計須為百分之百")
+		_show_toast("四項合計須為 100%")
 
 
 func _on_filing_completed() -> void:
 	var res: Dictionary = session.complete_morning_filing()
 	if bool(res.get("ok", false)):
-		close_focus()
-		_show_toast("公文已送入收件木盤")
+		var st = session.get_state()
+		if st.quarter_index == 1 and not bool(st.flags.get("Q1_HANDOVER_INTRO_SHOWN", false)):
+			session.mark_handover_intro_shown()
+			_show_focus_view(_handover_intro_overlay)
+		else:
+			close_focus()
+			_show_toast("公文已送入收件木盤")
 	_sync_all_visuals()
 
 
@@ -2440,6 +2744,10 @@ func _on_restart_quarter() -> void:
 			card.queue_free()
 	_open_cards.clear()
 	_selected_doc_id = ""
+	_last_desk_doc_id = ""
+	_pending_stamp_target_doc = ""
+	if _phone_memo_prop != null:
+		_phone_memo_prop.set_unread_highlight(false)
 	_red_pencil_overlay.clear_evidence_links()
 	session = SessionScript.new()
 	set_camera_view(false, true)
@@ -2468,6 +2776,10 @@ func _on_load_slot_requested(slot_id: int) -> void:
 			card.queue_free()
 	_open_cards.clear()
 	_selected_doc_id = ""
+	_last_desk_doc_id = ""
+	_pending_stamp_target_doc = ""
+	if _phone_memo_prop != null:
+		_phone_memo_prop.set_unread_highlight(false)
 	_red_pencil_overlay.clear_evidence_links()
 	session.load_state_dict(res.get("state", {}))
 	_save_opened_from_sys = false
@@ -2496,6 +2808,9 @@ func _sync_all_visuals() -> void:
 		_desk_backdrop.set_clock_minutes(mins)
 	if _clock_prop != null:
 		_clock_prop.set_clock_minutes(mins, clock_str)
+	if _pocket_watch_prop != null:
+		_pocket_watch_prop.set_clock_minutes(mins, clock_str)
+		_pocket_watch_prop.set_highlight_cue(mins >= SimConst.WORKDAY_END_MIN and st.phase == SimConst.PHASE_DESK_REVIEW)
 	if _notice_board_prop != null:
 		_notice_board_prop.set_notices(_collect_notices())
 	if _phone_memo_prop != null:
@@ -2625,7 +2940,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	var arch_card: PaperCardScript = _open_cards.get("RFM-1937-IND-001", null)
 	if ind_card != null and arch_card != null:
 		ind_card.position = Vector2(90, 42)
-		arch_card.position = Vector2(1180, 62)
+		arch_card.position = Vector2(760, 48)
 		await _wait_frames(3)
 		var cmp_res: Dictionary = session.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
 		if bool(cmp_res.get("found_flaw", false)):
