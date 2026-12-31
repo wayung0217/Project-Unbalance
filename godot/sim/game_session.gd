@@ -459,9 +459,10 @@ func stop_at_1800() -> Dictionary:
 func continue_overtime() -> Dictionary:
 	if state.phase != SimConst.PHASE_DESK_REVIEW:
 		return {"ok": false, "error": "invalid_phase"}
-	state.overtime_used = true
-	state.night_locked_by_overtime = true
-	state.family_estrangement += SimConst.OVERTIME_ESTRANGEMENT_DELTA
+	if not state.overtime_used:
+		state.overtime_used = true
+		state.night_locked_by_overtime = true
+		state.family_estrangement += SimConst.OVERTIME_ESTRANGEMENT_DELTA
 	return {
 		"ok": true,
 		"error": "",

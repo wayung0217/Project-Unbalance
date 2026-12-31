@@ -115,8 +115,7 @@ static func recompute_state_metrics(state: StateScript) -> void:
 		state.quarter_requisition_cash_b
 	)
 	state.last_inflation_index = calc_inflation_multiplier(state.off_balance_debt)
-	var effective_civil_alloc: float = state.civil_alloc if state.civil_alloc > 0.0 else state.civil_goods
-	state.last_ration_rate = calc_ration_rate(effective_civil_alloc, state.civil_need_base, state.season_key)
+	state.last_ration_rate = calc_ration_rate(state.civil_alloc, state.civil_need_base, state.season_key)
 	state.last_family_expense_rm = calc_family_expense_rm(
 		state.family_size_coeff,
 		state.season_key,
