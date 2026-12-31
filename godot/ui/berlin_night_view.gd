@@ -9,13 +9,13 @@ const SimConst = preload("res://data/sim_constants.gd")
 const SessionScript = preload("res://sim/game_session.gd")
 const ThemeScript = preload("res://ui/office_theme.gd")
 
-var _title_lbl: Label
-var _subtitle_lbl: Label
+var _story_title_lbl: Label
+var _story_sub_lbl: Label
 var _content_stack: VBoxContainer
 var _choices_box: VBoxContainer
 var _story_box: VBoxContainer
-var _story_title_lbl: Label
-var _story_body_lbl: Label
+var _narrative_title_lbl: Label
+var _narrative_body_lbl: Label
 var _receipt_box: VBoxContainer
 var _receipt_banner_lbl: Label
 var _receipt_docs_box: VBoxContainer
@@ -54,16 +54,16 @@ func _build_ui() -> void:
 	_content_stack.add_theme_constant_override("separation", 16)
 	frame[1].add_child(_content_stack)
 
-	_title_lbl = Label.new()
-	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(_title_lbl, ThemeScript.FONT_HEADLINE, ThemeScript.INK_PRIMARY)
-	_content_stack.add_child(_title_lbl)
+	_story_title_lbl = Label.new()
+	_story_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_story_title_lbl, ThemeScript.FONT_HEADLINE, ThemeScript.INK_PRIMARY)
+	_content_stack.add_child(_story_title_lbl)
 
-	_subtitle_lbl = Label.new()
-	_subtitle_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(_subtitle_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
-	_content_stack.add_child(_subtitle_lbl)
+	_story_sub_lbl = Label.new()
+	_story_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_story_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(_story_sub_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
+	_content_stack.add_child(_story_sub_lbl)
 
 	var rule := ColorRect.new()
 	rule.color = ThemeScript.BRASS_SHADOW
@@ -89,18 +89,18 @@ func _build_ui() -> void:
 	story_inner.add_theme_constant_override("separation", 12)
 	story_panel.add_child(story_inner)
 
-	_story_title_lbl = Label.new()
-	ThemeScript.apply_label_style(_story_title_lbl, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
-	story_inner.add_child(_story_title_lbl)
+	_narrative_title_lbl = Label.new()
+	ThemeScript.apply_label_style(_narrative_title_lbl, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	story_inner.add_child(_narrative_title_lbl)
 
-	_story_body_lbl = Label.new()
-	_story_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(_story_body_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	story_inner.add_child(_story_body_lbl)
+	_narrative_body_lbl = Label.new()
+	_narrative_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(_narrative_body_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	story_inner.add_child(_narrative_body_lbl)
 
 	var archive_btn := Button.new()
 	archive_btn.name = "ArchiveQuarterBtn"
-	archive_btn.text = "歸檔本季卷宗"
+	archive_btn.text = "歸檔卷宗"
 	archive_btn.custom_minimum_size = Vector2(0, 52)
 	ThemeScript.apply_button_style(archive_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_SUBHEAD, 2, 20, 10)
 	archive_btn.pressed.connect(_on_archive_pressed)
@@ -140,66 +140,44 @@ func _build_ui() -> void:
 
 	var save_btn := Button.new()
 	save_btn.name = "ReceiptSaveBtn"
-	save_btn.text = "存入卷宗櫃存檔"
+	save_btn.text = "開啟檔案槽"
 	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	save_btn.custom_minimum_size = Vector2(0, 52)
+	save_btn.custom_minimum_size = Vector2(0, 50)
 	ThemeScript.apply_button_style(save_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
 	save_btn.pressed.connect(func() -> void: open_save_requested.emit())
 	btn_row.add_child(save_btn)
 
 	var restart_btn := Button.new()
-	restart_btn.name = "RestartQ1Btn"
-	restart_btn.text = "重開 1938 第一季試玩"
+	restart_btn.name = "ReceiptRestartBtn"
+	restart_btn.text = "重開本季"
 	restart_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	restart_btn.custom_minimum_size = Vector2(0, 52)
+	restart_btn.custom_minimum_size = Vector2(0, 50)
 	ThemeScript.apply_button_style(restart_btn, ThemeScript.STAMP_APPROVE, ThemeScript.STAMP_APPROVE.lightened(0.1), ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
 	restart_btn.pressed.connect(func() -> void: restart_requested.emit())
 	btn_row.add_child(restart_btn)
 
 
-func show_with_fade(session: SessionScript, instant: bool = false) -> void:
-	_cached_session = session
-	_showing_story = false
-	refresh_from_session(session)
-	visible = true
+func _fade_in_content() -> void:
+	_content_stack.modulate.a = 0.0
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
-	if instant:
-		modulate.a = 1.0
-		return
-	modulate.a = 0.0
 	_fade_tween = create_tween()
 	_fade_tween.set_trans(Tween.TRANS_CUBIC)
 	_fade_tween.set_ease(Tween.EASE_OUT)
-	_fade_tween.tween_property(self, "modulate:a", 1.0, ThemeScript.VIEW_TRANS_DURATION)
+	_fade_tween.tween_property(_content_stack, "modulate:a", 1.0, 0.28)
 
 
-func show_story_result(choice_data: Dictionary) -> void:
-	_showing_story = true
-	_title_lbl.text = "《柏林之夜》　1938 第一季"
-	_subtitle_lbl.text = "夜色下的停頓，也是下一季帳簿的起點"
-	_story_title_lbl.text = str(choice_data.get("title", ""))
-	_story_body_lbl.text = str(choice_data.get("body", ""))
-	_choices_box.visible = false
-	_story_box.visible = true
-	_receipt_box.visible = false
-	visible = true
+func snap_opaque() -> void:
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_content_stack.modulate.a = 1.0
 
 
-func refresh_from_session(session: SessionScript) -> void:
+func show_night_choices(session: SessionScript) -> void:
 	_cached_session = session
-	var s = session.get_state()
-	if s.night_locked_by_overtime or (s.phase == SimConst.PHASE_QUARTER_COMPLETE and not _showing_story):
-		_show_receipt(session)
-		return
-	if _showing_story:
-		return
-	_show_choices(session)
-
-
-func _show_choices(session: SessionScript) -> void:
-	_title_lbl.text = "《柏林之夜》　1938 年早春"
-	_subtitle_lbl.text = "十八時準時停筆，今夜僅能擇一前往"
+	_showing_story = false
+	_story_title_lbl.text = "柏林之夜"
+	_story_sub_lbl.text = "總帳封冊。離開威爾海姆街前，今晚去哪裡？"
 	_choices_box.visible = true
 	_story_box.visible = false
 	_receipt_box.visible = false
@@ -207,127 +185,144 @@ func _show_choices(session: SessionScript) -> void:
 	for child in _choices_box.get_children():
 		child.queue_free()
 
-	var choices: Array = session.get_quarter_data().get("berlin_night_choices", [])
-	for entry in choices:
+	var qdata: Dictionary = session.get_quarter_data()
+	for entry in qdata.get("berlin_night_choices", []):
 		var cid: String = str(entry.get("choice_id", ""))
-		var title_text: String = str(entry.get("title", ""))
-		var desc_text: String = str(entry.get("body", ""))
+		var title_txt: String = str(entry.get("title", ""))
+		var body_txt: String = str(entry.get("body", ""))
 
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, 2, 22, 18))
+		card.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, 2, 20, 16))
 		_choices_box.add_child(card)
 
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 20)
+		row.add_theme_constant_override("separation", 18)
 		card.add_child(row)
 
-		var text_col := VBoxContainer.new()
-		text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text_col.add_theme_constant_override("separation", 6)
-		row.add_child(text_col)
+		var txt_col := VBoxContainer.new()
+		txt_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		txt_col.add_theme_constant_override("separation", 6)
+		row.add_child(txt_col)
 
-		var t_lbl := Label.new()
-		t_lbl.text = title_text
-		ThemeScript.apply_label_style(t_lbl, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
-		text_col.add_child(t_lbl)
+		var story_c_title := Label.new()
+		story_c_title.text = title_txt
+		ThemeScript.apply_label_style(story_c_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+		txt_col.add_child(story_c_title)
 
-		var b_lbl := Label.new()
-		b_lbl.text = desc_text
-		b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ThemeScript.apply_label_style(b_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
-		text_col.add_child(b_lbl)
+		var story_c_body := Label.new()
+		story_c_body.text = body_txt
+		story_c_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_label_style(story_c_body, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
+		txt_col.add_child(story_c_body)
 
-		var pick_btn := Button.new()
-		pick_btn.name = "NightChoiceBtn_" + cid
-		pick_btn.text = "前往此處"
-		pick_btn.custom_minimum_size = Vector2(180, 56)
-		pick_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ThemeScript.apply_button_style(pick_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
-		pick_btn.pressed.connect(func() -> void: night_choice_selected.emit(cid))
-		row.add_child(pick_btn)
+		var choice_btn := Button.new()
+		choice_btn.name = "NightChoiceBtn_" + cid
+		choice_btn.text = "前往"
+		choice_btn.custom_minimum_size = Vector2(116, 48)
+		choice_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ThemeScript.apply_button_style(choice_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 8)
+		choice_btn.pressed.connect(func() -> void: night_choice_selected.emit(cid))
+		row.add_child(choice_btn)
+
+	visible = true
+	_fade_in_content()
 
 
-func _on_archive_pressed() -> void:
+func show_night_story(session: SessionScript, choice_data: Dictionary) -> void:
+	_cached_session = session
+	_showing_story = true
+	_story_title_lbl.text = "柏林之夜"
+	_story_sub_lbl.text = "一九三八年早春夜色沉降"
+	_choices_box.visible = false
+	_story_box.visible = true
+	_receipt_box.visible = false
+	_narrative_title_lbl.text = str(choice_data.get("title", ""))
+	_narrative_body_lbl.text = str(choice_data.get("body", ""))
+	visible = true
+	_fade_in_content()
+
+
+func show_quarter_receipt(session: SessionScript) -> void:
+	_cached_session = session
 	_showing_story = false
-	if _cached_session != null:
-		_show_receipt(_cached_session)
-
-
-func _show_receipt(session: SessionScript) -> void:
 	var s = session.get_state()
-	var qdata: Dictionary = session.get_quarter_data()
+	_story_title_lbl.text = "季末歸檔回執"
+	_story_sub_lbl.text = "一九三八年第一季　總主計長室存查"
 	_choices_box.visible = false
 	_story_box.visible = false
 	_receipt_box.visible = true
 
-	if s.night_locked_by_overtime:
-		_title_lbl.text = "加班夜歸案頭回執"
-		_subtitle_lbl.text = "本季留守加班，未能赴約《柏林之夜》"
-		_receipt_banner_lbl.text = "本季因留守加班缺席家庭晚餐。燈光熄滅前，僅留下本季總帳與案頭處置紀錄。"
+	if bool(s.night_locked_by_overtime):
+		_receipt_banner_lbl.text = "本季留守加班，略過柏林之夜"
 		ThemeScript.apply_label_style(_receipt_banner_lbl, ThemeScript.FONT_BODY, ThemeScript.STAMP_REJECT)
 	else:
-		_title_lbl.text = "1938 第一季　季末歸檔回執"
-		var night_label: String = _lookup_night_title(qdata, str(s.night_choice_id))
-		_subtitle_lbl.text = "已赴夜約　%s" % night_label if not night_label.is_empty() else "第一季卷宗已完成歸檔"
-		_receipt_banner_lbl.text = "第一季明帳已封冊歸檔，以下為本季結算摘要。"
-		ThemeScript.apply_label_style(_receipt_banner_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+		var chosen_title: String = _find_night_title(session, str(s.night_choice_id))
+		_receipt_banner_lbl.text = "本季夜晚去向　%s" % chosen_title
+		ThemeScript.apply_label_style(_receipt_banner_lbl, ThemeScript.FONT_BODY, ThemeScript.STAMP_APPROVE)
 
 	for child in _receipt_docs_box.get_children():
 		child.queue_free()
-	var d_title := Label.new()
-	d_title.text = "本季公文處置摘要"
-	ThemeScript.apply_label_style(d_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
-	_receipt_docs_box.add_child(d_title)
 
-	for doc_entry in qdata.get("desk_documents", []):
+	var doc_head := Label.new()
+	doc_head.text = "公文審批總覽"
+	ThemeScript.apply_label_style(doc_head, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+	_receipt_docs_box.add_child(doc_head)
+
+	for doc_entry in session.get_quarter_data().get("desk_documents", []):
 		var doc_id: String = str(doc_entry.get("doc_id", ""))
 		var ds: Dictionary = s.document_states.get(doc_id, {})
-		var stamp_zh: String = _stamp_to_zh(str(ds.get("stamp_type", "")))
 		var alloc_b: float = float(ds.get("allocated_b", 0.0))
-		var default_tag: String = "（十八時副手預設）" if bool(ds.get("via_1800_default", false)) else ""
-		_add_receipt_row(_receipt_docs_box, "%s　%s%s" % [doc_id, stamp_zh, default_tag], "實撥 %.1f 億馬克" % alloc_b)
+		var stamp_zh: String = _stamp_to_zh(str(ds.get("stamp_type", "")))
+		var receipt_row := Label.new()
+		receipt_row.text = "%s　%s　實撥 %.1f 億馬克" % [doc_id, stamp_zh, alloc_b]
+		ThemeScript.apply_label_style(receipt_row, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
+		_receipt_docs_box.add_child(receipt_row)
 
 	for child in _receipt_metrics_box.get_children():
 		child.queue_free()
-	var m_title := Label.new()
-	m_title.text = "季末帳簿與狀態紀錄"
-	ThemeScript.apply_label_style(m_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
-	_receipt_metrics_box.add_child(m_title)
 
-	_add_receipt_row(_receipt_metrics_box, "表外暗債餘額", "%.1f 億馬克" % float(s.off_balance_debt))
-	_add_receipt_row(_receipt_metrics_box, "實物民生池餘額", "%.0f 萬噸" % float(s.civil_goods))
-	_add_receipt_row(_receipt_metrics_box, "官方配給覆蓋率", "%.1f%%" % (float(s.last_ration_rate) * 100.0))
-	_add_receipt_row(_receipt_metrics_box, "家庭季度固定薪資", "%.0f 馬克" % SimConst.QUARTERLY_SALARY_RM)
-	_add_receipt_row(_receipt_metrics_box, "本季家庭生活開銷", "-%.0f 馬克" % float(s.last_family_expense_rm))
-	_add_receipt_row(_receipt_metrics_box, "期末家庭現金結餘", "%.0f 馬克" % float(s.family_cash))
-	_add_receipt_row(_receipt_metrics_box, "審計裂痕累積", "%.2f" % float(s.audit_cracks))
-	var falsified_text: String = "已留有不可逆造假紀錄" if bool(s.ever_falsified_ledger) else "無帳面造假紀錄"
-	var falsified_color: Color = ThemeScript.RED_PENCIL_LINE if bool(s.ever_falsified_ledger) else ThemeScript.STAMP_APPROVE
-	var f_lbl := _add_receipt_row(_receipt_metrics_box, "帳簿造假旗標", falsified_text)
-	ThemeScript.apply_label_style(f_lbl, ThemeScript.FONT_MONO, falsified_color)
+	var metrics_head := Label.new()
+	metrics_head.text = "季末帳務結算"
+	ThemeScript.apply_label_style(metrics_head, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+	_receipt_metrics_box.add_child(metrics_head)
+
+	_add_metric_row(_receipt_metrics_box, "國庫明帳餘額", "%.1f 億馬克" % float(s.cash_rm))
+	_add_metric_row(_receipt_metrics_box, "表外總負債", "%.1f 億馬克" % float(s.off_balance_debt))
+	_add_metric_row(_receipt_metrics_box, "審計裂痕", "%.2f" % float(s.audit_cracks))
+	_add_metric_row(_receipt_metrics_box, "風險總值", "%.2f" % float(s.risk_score))
+	_add_metric_row(_receipt_metrics_box, "帳簿造假紀錄", "已寫入" if bool(s.ever_falsified_ledger) else "清白")
+	_add_metric_row(_receipt_metrics_box, "家庭現金餘額", "%.0f 馬克" % float(s.family_cash))
+	_add_metric_row(_receipt_metrics_box, "民生配給率", "%.1f%%" % (float(s.last_ration_rate) * 100.0))
+
+	visible = true
+	_fade_in_content()
 
 
-func _add_receipt_row(parent: VBoxContainer, key_text: String, val_text: String) -> Label:
+func _add_metric_row(parent: VBoxContainer, key_txt: String, val_txt: String) -> void:
 	var row := HBoxContainer.new()
-	var k := Label.new()
-	k.text = key_text
-	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ThemeScript.apply_label_style(k, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
-	row.add_child(k)
-	var v := Label.new()
-	v.text = val_text
-	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ThemeScript.apply_label_style(v, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
-	row.add_child(v)
+	var receipt_k := Label.new()
+	receipt_k.text = key_txt
+	receipt_k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(receipt_k, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
+	row.add_child(receipt_k)
+	var receipt_v := Label.new()
+	receipt_v.text = val_txt
+	receipt_v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ThemeScript.apply_label_style(receipt_v, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
+	row.add_child(receipt_v)
 	parent.add_child(row)
-	return v
 
 
-func _lookup_night_title(qdata: Dictionary, choice_id: String) -> String:
-	for entry in qdata.get("berlin_night_choices", []):
+func _on_archive_pressed() -> void:
+	if _cached_session != null and _showing_story:
+		show_quarter_receipt(_cached_session)
+
+
+func _find_night_title(session: SessionScript, choice_id: String) -> String:
+	for entry in session.get_quarter_data().get("berlin_night_choices", []):
 		if str(entry.get("choice_id", "")) == choice_id:
 			return str(entry.get("title", ""))
-	return ""
+	return "未登記"
 
 
 func _stamp_to_zh(stamp_type: String) -> String:

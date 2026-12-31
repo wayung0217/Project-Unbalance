@@ -254,9 +254,11 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 		return {"ok": false, "error": "invalid_extension", "time_spent_min": 0}
 	var ext_data: Dictionary = extensions[ext_id]
 	var valid_choice: bool = false
+	var matched_choice: Dictionary = {}
 	for c in ext_data.get("choices", []):
 		if str(c.get("choice_id", "")) == choice_id:
 			valid_choice = true
+			matched_choice = c as Dictionary
 			break
 	if not valid_choice:
 		return {"ok": false, "error": "invalid_phone_choice", "time_spent_min": 0}
@@ -267,12 +269,16 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 	state.advance_clock(SimConst.TIME_PHONE_CALL_MIN)
 	var stage: String = _resolve_phone_stage()
 	var responses: Dictionary = ext_data.get("responses", {})
+	var opening: String = str(ext_data.get("opening", ""))
 	var reply: String = str(responses.get(stage, ""))
+	var reply_followup: String = str(matched_choice.get("reply_followup", ""))
 	state.phone_call_log[call_key] = {
 		"ext_id": ext_id,
 		"choice_id": choice_id,
 		"stage": stage,
+		"opening": opening,
 		"response": reply,
+		"reply_followup": reply_followup,
 		"clock_minutes": state.clock_minutes,
 	}
 	return {
@@ -281,7 +287,9 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 		"ext_id": ext_id,
 		"choice_id": choice_id,
 		"stage": stage,
+		"opening": opening,
 		"response": reply,
+		"reply_followup": reply_followup,
 		"time_spent_min": SimConst.TIME_PHONE_CALL_MIN,
 		"clock_minutes": state.clock_minutes,
 	}

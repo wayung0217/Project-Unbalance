@@ -12,9 +12,10 @@
   },
   "archive_docs": [
     {
-      "doc_id": "ARCHIVE_IND_1937_BASELINE",
-      "title": "IND 1937 年度基準合約",
-      "category_label": "工業與能源部年度採購基準",
+      "doc_id": "RFM-1937-IND-001",
+      "department_id": "IND",
+      "title": "1937 年度工業暨能源部採購核價基準表",
+      "category_label": "工業暨能源部年度採購基準",
       "note": "基準單價 1000 馬克為待定佔位，供對照魯爾區每噸浮報 180 馬克。",
       "fields": {
         "cracking_pipe_unit_price": {
@@ -65,9 +66,9 @@
       },
       "audit_evidence_match": {
         "field_a": "cracking_pipe_unit_price",
-        "ref_id": "ARCHIVE_IND_1937_BASELINE",
+        "ref_id": "RFM-1937-IND-001",
         "field_b": "cracking_pipe_unit_price",
-        "summary": "對照 IND 1937 年度基準合約，魯爾區合成燃料二廠高壓裂解鋼管每噸浮報 180 馬克，單廠虛增 375 萬馬克，推算同批次 160 份擴建分包合計虛增 6 億馬克。"
+        "summary": "對照 RFM-1937-IND-001《1937 年度工業暨能源部採購核價基準表》，魯爾區合成燃料二廠高壓裂解鋼管每噸浮報 180 馬克，單廠虛增 375 萬馬克，推算同批次 160 份擴建分包合計虛增 6 億馬克。"
       },
       "stamp_texts": {
         "approve": "全額放行 34 億馬克：重工產能上限於第三季提升，林德納致電致意；國庫現金赤字額外擴大 6 億馬克，哈爾滕斯坦來電質詢單價審核。",
@@ -123,14 +124,19 @@
       "speaker_id": "CHAR_BOSS_BERG",
       "speaker_name": "康拉德・馮・貝爾格",
       "role_title": "帝國財政部次長",
+      "portrait_art_id": "PORTRAIT-01",
+      "portrait_path": "res://assets/portraits/berg.png",
+      "opening": "是我，貝爾格。內閣催得緊，你桌上的案子看過了嗎？",
       "choices": [
         {
           "choice_id": "CHECK_TREASURY_RULE",
-          "label": "請示季末國庫現金平帳規定"
+          "label": "次長，季末國庫明帳真得壓到歸零？",
+          "reply_followup": "我不管你在總帳裡怎麼騰挪，但呈給部長簽字的那一頁絕不能見紅。"
         },
         {
           "choice_id": "REPORT_PROGRESS",
-          "label": "回報本季公文審批進度"
+          "label": "案子我正逐份核看，傍晚前給答覆。",
+          "reply_followup": "那就別拖過十八時。林德納的人剛才又打進辦公室問起鋼構撥款了。"
         }
       ],
       "responses": {
@@ -144,20 +150,25 @@
       "speaker_id": "CHAR_DEPUTY_KRAUSE",
       "speaker_name": "馬丁・克勞澤",
       "role_title": "總主計長室首席副手",
+      "portrait_art_id": "PORTRAIT-02",
+      "portrait_path": "res://assets/portraits/martin.png",
+      "opening": "總主計長，收發室剛剛轉進這條線，您有什麼交代？",
       "choices": [
         {
           "choice_id": "CONFIRM_INDEX_TABS",
-          "label": "確認卷宗櫃索引籤位置"
+          "label": "馬丁，去年的工業部基準表塞哪格了？",
+          "reply_followup": "就在卷宗櫃最上面那格，我夾了藍條，照著工業部編號抽就能找到。"
         },
         {
           "choice_id": "CHECK_SCHEDULE",
-          "label": "詢問今日收發與十八時交接"
+          "label": "提醒我一下，收發處幾點封袋？",
+          "reply_followup": "十八時準點鎖箱。到時沒批的案子，我只能照各部會的老規矩先替您擋著。"
         }
       ],
       "responses": {
-        "before_review": "總主計長，去年的基準合約已替您夾好索引籤，翻櫃只需要十五分鐘。",
-        "after_audit": "魯爾二廠的抽樣單價我已登記在便箋。若需我跑一趟跨部會協查，請於十六時三十分前交代。",
-        "after_stamp": "已將已批卷宗送往收發處。十八時整若還有未批案件，我會照部會慣例處理。"
+        "before_review": "總主計長，去年的基準核價表已替您夾好索引籤，翻櫃方便得很。",
+        "after_audit": "魯爾二廠的抽樣單價我已記下了。若要我跑一趟跨部會協查，別拖到傍晚才交代。",
+        "after_stamp": "已將批完的卷宗送往收發處。十八時整若還有未批案件，我會照部會慣例處理。"
       }
     },
     "103": {
@@ -165,18 +176,23 @@
       "speaker_id": "CHAR_AUDITOR_DIETRICH",
       "speaker_name": "海因里希・迪特里希",
       "role_title": "帝國審計院首席稽核官",
+      "portrait_art_id": "PORTRAIT-03",
+      "portrait_path": "res://assets/portraits/dietrich.png",
+      "opening": "審計院迪特里希。總主計長，貴室今天要對哪筆款項備案？",
       "choices": [
         {
           "choice_id": "CONFIRM_AUDIT_STANDARD",
-          "label": "核對移送查辦的證據要件"
+          "label": "若要移送查辦，你們只認哪種憑證？",
+          "reply_followup": "只有同類型的往年基準核價表對上紅筆實證，本院才會受理立案。"
         },
         {
           "choice_id": "REPORT_SAMPLING",
-          "label": "通報抽樣憑證覆核結果"
+          "label": "魯爾那份抽樣憑證，我打算再覆核一次。",
+          "reply_followup": "謹慎總比出事好。沒有紅筆勾稽的指控送進來，只會反噬貴室自己。"
         }
       ],
       "responses": {
-        "before_review": "移送查辦必須附有紅筆比對基準合約之實證。空口指控會被本院退回並記帳面異常。",
+        "before_review": "移送查辦必須附有紅筆比對基準表之實證。空口指控會被本院退回並記帳面異常。",
         "after_audit": "若已完成單價基準勾稽，批次核減或附證移送都合乎威瑪會計法規。",
         "after_stamp": "本院已收到貴室本季簽章清冊。只要帳面零裂痕，我這邊沒有額外質詢。"
       }

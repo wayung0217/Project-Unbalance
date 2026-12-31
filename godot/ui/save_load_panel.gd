@@ -45,23 +45,17 @@ func _build_ui() -> void:
 	vbox.add_child(top_row)
 
 	var title := Label.new()
-	title.text = "檔案櫃　卷宗存讀檔"
+	title.text = "暗格檔案抽屜"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
 	top_row.add_child(title)
 
 	var close_btn := Button.new()
-	close_btn.name = "CloseSaveLoadBtn"
-	close_btn.text = "關閉卷宗櫃"
+	close_btn.name = "CloseSaveBtn"
+	close_btn.text = "關閉"
 	ThemeScript.apply_button_style(close_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 16, 6)
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	top_row.add_child(close_btn)
-
-	var desc := Label.new()
-	desc.text = "共三組實體檔案槽，存入後可隨時讀取並還原案頭公文、印章、紅筆實證、電話紀錄與掛鐘。"
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(desc, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
-	vbox.add_child(desc)
 
 	var rule := ColorRect.new()
 	rule.color = ThemeScript.PAPER_BORDER
@@ -102,19 +96,19 @@ func refresh_slots(base_dir: String = SaveManagerScript.DEFAULT_BASE_DIR) -> voi
 		ThemeScript.apply_label_style(slot_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
 		info_col.add_child(slot_title)
 
-		var detail := Label.new()
+		var slot_detail := Label.new()
 		if exists:
 			var q_idx: int = int(entry.get("quarter_index", 1))
 			var clock_str: String = _format_clock(int(entry.get("clock_minutes", 0)))
 			var phase_zh: String = _phase_to_zh(str(entry.get("phase", "")))
 			var saved_at: String = str(entry.get("saved_at", ""))
-			detail.text = "第 %d 季　掛鐘 %s　%s　儲存於 %s" % [q_idx, clock_str, phase_zh, saved_at]
-			ThemeScript.apply_label_style(detail, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
+			slot_detail.text = "第 %d 季　%s　%s　%s" % [q_idx, clock_str, phase_zh, saved_at]
+			ThemeScript.apply_label_style(slot_detail, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
 		else:
-			detail.text = "空檔案槽　尚未歸檔"
-			ThemeScript.apply_label_style(detail, ThemeScript.FONT_META, ThemeScript.INK_MUTED)
-		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info_col.add_child(detail)
+			slot_detail.text = "空檔案槽"
+			ThemeScript.apply_label_style(slot_detail, ThemeScript.FONT_META, ThemeScript.INK_MUTED)
+		slot_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_col.add_child(slot_detail)
 
 		var save_btn := Button.new()
 		save_btn.name = "SaveSlotBtn_%d" % slot_id
@@ -155,16 +149,16 @@ func _phase_to_zh(phase: String) -> String:
 		SimConst.PHASE_MORNING_PAPER:
 			return "晨報閱覽"
 		SimConst.PHASE_BUDGET_ALLOC:
-			return "季度切餅令"
+			return "季度切餅"
 		SimConst.PHASE_MORNING_FILING:
-			return "晨間收發核對"
+			return "晨間收發"
 		SimConst.PHASE_DESK_REVIEW:
-			return "案頭公文審批"
+			return "公文審批"
 		SimConst.PHASE_LEDGER_SETTLEMENT:
-			return "總帳平帳結算"
+			return "總帳結算"
 		SimConst.PHASE_BERLIN_NIGHT:
 			return "柏林之夜"
 		SimConst.PHASE_QUARTER_COMPLETE:
-			return "季末歸檔回執"
+			return "季末回執"
 		_:
 			return "準備中"

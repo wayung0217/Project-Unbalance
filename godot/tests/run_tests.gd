@@ -11,7 +11,8 @@ var _failed: int = 0
 var _failures: Array[String] = []
 
 
-func _init() -> void:
+func _initialize() -> void:
+	await process_frame
 	_run_test("q1_golden_path_and_serialization", _test_q1_golden_path_and_serialization)
 	_run_test("ever_falsified_ledger_irreversible_lock", _test_ever_falsified_ledger_irreversible_lock)
 	_run_test("deferred_vs_grey_pen_reversal_split", _test_deferred_vs_grey_pen_reversal_split)
@@ -22,6 +23,8 @@ func _init() -> void:
 	_run_test("three_poison_requisition_and_cash_balance_guard", _test_three_poison_requisition_and_cash_balance_guard)
 	_run_test("save_manager_disk_persistence", _test_save_manager_disk_persistence)
 	_run_test("main_office_scene_smoke_binding", _test_main_office_scene_smoke_binding)
+	await _run_test_async("red_pencil_drag_and_collapse_lifecycle", _test_red_pencil_drag_and_collapse_lifecycle)
+	_run_test("ledger_reopen_after_return_to_desk", _test_ledger_reopen_after_return_to_desk)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -35,6 +38,14 @@ func _init() -> void:
 func _run_test(test_name: String, fn: Callable) -> void:
 	var before_failed: int = _failed
 	fn.call()
+	if _failed == before_failed:
+		_passed += 1
+		print("PASS: " + test_name)
+
+
+func _run_test_async(test_name: String, fn: Callable) -> void:
+	var before_failed: int = _failed
+	await fn.call()
 	if _failed == before_failed:
 		_passed += 1
 		print("PASS: " + test_name)
@@ -88,14 +99,14 @@ func _test_q1_golden_path_and_serialization() -> void:
 	_assert_true(bool(read_res.get("ok", false)), "read IND-004 ok")
 	_assert_eq(int(read_res.get("time_spent_min", -1)), 0, "read costs 0 min")
 
-	var arch_res: Dictionary = session.pull_archive_doc("ARCHIVE_IND_1937_BASELINE")
+	var arch_res: Dictionary = session.pull_archive_doc("RFM-1937-IND-001")
 	_assert_true(bool(arch_res.get("ok", false)), "pull baseline archive ok")
 	_assert_eq(int(arch_res.get("time_spent_min", -1)), 15, "archive with index tabs costs 15 min")
 
 	var cmp_ok: Dictionary = session.red_pencil_compare(
 		"RFM-1938-IND-004",
 		"cracking_pipe_unit_price",
-		"ARCHIVE_IND_1937_BASELINE",
+		"RFM-1937-IND-001",
 		"cracking_pipe_unit_price"
 	)
 	_assert_true(bool(cmp_ok.get("ok", false)), "red pencil IND-004 ok")
@@ -111,7 +122,7 @@ func _test_q1_golden_path_and_serialization() -> void:
 	var cmp_miss: Dictionary = session.red_pencil_compare(
 		"RFM-1938-BER-002",
 		"hospital_repair_amount",
-		"ARCHIVE_IND_1937_BASELINE",
+		"RFM-1937-IND-001",
 		"cracking_pipe_unit_price"
 	)
 	_assert_true(bool(cmp_miss.get("ok", false)), "red pencil miss call ok")
@@ -315,7 +326,7 @@ func _test_unproven_prosecute_and_archive_index_tabs() -> void:
 	var session := SessionScript.new()
 	_enter_q1_desk_review(session)
 	session.get_state().has_deputy_index_tabs = false
-	var arch_slow: Dictionary = session.pull_archive_doc("ARCHIVE_IND_1937_BASELINE")
+	var arch_slow: Dictionary = session.pull_archive_doc("RFM-1937-IND-001")
 	_assert_true(bool(arch_slow.get("ok", false)), "pull archive without tabs ok")
 	_assert_eq(int(arch_slow.get("time_spent_min", -1)), 35, "archive without index tabs costs 35 min")
 
@@ -419,15 +430,26 @@ func _test_main_office_scene_smoke_binding() -> void:
 	root.add_child(instance)
 	_assert_true(instance.get("session") != null, "main_office binds GameSession")
 	for node_name in [
-		"WorldHost",
-		"HeadUpView",
-		"DeskView",
-		"DeskSurfaceArea",
+		"OfficePanorama",
+		"FocusLayer",
+		"EuropeMapProp",
+		"WallClockProp",
+		"ArchiveCabinetProp",
+		"DeputyDoorProp",
+		"RotaryPhoneProp",
+		"MorningPaperProp",
+		"DeskLedgerBookProp",
+		"PendingTrayProp",
+		"StampedTrayProp",
+		"SaveDrawerProp",
+		"DossierReviewOverlay",
+		"ReviewDeskArea",
 		"RedPencilOverlay",
-		"StampTray",
+		"StampDock",
 		"MorningPaperOverlay",
 		"BudgetAllocOverlay",
 		"MorningFilingOverlay",
+		"ArchiveCabinetOverlay",
 		"PhoneOverlay",
 		"MapZoomOverlay",
 		"EndOfDayOverlay",
@@ -438,24 +460,111 @@ func _test_main_office_scene_smoke_binding() -> void:
 		"BerlinNightChoicesBox",
 		"QuarterReceiptBox",
 		"SaveLoadOverlay",
-		"WallSaveLoadBtn",
-		"DeskSaveLoadBtn",
 		"SaveSlotBtn_1",
 		"LoadSlotBtn_1",
-		"WallClockLabel",
-		"DeskClockLabel",
-		"ToDeskGuideBar",
-		"ToHeadUpGuideBar",
 	]:
 		var found: Node = instance.find_child(node_name, true, false)
 		_assert_true(found != null, "node exists: " + node_name)
+
+	var panorama: Node = instance.find_child("OfficePanorama", true, false)
+	if panorama != null:
+		for child in panorama.get_children():
+			_assert_false(child is HBoxContainer, "OfficePanorama has no direct HBoxContainer")
+			_assert_false(child is VBoxContainer, "OfficePanorama has no direct VBoxContainer")
+
+	var focus_layer: Control = instance.find_child("FocusLayer", true, false) as Control
+	if focus_layer != null:
+		_assert_false(focus_layer.visible, "FocusLayer initially hidden")
+
+	var stamp_dock: Control = instance.find_child("StampDock", true, false) as Control
+	if stamp_dock != null:
+		_assert_false(stamp_dock.visible, "StampDock hidden before dossier opened")
+
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	if stamp_dock != null:
+		_assert_true(stamp_dock.visible, "StampDock visible after desk dossier opened")
+
 	for stamp_id in SimConst.ALL_STAMPS:
 		var stamp_btn: Node = instance.find_child("StampBtn_" + stamp_id, true, false)
 		_assert_true(stamp_btn is Button, "stamp button exists: " + stamp_id)
 		if stamp_btn is Button:
 			_assert_false((stamp_btn as Button).disabled, "stamp button always enabled: " + stamp_id)
-	var world_host: Control = instance.find_child("WorldHost", true, false) as Control
-	if world_host != null:
-		_assert_approx(world_host.size.y, 2160.0, 0.01, "WorldHost vertical 200% height is 2160")
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_red_pencil_drag_and_collapse_lifecycle() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_on_pull_archive_pressed", "RFM-1937-IND-001")
+
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var arch_card: Control = instance.find_child("Archive_RFM-1937-IND-001", true, false) as Control
+	var overlay: Control = instance.find_child("RedPencilOverlay", true, false) as Control
+	_assert_true(ind_card != null, "IND-004 card instantiated")
+	_assert_true(arch_card != null, "RFM-1937-IND-001 archive card instantiated")
+	_assert_true(overlay != null, "RedPencilOverlay present")
+	if ind_card == null or arch_card == null or overlay == null:
+		root.remove_child(instance)
+		instance.free()
+		return
+
+	var cmp: Dictionary = sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp.get("found_flaw", false)), "red pencil flaw detected in UI lifecycle test")
+	await process_frame
+	await process_frame
+	overlay.call("add_bound_evidence_link", ind_card, "cracking_pipe_unit_price", arch_card, "cracking_pipe_unit_price")
+	var links_before: Array = overlay.call("get_active_links")
+	_assert_eq(links_before.size(), 1, "one active red pencil link created")
+	var pos_a_before: Vector2 = (links_before[0]["rect_a"] as Rect2).position
+
+	ind_card.position += Vector2(200.0, 120.0)
+	await process_frame
+	overlay.call("sync_links")
+	var links_after_drag: Array = overlay.call("get_active_links")
+	_assert_eq(links_after_drag.size(), 1, "red pencil link still active after drag")
+	var pos_a_after: Vector2 = (links_after_drag[0]["rect_a"] as Rect2).position
+	_assert_approx(pos_a_after.x - pos_a_before.x, 200.0, 1.0, "red pencil rect_a x follows drag")
+	_assert_approx(pos_a_after.y - pos_a_before.y, 120.0, 1.0, "red pencil rect_a y follows drag")
+
+	instance.call("collapse_paper_card", "RFM-1937-IND-001")
+	var links_after_collapse: Array = overlay.call("get_active_links")
+	_assert_eq(links_after_collapse.size(), 0, "collapsing archive card clears dangling red pencil link")
+	var ind_state: Dictionary = sess.get_state().document_states.get("RFM-1938-IND-004", {})
+	_assert_true(bool(ind_state.get("evidence_found", false)), "evidence flag remains preserved after collapse")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_ledger_reopen_after_return_to_desk() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	sess.stop_at_1800()
+
+	var ledger_overlay: Control = instance.find_child("LedgerSettlementOverlay", true, false) as Control
+	var eod_overlay: Control = instance.find_child("EndOfDayOverlay", true, false) as Control
+	_assert_true(ledger_overlay != null and eod_overlay != null, "ledger and eod overlays exist")
+
+	instance.call("open_ledger_or_end_of_day")
+	_assert_true(ledger_overlay.visible, "ledger opens in LEDGER_SETTLEMENT")
+	_assert_false(eod_overlay.visible, "eod stays hidden in LEDGER_SETTLEMENT")
+
+	instance.call("close_focus")
+	_assert_false(ledger_overlay.visible, "ledger hides when returning to desk")
+
+	instance.call("open_ledger_or_end_of_day")
+	_assert_true(ledger_overlay.visible, "ledger reopens directly without softlock")
+	_assert_false(eod_overlay.visible, "eod does not hijack reopen in LEDGER_SETTLEMENT")
+
 	root.remove_child(instance)
 	instance.free()

@@ -26,15 +26,15 @@
 - `godot/tests/run_tests.gd`
 
 ### `godot/ui/` — 雙視角辦公室與案頭道具介面（Stage 2 起實作）
-- `godot/ui/asset_loader.gd`：`class_name AssetLoader`；函式：`get_asset_path`, `has_asset`, `load_texture_if_present`, `create_art_slot`
-- `godot/ui/berlin_night_view.gd`：`class_name BerlinNightView`；函式：`show_with_fade`, `show_story_result`, `refresh_from_session`
+- `godot/ui/asset_loader.gd`：`class_name AssetLoader`；函式：`get_asset_path`, `has_asset`, `load_texture_if_present`
+- `godot/ui/berlin_night_view.gd`：`class_name BerlinNightView`；函式：`snap_opaque`, `show_night_choices`, `show_night_story`, `show_quarter_receipt`
 - `godot/ui/ledger_settlement_view.gd`：`class_name LedgerSettlementView`；函式：`refresh_from_session`, `reset_inputs`
-- `godot/ui/main_office.gd`
-- `godot/ui/office_theme.gd`：`class_name OfficeTheme`；函式：`make_box`, `apply_label_style`, `apply_button_style`, `create_double_frame`, `build_base_theme`
+- `godot/ui/main_office.gd`：函式：`open_dossier_review`, `open_desk_document`, `open_archive_cabinet`, `open_phone_dialogue`, `open_save_load`, `open_ledger_or_end_of_day`, `close_focus`, `collapse_paper_card`
+- `godot/ui/office_props.gd`：`class_name OfficeProps`
+- `godot/ui/office_theme.gd`：`class_name OfficeTheme`；函式：`make_box`, `apply_label_style`, `apply_button_style`, `apply_slider_style`, `create_double_frame`, `sky_color_for_minutes`, `build_base_theme`
 - `godot/ui/paper_card.gd`：`class_name PaperCard`；函式：`setup_desk_document`, `setup_archive_document`, `set_selected`, `set_red_pencil_mode`, `get_field_global_rect`, `show_evidence_summary`, `show_stamp_imprint`, `clamp_to_parent`
-- `godot/ui/red_pencil_overlay.gd`：`class_name RedPencilOverlay`；函式：`set_pending_rect`, `clear_pending`, `add_evidence_link`, `clear_evidence_links`, `show_miss_marker`
+- `godot/ui/red_pencil_overlay.gd`：`class_name RedPencilOverlay`；函式：`set_pending_card_field`, `set_pending_rect`, `clear_pending`, `add_bound_evidence_link`, `sync_links`, `remove_links_for_doc`, `clear_evidence_links`, `get_active_links` 等 9 項公開函式
 - `godot/ui/save_load_panel.gd`：`class_name SaveLoadPanel`；函式：`refresh_slots`
-- `godot/ui/scratchpad_note.gd`：`class_name ScratchpadNote`；函式：`set_formula`, `evaluate_expression`
 
 ### `godot/scenes/` — Godot 場景檔（Stage 2 起實作）
 - `godot/scenes/main_office.tscn`
