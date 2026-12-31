@@ -39,6 +39,7 @@ var deferred_reversals: Array = []
 var pending_heavy_ind_investments: Array = []
 var faction_w: Dictionary = {}
 var faction_s: Dictionary = {}
+var character_trust: Dictionary = {}
 
 var family_cash: float = SimConst.Q1_FAMILY_CASH_START_RM
 var family_estrangement: int = 0
@@ -56,6 +57,10 @@ var last_family_expense_rm: float = 0.0
 var budget_alloc_ratios: Dictionary = {}
 var document_states: Dictionary = {}
 var phone_call_log: Dictionary = {}
+var phone_memos: Array = []
+var pulled_archive_docs: Array = []
+var drawer_items: Array = []
+var dynamic_archive_docs: Dictionary = {}
 var on_1800_default_log: Array = []
 var flags: Dictionary = {}
 var archive_docs: Array = []
@@ -65,6 +70,11 @@ func _init() -> void:
 	for faction_id in SimConst.ALL_FACTIONS:
 		faction_w[faction_id] = 0.0
 		faction_s[faction_id] = 0.0
+	character_trust = {
+		SimConst.TRUST_CHAR_BERG: 0,
+		SimConst.TRUST_CHAR_MARTIN: 0,
+		SimConst.TRUST_CHAR_DIETRICH: 0,
+	}
 	budget_alloc_ratios = SimConst.DEFAULT_BUDGET_ALLOC_RATIOS.duplicate(true)
 
 
@@ -86,6 +96,10 @@ func add_faction_shelter(faction_id: String, delta: float) -> void:
 	if not faction_s.has(faction_id):
 		faction_s[faction_id] = 0.0
 	faction_s[faction_id] = max(0.0, float(faction_s[faction_id]) + delta)
+
+
+func add_character_trust(char_key: String, delta: int) -> void:
+	character_trust[char_key] = int(character_trust.get(char_key, 0)) + delta
 
 
 func advance_clock(minutes: int) -> void:
@@ -134,6 +148,7 @@ func to_dict() -> Dictionary:
 		"pending_heavy_ind_investments": pending_heavy_ind_investments.duplicate(true),
 		"faction_w": faction_w.duplicate(true),
 		"faction_s": faction_s.duplicate(true),
+		"character_trust": character_trust.duplicate(true),
 		"family_cash": family_cash,
 		"family_estrangement": family_estrangement,
 		"family_size_coeff": family_size_coeff,
@@ -147,6 +162,10 @@ func to_dict() -> Dictionary:
 		"budget_alloc_ratios": budget_alloc_ratios.duplicate(true),
 		"document_states": document_states.duplicate(true),
 		"phone_call_log": phone_call_log.duplicate(true),
+		"phone_memos": phone_memos.duplicate(true),
+		"pulled_archive_docs": pulled_archive_docs.duplicate(true),
+		"drawer_items": drawer_items.duplicate(true),
+		"dynamic_archive_docs": dynamic_archive_docs.duplicate(true),
 		"on_1800_default_log": on_1800_default_log.duplicate(true),
 		"flags": flags.duplicate(true),
 		"archive_docs": archive_docs.duplicate(true),
@@ -194,6 +213,14 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	s.pending_heavy_ind_investments = (data.get("pending_heavy_ind_investments", []) as Array).duplicate(true)
 	s.faction_w = (data.get("faction_w", {}) as Dictionary).duplicate(true)
 	s.faction_s = (data.get("faction_s", {}) as Dictionary).duplicate(true)
+	s.character_trust = {}
+	var raw_trust: Dictionary = data.get("character_trust", {})
+	for char_key in [SimConst.TRUST_CHAR_BERG, SimConst.TRUST_CHAR_MARTIN, SimConst.TRUST_CHAR_DIETRICH]:
+		s.character_trust[char_key] = int(raw_trust.get(char_key, 0))
+	for extra_key in raw_trust.keys():
+		var k_str: String = str(extra_key)
+		if not s.character_trust.has(k_str):
+			s.character_trust[k_str] = int(raw_trust[extra_key])
 	for faction_id in SimConst.ALL_FACTIONS:
 		if not s.faction_w.has(faction_id):
 			s.faction_w[faction_id] = 0.0
@@ -225,6 +252,10 @@ static func from_dict(data: Dictionary) -> RefCounted:
 		var call_entry: Dictionary = (raw_calls[call_key] as Dictionary).duplicate(true)
 		call_entry["clock_minutes"] = int(call_entry.get("clock_minutes", 0))
 		s.phone_call_log[str(call_key)] = call_entry
+	s.phone_memos = (data.get("phone_memos", []) as Array).duplicate(true)
+	s.pulled_archive_docs = (data.get("pulled_archive_docs", []) as Array).duplicate(true)
+	s.drawer_items = (data.get("drawer_items", []) as Array).duplicate(true)
+	s.dynamic_archive_docs = (data.get("dynamic_archive_docs", {}) as Dictionary).duplicate(true)
 	s.on_1800_default_log = []
 	for raw_def in data.get("on_1800_default_log", []):
 		var def_entry: Dictionary = (raw_def as Dictionary).duplicate(true)

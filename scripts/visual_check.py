@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -10,10 +11,19 @@ GODOT_DIR = ROOT / "godot"
 OUT_DIR = GODOT_DIR / ".visual_check"
 DEFAULT_RESOLUTIONS = "1920x1080,1280x720"
 EXPECTED_CAPTURES = [
-    "01_morning_paper.png",
-    "02_head_up_office.png",
-    "03_desk_red_pencil_stamps.png",
-    "04_phone_contacts.png",
+    "01_head_up_view.png",
+    "02_desk_view.png",
+    "03_morning_paper.png",
+    "04_budget_alloc.png",
+    "05_ledger_handover.png",
+    "06_ledger_four_books.png",
+    "07_family_photo_back.png",
+    "08_notice_board.png",
+    "09_dossier_review_stamps.png",
+    "10_phone_and_contact_card.png",
+    "11_desk_drawer.png",
+    "12_ledger_settlement.png",
+    "13_berlin_night.png",
 ]
 
 
@@ -36,12 +46,29 @@ def parse_resolutions(raw: str) -> list[tuple[int, int]]:
 
 
 def find_godot_binary() -> str | None:
-    return shutil.which("godot") or shutil.which("godot4")
+    env_bin = os.environ.get("GODOT_BIN", "").strip()
+    if env_bin and Path(env_bin).is_file():
+        return env_bin
+    which_bin = shutil.which("godot") or shutil.which("godot4")
+    if which_bin:
+        return which_bin
+    desktop = Path.home() / "Desktop"
+    for candidate in (
+        desktop / "Godot_v4.8-stable_win64_console.exe",
+        desktop / "Godot_v4.8-stable_win64.exe",
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return None
 
 
 def run_capture(godot_bin: str, width: int, height: int) -> int:
     target_dir = OUT_DIR / f"{width}x{height}"
     target_dir.mkdir(parents=True, exist_ok=True)
+    for stale in EXPECTED_CAPTURES:
+        p = target_dir / stale
+        if p.exists():
+            p.unlink()
     base_cmd = [
         godot_bin,
         "--path",
@@ -49,9 +76,9 @@ def run_capture(godot_bin: str, width: int, height: int) -> int:
         "--resolution",
         f"{width}x{height}",
         "--quit-after",
-        "240",
+        "600",
         "--",
-        f"--capture-stage2={target_dir}",
+        f"--capture-stage36={target_dir}",
     ]
     xvfb = shutil.which("xvfb-run")
     cmd = [xvfb, "-a", *base_cmd] if xvfb else base_cmd
@@ -70,7 +97,7 @@ def run_capture(godot_bin: str, width: int, height: int) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Capture dual-resolution Stage 2 screenshots.")
+    parser = argparse.ArgumentParser(description="Capture dual-resolution Stage 3.5 screenshots.")
     parser.add_argument(
         "--resolutions",
         default=DEFAULT_RESOLUTIONS,

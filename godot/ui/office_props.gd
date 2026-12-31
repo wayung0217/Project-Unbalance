@@ -1,0 +1,1628 @@
+class_name OfficeProps
+extends RefCounted
+
+const ThemeScript = preload("res://ui/office_theme.gd")
+const LoaderScript = preload("res://ui/asset_loader.gd")
+const SimConst = preload("res://data/sim_constants.gd")
+
+
+class HeadUpBackdropCanvas extends Control:
+	var clock_minutes: int = 0
+	var ration_rate: float = 1.0
+	var _wall_tex: Texture2D
+
+	func _init() -> void:
+		name = "HeadUpBackdropCanvas"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(float(ThemeScript.VIEWPORT_WIDTH), float(ThemeScript.VIEWPORT_HEIGHT))
+		_wall_tex = LoaderScript.load_texture_if_present("ART-02")
+
+	func set_environment(minutes: int, ration: float) -> void:
+		clock_minutes = minutes
+		ration_rate = clamp(ration, 0.15, 1.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = float(ThemeScript.VIEWPORT_WIDTH)
+		var h: float = float(ThemeScript.VIEWPORT_HEIGHT)
+		if _wall_tex != null:
+			draw_texture_rect(_wall_tex, Rect2(0, 0, w, h), false)
+			_draw_tall_window(w, h)
+			return
+
+		draw_rect(Rect2(0, 0, w, h), ThemeScript.BG_WALL_PLASTER, true)
+		var cornice_shade := ThemeScript.BG_WALL_PLASTER.darkened(0.14)
+		draw_rect(Rect2(0, 0, w, 78), cornice_shade, true)
+		draw_rect(Rect2(0, 74, w, 16), ThemeScript.BG_WALNUT_DARK, true)
+		draw_rect(Rect2(0, 90, w, 4), ThemeScript.BRASS_SHADOW, true)
+
+		var left_wall := PackedVector2Array([
+			Vector2(0, 0),
+			Vector2(92, 0),
+			Vector2(92, h),
+			Vector2(0, h),
+		])
+		draw_colored_polygon(left_wall, ThemeScript.BG_WALL_PANEL.darkened(0.22))
+		var right_wall := PackedVector2Array([
+			Vector2(w - 92, 0),
+			Vector2(w, 0),
+			Vector2(w, h),
+			Vector2(w - 92, h),
+		])
+		draw_colored_polygon(right_wall, ThemeScript.BG_WALL_PANEL.darkened(0.24))
+		draw_line(Vector2(92, 0), Vector2(92, h), ThemeScript.BG_WALNUT_DARK, 4.0)
+		draw_line(Vector2(w - 92, 0), Vector2(w - 92, h), ThemeScript.BG_WALNUT_DARK, 4.0)
+
+		var wainscot_top: float = 650.0
+		draw_rect(Rect2(92, wainscot_top, w - 184, h - wainscot_top), ThemeScript.BG_WALL_PANEL, true)
+		draw_rect(Rect2(92, wainscot_top - 10, w - 184, 16), ThemeScript.BG_WALNUT_MID, true)
+		draw_line(Vector2(92, wainscot_top - 10), Vector2(w - 92, wainscot_top - 10), ThemeScript.BRASS_SHADOW, 2.5)
+		draw_rect(Rect2(0, h - 64, w, 64), ThemeScript.BG_WALNUT_DARK, true)
+		draw_line(Vector2(0, h - 64), Vector2(w, h - 64), ThemeScript.BG_WALNUT_LIGHT, 3.0)
+
+		var panel_count: int = 8
+		var panel_w: float = (w - 224.0) / float(panel_count)
+		for i in range(panel_count):
+			var px: float = 112.0 + float(i) * panel_w
+			var pr := Rect2(px + 10.0, wainscot_top + 28.0, panel_w - 20.0, h - wainscot_top - 118.0)
+			draw_rect(pr, ThemeScript.BG_WALL_PANEL.darkened(0.14), true)
+			draw_rect(pr, ThemeScript.BG_WALNUT_LIGHT, false, 2.0)
+			draw_rect(pr.grow(-9.0), ThemeScript.BG_WALL_SHADOW, false, 1.5)
+
+		_draw_tall_window(w, h)
+
+	func _draw_tall_window(w: float, h: float) -> void:
+		var sky: Color = ThemeScript.sky_color_for_minutes(clock_minutes)
+		if ration_rate < 0.72:
+			sky = sky.darkened(0.16)
+		var win_rect := Rect2(150.0, 128.0, 320.0, 560.0)
+		draw_rect(win_rect.grow(22.0), ThemeScript.BG_WALNUT_DARK, true)
+		draw_rect(win_rect.grow(14.0), ThemeScript.BG_WALNUT_MID, true)
+		draw_rect(win_rect.grow(14.0), ThemeScript.BRASS_SHADOW, false, 2.0)
+		draw_rect(win_rect, sky, true)
+
+		var roof_col := sky.darkened(0.36)
+		var b1 := Rect2(win_rect.position.x + 8, win_rect.end.y - 165, 92, 165)
+		var b2 := Rect2(win_rect.position.x + 112, win_rect.end.y - 210, 88, 210)
+		var b3 := Rect2(win_rect.position.x + 212, win_rect.end.y - 140, 100, 140)
+		draw_rect(b1, roof_col, true)
+		draw_rect(b2, roof_col.darkened(0.08), true)
+		draw_rect(b3, roof_col.lightened(0.04), true)
+
+		var is_dusk: bool = clock_minutes >= 420
+		var lit_col := Color("#D8B86A") if is_dusk else sky.lightened(0.06)
+		for wy in range(3):
+			for wx in range(2):
+				draw_rect(Rect2(b1.position.x + 18 + float(wx) * 32, b1.position.y + 24 + float(wy) * 36, 16, 20), lit_col if (is_dusk and (wx + wy) % 2 == 0) else roof_col.darkened(0.20), true)
+				draw_rect(Rect2(b2.position.x + 16 + float(wx) * 32, b2.position.y + 28 + float(wy) * 40, 16, 22), lit_col if (is_dusk and wy == 1) else roof_col.darkened(0.22), true)
+
+		var chimneys: Array[Vector2] = [
+			Vector2(b1.position.x + 64, b1.position.y - 42),
+			Vector2(b2.position.x + 26, b2.position.y - 54),
+			Vector2(b3.position.x + 68, b3.position.y - 36),
+		]
+		var smoke_strength: float = clamp((ration_rate - 0.35) / 0.65, 0.0, 1.0)
+		for c_idx in range(chimneys.size()):
+			var cp: Vector2 = chimneys[c_idx]
+			draw_rect(Rect2(cp.x - 7, cp.y, 14, 58), roof_col.darkened(0.18), true)
+			if smoke_strength > 0.12:
+				var puffs: int = 3 if c_idx != 1 else 4
+				for p in range(puffs):
+					var alpha: float = (0.28 - float(p) * 0.06) * smoke_strength
+					var offset := Vector2(8.0 + float(p) * 18.0, -10.0 - float(p) * 16.0)
+					draw_circle(cp + offset, 9.0 + float(p) * 4.5, Color(0.84, 0.82, 0.78, alpha))
+
+		for c in range(1, 3):
+			var mx: float = win_rect.position.x + win_rect.size.x * (float(c) / 3.0)
+			draw_rect(Rect2(mx - 5, win_rect.position.y, 10, win_rect.size.y), ThemeScript.BG_WALNUT_DARK, true)
+		for r in range(1, 5):
+			var my: float = win_rect.position.y + win_rect.size.y * (float(r) / 5.0)
+			draw_rect(Rect2(win_rect.position.x, my - 5, win_rect.size.x, 10), ThemeScript.BG_WALNUT_DARK, true)
+
+		var sill := Rect2(win_rect.position.x - 30, win_rect.end.y + 12, win_rect.size.x + 60, 22)
+		draw_rect(sill, ThemeScript.BG_WALNUT_LIGHT, true)
+		draw_rect(sill, ThemeScript.BG_WALNUT_DARK, false, 2.0)
+
+		var beam := PackedVector2Array([
+			Vector2(win_rect.position.x + 4, win_rect.end.y),
+			Vector2(win_rect.end.x - 4, win_rect.end.y),
+			Vector2(860.0, h),
+			Vector2(110.0, h),
+		])
+		draw_colored_polygon(beam, Color(sky.r, sky.g, sky.b, 0.075))
+
+		var drape_col := Color("#3E2824")
+		var drape_l := PackedVector2Array([
+			Vector2(win_rect.position.x - 54, win_rect.position.y - 20),
+			Vector2(win_rect.position.x + 14, win_rect.position.y - 20),
+			Vector2(win_rect.position.x + 4, win_rect.end.y + 110),
+			Vector2(win_rect.position.x - 48, win_rect.end.y + 110),
+		])
+		var drape_r := PackedVector2Array([
+			Vector2(win_rect.end.x - 14, win_rect.position.y - 20),
+			Vector2(win_rect.end.x + 54, win_rect.position.y - 20),
+			Vector2(win_rect.end.x + 48, win_rect.end.y + 110),
+			Vector2(win_rect.end.x - 4, win_rect.end.y + 110),
+		])
+		draw_colored_polygon(drape_l, drape_col)
+		draw_colored_polygon(drape_r, drape_col)
+		draw_line(Vector2(win_rect.position.x - 68, win_rect.position.y - 26), Vector2(win_rect.end.x + 68, win_rect.position.y - 26), ThemeScript.BRASS_PRIMARY, 7.0)
+		draw_circle(Vector2(win_rect.position.x - 70, win_rect.position.y - 26), 8.0, ThemeScript.BRASS_HOVER)
+		draw_circle(Vector2(win_rect.end.x + 70, win_rect.position.y - 26), 8.0, ThemeScript.BRASS_HOVER)
+
+
+class DeskBackdropCanvas extends Control:
+	var clock_minutes: int = 0
+	var _desk_tex: Texture2D
+
+	func _init() -> void:
+		name = "DeskBackdropCanvas"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(float(ThemeScript.VIEWPORT_WIDTH), float(ThemeScript.VIEWPORT_HEIGHT))
+		_desk_tex = LoaderScript.load_texture_if_present("ART-01")
+
+	func set_clock_minutes(minutes: int) -> void:
+		clock_minutes = minutes
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = float(ThemeScript.VIEWPORT_WIDTH)
+		var h: float = float(ThemeScript.VIEWPORT_HEIGHT)
+		if _desk_tex != null:
+			draw_texture_rect(_desk_tex, Rect2(0, 0, w, h), false)
+			return
+
+		draw_rect(Rect2(0, 0, w, h), ThemeScript.BG_WALNUT_DARK, true)
+		draw_rect(Rect2(0, 0, w, 148), ThemeScript.BG_WALL_PANEL.darkened(0.14), true)
+		draw_rect(Rect2(0, 128, w, 24), ThemeScript.BG_WALNUT_DARK, true)
+		draw_line(Vector2(0, 128), Vector2(w, 128), ThemeScript.BRASS_SHADOW, 2.0)
+
+		var desk_top_y: float = 152.0
+		var desk_lip_y: float = 954.0
+		var top_l: float = 72.0
+		var top_r: float = w - 72.0
+
+		var desk_top := PackedVector2Array([
+			Vector2(top_l, desk_top_y),
+			Vector2(top_r, desk_top_y),
+			Vector2(w, desk_lip_y),
+			Vector2(0, desk_lip_y),
+		])
+		draw_colored_polygon(desk_top, ThemeScript.BG_WALNUT_MID)
+
+		for i in range(28):
+			var frac: float = float(i + 1) / 29.0
+			var gy: float = lerp(desk_top_y, desk_lip_y, frac)
+			var gx_l: float = lerp(top_l, 0.0, frac)
+			var gx_r: float = lerp(top_r, w, frac)
+			var alpha: float = 0.20 + (0.08 if i % 4 == 0 else 0.0)
+			draw_line(Vector2(gx_l, gy), Vector2(gx_r, gy), Color(ThemeScript.BG_WALNUT_DARK.r, ThemeScript.BG_WALNUT_DARK.g, ThemeScript.BG_WALNUT_DARK.b, alpha), 1.5)
+
+		draw_line(Vector2(top_l, desk_top_y), Vector2(top_r, desk_top_y), ThemeScript.BG_WALNUT_LIGHT, 4.0)
+		draw_line(Vector2(top_l, desk_top_y), Vector2(0, desk_lip_y), ThemeScript.BG_WALNUT_LIGHT, 3.0)
+		draw_line(Vector2(top_r, desk_top_y), Vector2(w, desk_lip_y), ThemeScript.BG_WALNUT_LIGHT, 3.0)
+
+		var edge_poly := Rect2(0, desk_lip_y, w, 34.0)
+		draw_rect(edge_poly, ThemeScript.BG_WALNUT_DARK, true)
+		draw_line(Vector2(0, desk_lip_y), Vector2(w, desk_lip_y), ThemeScript.BG_WALNUT_LIGHT, 3.0)
+		draw_line(Vector2(0, desk_lip_y + 34.0), Vector2(w, desk_lip_y + 34.0), ThemeScript.BRASS_SHADOW, 2.0)
+		draw_rect(Rect2(0, desk_lip_y + 34.0, w, h - (desk_lip_y + 34.0)), ThemeScript.BG_WALNUT_DARK.darkened(0.24), true)
+
+		var blotter_tl := Vector2(490.0, 265.0)
+		var blotter_tr := Vector2(1430.0, 265.0)
+		var blotter_br := Vector2(1510.0, 865.0)
+		var blotter_bl := Vector2(410.0, 865.0)
+
+		draw_colored_polygon(PackedVector2Array([
+			blotter_tl + Vector2(8, 12),
+			blotter_tr + Vector2(8, 12),
+			blotter_br + Vector2(8, 12),
+			blotter_bl + Vector2(8, 12),
+		]), ThemeScript.SHADOW_DEEP)
+
+		draw_colored_polygon(PackedVector2Array([
+			blotter_tl + Vector2(-10, -8),
+			blotter_tr + Vector2(10, -8),
+			blotter_br + Vector2(12, 10),
+			blotter_bl + Vector2(-12, 10),
+		]), ThemeScript.BG_WALNUT_DARK)
+		draw_colored_polygon(PackedVector2Array([blotter_tl, blotter_tr, blotter_br, blotter_bl]), ThemeScript.BG_DESK_BLOTTER)
+		draw_polyline(PackedVector2Array([blotter_tl, blotter_tr, blotter_br, blotter_bl, blotter_tl]), ThemeScript.BG_DESK_BLOTTER_EDGE, 3.0)
+
+		var inset: float = 18.0
+		var gold_pts := PackedVector2Array([
+			blotter_tl + Vector2(inset, inset * 0.8),
+			blotter_tr + Vector2(-inset, inset * 0.8),
+			blotter_br + Vector2(-inset - 4.0, -inset * 0.8),
+			blotter_bl + Vector2(inset + 4.0, -inset * 0.8),
+			blotter_tl + Vector2(inset, inset * 0.8),
+		])
+		draw_polyline(gold_pts, Color(ThemeScript.BRASS_PRIMARY.r, ThemeScript.BRASS_PRIMARY.g, ThemeScript.BRASS_PRIMARY.b, 0.45), 1.6)
+
+		var c_len: float = 34.0
+		draw_colored_polygon(PackedVector2Array([blotter_tl, blotter_tl + Vector2(c_len, 0), blotter_tl + Vector2(-4, c_len * 0.85)]), ThemeScript.BRASS_SHADOW)
+		draw_colored_polygon(PackedVector2Array([blotter_tr, blotter_tr + Vector2(-c_len, 0), blotter_tr + Vector2(4, c_len * 0.85)]), ThemeScript.BRASS_SHADOW)
+		draw_colored_polygon(PackedVector2Array([blotter_bl, blotter_bl + Vector2(c_len, 0), blotter_bl + Vector2(5, -c_len * 0.85)]), ThemeScript.BRASS_SHADOW)
+		draw_colored_polygon(PackedVector2Array([blotter_br, blotter_br + Vector2(-c_len, 0), blotter_br + Vector2(-5, -c_len * 0.85)]), ThemeScript.BRASS_SHADOW)
+
+		var lamp_base := Vector2(610.0, 212.0)
+		var cone_alpha: float = 0.09 if clock_minutes >= 360 else 0.055
+		var cone := PackedVector2Array([
+			Vector2(lamp_base.x - 56.0, lamp_base.y - 84.0),
+			Vector2(lamp_base.x + 56.0, lamp_base.y - 84.0),
+			Vector2(1180.0, 740.0),
+			Vector2(210.0, 740.0),
+		])
+		draw_colored_polygon(cone, Color(0.94, 0.82, 0.54, cone_alpha))
+
+		draw_rect(Rect2(lamp_base.x - 38, lamp_base.y - 8, 76, 20), ThemeScript.BRASS_SHADOW, true)
+		draw_rect(Rect2(lamp_base.x - 30, lamp_base.y - 14, 60, 8), ThemeScript.BRASS_PRIMARY, true)
+		draw_rect(Rect2(lamp_base.x - 6, lamp_base.y - 98, 12, 86), ThemeScript.BRASS_PRIMARY, true)
+		var shade := PackedVector2Array([
+			Vector2(lamp_base.x - 46, lamp_base.y - 122),
+			Vector2(lamp_base.x + 46, lamp_base.y - 122),
+			Vector2(lamp_base.x + 70, lamp_base.y - 86),
+			Vector2(lamp_base.x - 70, lamp_base.y - 86),
+		])
+		draw_colored_polygon(shade, Color("#29533B"))
+		draw_polyline(PackedVector2Array([shade[0], shade[1], shade[2], shade[3], shade[0]]), ThemeScript.BRASS_PRIMARY, 2.5)
+		draw_rect(Rect2(lamp_base.x - 58, lamp_base.y - 86, 116, 8), Color("#E3CFA0"), true)
+
+
+class InteractivePropBase extends Control:
+	signal prop_clicked(prop_id: String)
+
+	var prop_id: String = ""
+	var hover_label: String = ""
+	var highlight_cue: bool = false
+	var _hovered: bool = false
+	var _lift_y: float = 0.0
+	var _lift_tween: Tween
+	var _tag_panel: PanelContainer
+	var _tag_lbl: Label
+
+	func _init(p_id: String = "", p_hover: String = "") -> void:
+		prop_id = p_id
+		hover_label = p_hover
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(_on_mouse_entered)
+		mouse_exited.connect(_on_mouse_exited)
+
+	func _ready() -> void:
+		_build_hover_tag()
+
+	func _build_hover_tag() -> void:
+		_tag_panel = PanelContainer.new()
+		_tag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tag_panel.visible = false
+		_tag_panel.z_index = 20
+		_tag_panel.add_theme_stylebox_override(
+			"panel",
+			ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, 1, 10, 4)
+		)
+		_tag_lbl = Label.new()
+		_tag_lbl.name = "prop_tag_lbl"
+		_tag_lbl.text = hover_label
+		_tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ThemeScript.apply_label_style(_tag_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
+		_tag_panel.add_child(_tag_lbl)
+		add_child(_tag_panel)
+		_position_hover_tag()
+
+	func set_hover_text(txt: String) -> void:
+		hover_label = txt
+		if _tag_lbl != null:
+			_tag_lbl.text = txt
+			_position_hover_tag()
+
+	func set_highlight_cue(active: bool) -> void:
+		highlight_cue = active
+		queue_redraw()
+
+	func _position_hover_tag() -> void:
+		if _tag_panel == null:
+			return
+		var min_sz: Vector2 = _tag_panel.get_combined_minimum_size()
+		_tag_panel.size = min_sz
+		_tag_panel.position = Vector2((size.x - min_sz.x) * 0.5, -min_sz.y - 8.0)
+
+	func _on_mouse_entered() -> void:
+		_hovered = true
+		if _tag_panel != null and not hover_label.is_empty():
+			_position_hover_tag()
+			_tag_panel.visible = true
+		_animate_lift(-3.0)
+		queue_redraw()
+
+	func _on_mouse_exited() -> void:
+		_hovered = false
+		if _tag_panel != null:
+			_tag_panel.visible = false
+		_animate_lift(0.0)
+		queue_redraw()
+
+	func _animate_lift(target: float) -> void:
+		if _lift_tween != null and _lift_tween.is_valid():
+			_lift_tween.kill()
+		_lift_tween = create_tween()
+		_lift_tween.set_trans(Tween.TRANS_CUBIC)
+		_lift_tween.set_ease(Tween.EASE_OUT)
+		_lift_tween.tween_method(_set_lift_y, _lift_y, target, 0.16)
+
+	func _set_lift_y(v: float) -> void:
+		_lift_y = v
+		queue_redraw()
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+				prop_clicked.emit(prop_id)
+				accept_event()
+
+	func _rim_color() -> Color:
+		if _hovered:
+			return ThemeScript.BRASS_HOVER
+		if highlight_cue:
+			return ThemeScript.BRASS_PRIMARY
+		return Color(0, 0, 0, 0)
+
+
+class WallClockProp extends InteractivePropBase:
+	var clock_minutes: int = 0
+
+	func _init() -> void:
+		super._init("clock", "掛鐘")
+		name = "WallClockProp"
+		custom_minimum_size = Vector2(150, 150)
+		size = Vector2(150, 150)
+
+	func set_clock_minutes(minutes: int, label_text: String) -> void:
+		clock_minutes = minutes
+		set_hover_text(label_text)
+		queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5 + Vector2(0, _lift_y)
+		var r: float = min(size.x, size.y) * 0.44
+		draw_circle(c + Vector2(4, 7), r + 6.0, ThemeScript.SHADOW_SOFT)
+		draw_circle(c, r + 6.0, ThemeScript.BRASS_SHADOW)
+		draw_circle(c, r + 2.0, ThemeScript.BRASS_PRIMARY)
+		if _hovered or highlight_cue:
+			draw_arc(c, r + 8.0, 0.0, TAU, 48, _rim_color(), 3.0)
+		draw_circle(c, r - 6.0, ThemeScript.PAPER_LEDGER)
+		draw_arc(c, r - 6.0, 0.0, TAU, 48, ThemeScript.INK_SECONDARY, 2.0)
+		draw_arc(c, r - 12.0, 0.0, TAU, 48, ThemeScript.PAPER_BORDER, 1.0)
+
+		for i in range(12):
+			var ang: float = -PI * 0.5 + float(i) * (TAU / 12.0)
+			var inner_r: float = r - (22.0 if i % 3 == 0 else 15.0)
+			var outer_r: float = r - 9.0
+			var width: float = 3.2 if i % 3 == 0 else 1.6
+			draw_line(
+				c + Vector2(cos(ang), sin(ang)) * inner_r,
+				c + Vector2(cos(ang), sin(ang)) * outer_r,
+				ThemeScript.INK_PRIMARY,
+				width
+			)
+
+		var total_min: float = float(SimConst.DAY_START_HOUR * 60 + SimConst.DAY_START_MINUTE + clock_minutes)
+		var min_ang: float = -PI * 0.5 + fmod(total_min, 60.0) / 60.0 * TAU
+		var hr_ang: float = -PI * 0.5 + fmod(total_min / 60.0, 12.0) / 12.0 * TAU
+		draw_line(c, c + Vector2(cos(hr_ang), sin(hr_ang)) * (r * 0.48), ThemeScript.INK_PRIMARY, 4.5)
+		draw_line(c, c + Vector2(cos(min_ang), sin(min_ang)) * (r * 0.72), ThemeScript.INK_PRIMARY, 2.8)
+		draw_circle(c, 5.5, ThemeScript.BRASS_SHADOW)
+		draw_circle(c, 3.0, ThemeScript.INK_PRIMARY)
+
+
+class EuropeMapProp extends InteractivePropBase:
+	var is_zoomed: bool = false
+	var _tex: Texture2D
+
+	func _init(zoomed: bool = false) -> void:
+		super._init("map", "歐洲地圖")
+		name = "EuropeMapProp"
+		is_zoomed = zoomed
+		_tex = LoaderScript.load_texture_if_present("ART-04")
+		if zoomed:
+			custom_minimum_size = Vector2(960, 580)
+			size = Vector2(960, 580)
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mouse_default_cursor_shape = Control.CURSOR_ARROW
+		else:
+			custom_minimum_size = Vector2(460, 290)
+			size = Vector2(460, 290)
+
+	func _draw() -> void:
+		var oy: float = 0.0 if is_zoomed else _lift_y
+		var frame_r := Rect2(0, oy, size.x, size.y)
+		if not is_zoomed:
+			draw_rect(Rect2(6, oy + 8, size.x, size.y), ThemeScript.SHADOW_SOFT, true)
+		draw_rect(frame_r, ThemeScript.BG_WALNUT_DARK, true)
+		draw_rect(frame_r.grow(-8.0), ThemeScript.BRASS_SHADOW, false, 2.0)
+		var rim := _rim_color()
+		if not is_zoomed and rim.a > 0.0:
+			draw_rect(frame_r.grow(2.0), rim, false, 3.0)
+
+		var map_r := frame_r.grow(-14.0)
+		if _tex != null:
+			draw_texture_rect(_tex, map_r, false)
+			return
+
+		draw_rect(map_r, ThemeScript.MAP_WATER, true)
+		var mx: float = map_r.position.x
+		var my: float = map_r.position.y
+		var mw: float = map_r.size.x
+		var mh: float = map_r.size.y
+
+		var neighbor_west := PackedVector2Array([
+			Vector2(mx, my + mh * 0.25),
+			Vector2(mx + mw * 0.30, my + mh * 0.22),
+			Vector2(mx + mw * 0.27, my + mh * 0.62),
+			Vector2(mx + mw * 0.32, my + mh),
+			Vector2(mx, my + mh),
+		])
+		draw_colored_polygon(neighbor_west, ThemeScript.MAP_NEIGHBOR)
+
+		var neighbor_east := PackedVector2Array([
+			Vector2(mx + mw * 0.64, my),
+			Vector2(mx + mw, my),
+			Vector2(mx + mw, my + mh),
+			Vector2(mx + mw * 0.60, my + mh),
+			Vector2(mx + mw * 0.68, my + mh * 0.56),
+		])
+		draw_colored_polygon(neighbor_east, ThemeScript.MAP_NEIGHBOR)
+
+		var germany := PackedVector2Array([
+			Vector2(mx + mw * 0.31, my + mh * 0.14),
+			Vector2(mx + mw * 0.45, my + mh * 0.10),
+			Vector2(mx + mw * 0.63, my + mh * 0.16),
+			Vector2(mx + mw * 0.70, my + mh * 0.40),
+			Vector2(mx + mw * 0.62, my + mh * 0.58),
+			Vector2(mx + mw * 0.56, my + mh * 0.72),
+			Vector2(mx + mw * 0.36, my + mh * 0.74),
+			Vector2(mx + mw * 0.28, my + mh * 0.50),
+			Vector2(mx + mw * 0.26, my + mh * 0.28),
+		])
+		draw_colored_polygon(germany, ThemeScript.MAP_LAND)
+		draw_polyline(_close_poly(germany), ThemeScript.INK_SECONDARY, 2.0)
+
+		var austria := PackedVector2Array([
+			Vector2(mx + mw * 0.42, my + mh * 0.74),
+			Vector2(mx + mw * 0.59, my + mh * 0.70),
+			Vector2(mx + mw * 0.71, my + mh * 0.74),
+			Vector2(mx + mw * 0.66, my + mh * 0.88),
+			Vector2(mx + mw * 0.46, my + mh * 0.86),
+		])
+		draw_colored_polygon(austria, Color("#D6B69C"))
+		draw_polyline(_close_poly(austria), ThemeScript.STAMP_REJECT, 2.0)
+
+		var rhine := PackedVector2Array([
+			Vector2(mx + mw * 0.31, my + mh * 0.24),
+			Vector2(mx + mw * 0.30, my + mh * 0.42),
+			Vector2(mx + mw * 0.35, my + mh * 0.62),
+			Vector2(mx + mw * 0.38, my + mh * 0.74),
+		])
+		draw_polyline(rhine, ThemeScript.MAP_WATER.darkened(0.22), 2.5 if is_zoomed else 1.5)
+
+		var berlin := Vector2(mx + mw * 0.54, my + mh * 0.34)
+		var ruhr := Vector2(mx + mw * 0.32, my + mh * 0.41)
+		var munich := Vector2(mx + mw * 0.48, my + mh * 0.68)
+		var vienna := Vector2(mx + mw * 0.64, my + mh * 0.78)
+		var konigsberg := Vector2(mx + mw * 0.76, my + mh * 0.16)
+
+		draw_polyline(PackedVector2Array([ruhr, berlin, konigsberg]), ThemeScript.MAP_RAIL, 2.4 if is_zoomed else 1.6)
+		draw_polyline(PackedVector2Array([berlin, munich, vienna]), ThemeScript.MAP_RAIL, 2.4 if is_zoomed else 1.6)
+		draw_polyline(PackedVector2Array([ruhr, munich]), ThemeScript.MAP_RAIL, 1.8 if is_zoomed else 1.2)
+
+		var pin_r: float = 8.0 if is_zoomed else 5.0
+		draw_circle(berlin, pin_r + 2.0, ThemeScript.INK_PRIMARY)
+		draw_circle(berlin, pin_r, ThemeScript.RED_PENCIL_LINE)
+		draw_circle(ruhr, pin_r * 0.85, ThemeScript.BRASS_PRIMARY)
+		draw_circle(munich, pin_r * 0.75, ThemeScript.BRASS_SHADOW)
+		draw_circle(vienna, pin_r * 0.85, ThemeScript.STAMP_REJECT)
+
+		var font: Font = ThemeDB.fallback_font
+		var fs: int = 18 if is_zoomed else 12
+		draw_string(font, berlin + Vector2(10, 5), "柏林", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ThemeScript.INK_PRIMARY)
+		draw_string(font, ruhr + Vector2(8, -8), "魯爾", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ThemeScript.INK_PRIMARY)
+		draw_string(font, vienna + Vector2(8, 5), "維也納", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ThemeScript.STAMP_REJECT)
+
+		if is_zoomed:
+			draw_string(font, Vector2(mx + 22, my + 34), "1938 年早春　中歐鐵路與重工佈防圖", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ThemeScript.INK_PRIMARY)
+
+		draw_rect(map_r, ThemeScript.INK_SECONDARY, false, 1.5)
+
+	func _close_poly(pts: PackedVector2Array) -> PackedVector2Array:
+		var out := pts.duplicate()
+		if pts.size() > 0:
+			out.append(pts[0])
+		return out
+
+
+class ArchiveCabinetProp extends InteractivePropBase:
+	const DRAWERS: Array[String] = ["IND", "BER", "WAR", "FIN"]
+
+	func _init() -> void:
+		super._init("archive", "卷宗櫃")
+		name = "ArchiveCabinetProp"
+		custom_minimum_size = Vector2(215, 455)
+		size = Vector2(215, 455)
+
+	func _draw() -> void:
+		var oy: float = _lift_y * 0.5
+		var w: float = size.x
+		var h: float = size.y
+		draw_rect(Rect2(10, oy + 12, w - 6, h - 8), ThemeScript.SHADOW_DEEP, true)
+
+		var top_face := PackedVector2Array([
+			Vector2(0, oy + 22),
+			Vector2(38, oy),
+			Vector2(w, oy),
+			Vector2(w - 34, oy + 22),
+		])
+		draw_colored_polygon(top_face, ThemeScript.BG_WALNUT_LIGHT)
+		draw_polyline(PackedVector2Array([top_face[0], top_face[1], top_face[2], top_face[3], top_face[0]]), ThemeScript.BG_WALNUT_DARK, 2.0)
+
+		var front_r := Rect2(0, oy + 22, w - 34, h - 22)
+		draw_rect(front_r, ThemeScript.BG_WALNUT_MID, true)
+		draw_rect(front_r, ThemeScript.BG_WALNUT_DARK, false, 3.0)
+
+		var side_face := PackedVector2Array([
+			Vector2(w - 34, oy + 22),
+			Vector2(w, oy),
+			Vector2(w, h - 22 + oy),
+			Vector2(w - 34, h + oy),
+		])
+		draw_colored_polygon(side_face, ThemeScript.BG_WALNUT_DARK)
+		draw_polyline(PackedVector2Array([side_face[0], side_face[1], side_face[2], side_face[3], side_face[0]]), ThemeScript.BG_WALL_SHADOW, 2.0)
+
+		var drawer_h: float = (front_r.size.y - 36.0) / float(DRAWERS.size())
+		var font: Font = ThemeDB.fallback_font
+		for i in range(DRAWERS.size()):
+			var dr := Rect2(front_r.position.x + 12, front_r.position.y + 12 + float(i) * (drawer_h + 4.0), front_r.size.x - 24, drawer_h - 6.0)
+			draw_rect(dr, ThemeScript.BG_WALNUT_DARK, true)
+			draw_rect(dr.grow(-2.0), ThemeScript.BG_WALNUT_MID.lightened(0.05), true)
+			draw_rect(dr, ThemeScript.BRASS_SHADOW if (i == 0 and highlight_cue) else ThemeScript.BG_WALL_SHADOW, false, 2.0)
+
+			var plate_r := Rect2(dr.get_center().x - 38, dr.position.y + 14, 76, 26)
+			draw_rect(plate_r, ThemeScript.BRASS_PRIMARY if (i == 0 and highlight_cue) else ThemeScript.BRASS_SHADOW, true)
+			draw_rect(plate_r.grow(-3.0), ThemeScript.PAPER_LEDGER, true)
+			draw_string(font, Vector2(plate_r.position.x + 18, plate_r.position.y + 19), DRAWERS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ThemeScript.INK_PRIMARY)
+
+			var handle_c := Vector2(dr.get_center().x, dr.end.y - 24)
+			draw_rect(Rect2(handle_c.x - 24, handle_c.y - 5, 48, 10), ThemeScript.BRASS_PRIMARY, true)
+			draw_rect(Rect2(handle_c.x - 18, handle_c.y - 2, 36, 4), ThemeScript.BG_WALNUT_DARK, true)
+
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_rect(front_r.grow(2.0), rim, false, 3.0)
+
+
+class TallWindowProp extends InteractivePropBase:
+	func _init() -> void:
+		super._init("window", "高窗")
+		name = "TallWindowProp"
+		custom_minimum_size = Vector2(340, 580)
+		size = Vector2(340, 580)
+
+	func _draw() -> void:
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_rect(Rect2(0, 0, size.x, size.y), rim, false, 3.0)
+
+
+class NoticeBoardProp extends InteractivePropBase:
+	var _notices: Array = []
+
+	func _init() -> void:
+		super._init("notice_board", "通告欄")
+		name = "NoticeBoardProp"
+		custom_minimum_size = Vector2(340, 310)
+		size = Vector2(340, 310)
+
+	func set_notices(items: Array) -> void:
+		_notices = items.duplicate(true)
+		queue_redraw()
+
+	func _draw() -> void:
+		var oy: float = _lift_y * 0.5
+		var frame_r := Rect2(0, oy, size.x, size.y)
+		draw_rect(Rect2(8, oy + 10, size.x, size.y), ThemeScript.SHADOW_DEEP, true)
+		draw_rect(frame_r, ThemeScript.BG_WALNUT_DARK, true)
+		var cork_r := frame_r.grow(-16.0)
+		draw_rect(cork_r, Color("#6E543B"), true)
+		draw_rect(cork_r, ThemeScript.BRASS_SHADOW, false, 2.0)
+
+		for y in range(int(cork_r.position.y) + 18, int(cork_r.end.y) - 10, 26):
+			draw_line(Vector2(cork_r.position.x + 8, float(y)), Vector2(cork_r.end.x - 8, float(y)), Color(0.32, 0.23, 0.16, 0.22), 1.0)
+
+		var slots: Array[Rect2] = [
+			Rect2(cork_r.position.x + 18, cork_r.position.y + 22, 128, 108),
+			Rect2(cork_r.position.x + 162, cork_r.position.y + 28, 124, 98),
+			Rect2(cork_r.position.x + 28, cork_r.position.y + 146, 126, 104),
+			Rect2(cork_r.position.x + 166, cork_r.position.y + 142, 122, 110),
+		]
+		var font: Font = ThemeDB.fallback_font
+		var count: int = min(_notices.size(), slots.size())
+		for i in range(count):
+			var n: Dictionary = _notices[i]
+			var tone: String = str(n.get("tone", "cream"))
+			var nr: Rect2 = slots[i]
+			var bg: Color = ThemeScript.PAPER_DOC
+			var border: Color = ThemeScript.PAPER_BORDER
+			var pin: Color = ThemeScript.BRASS_PRIMARY
+			if tone == "red":
+				bg = ThemeScript.PAPER_LEDGER
+				border = ThemeScript.RED_PENCIL_LINE
+				pin = ThemeScript.RED_PENCIL_LINE
+			elif tone == "telegram":
+				bg = ThemeScript.PAPER_NOTE_YELLOW
+				border = ThemeScript.BRASS_SHADOW
+				pin = ThemeScript.STAMP_REJECT
+			draw_rect(Rect2(nr.position + Vector2(3, 4), nr.size), ThemeScript.SHADOW_SOFT, true)
+			draw_rect(nr, bg, true)
+			draw_rect(nr, border, false, 2.5 if tone == "red" else 1.5)
+			draw_circle(Vector2(nr.get_center().x, nr.position.y + 9), 5.0, pin)
+			var short_title: String = str(n.get("short_label", "通告"))
+			draw_string(font, Vector2(nr.position.x + 12, nr.position.y + 34), short_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ThemeScript.INK_PRIMARY)
+			for ln in range(3):
+				draw_line(
+					Vector2(nr.position.x + 12, nr.position.y + 52 + float(ln) * 14),
+					Vector2(nr.end.x - 16, nr.position.y + 52 + float(ln) * 14),
+					ThemeScript.INK_MUTED,
+					1.6
+				)
+			if tone == "red":
+				draw_rect(Rect2(nr.end.x - 36, nr.end.y - 24, 24, 14), ThemeScript.RED_PENCIL_LINE, false, 2.0)
+
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_rect(frame_r.grow(2.0), rim, false, 3.0)
+
+
+class PhoneMemoProp extends InteractivePropBase:
+	var _memo_count: int = 0
+	var _unread_pulse: bool = false
+	var _pulse_alpha: float = 0.0
+	var _pulse_tween: Tween
+
+	func _init() -> void:
+		super._init("phone_memo", "通話備忘")
+		name = "PhoneMemoProp"
+		custom_minimum_size = Vector2(246, 126)
+		size = Vector2(246, 126)
+
+	func set_memo_count(count: int) -> void:
+		_memo_count = count
+		queue_redraw()
+
+	func set_unread_highlight(active: bool) -> void:
+		if _unread_pulse == active:
+			return
+		_unread_pulse = active
+		if _pulse_tween != null and _pulse_tween.is_valid():
+			_pulse_tween.kill()
+		if active:
+			_pulse_alpha = 0.9
+			_pulse_tween = create_tween()
+			_pulse_tween.set_loops()
+			_pulse_tween.set_trans(Tween.TRANS_SINE)
+			_pulse_tween.set_ease(Tween.EASE_IN_OUT)
+			_pulse_tween.tween_method(_set_pulse_alpha, 0.25, 1.0, 0.65)
+			_pulse_tween.tween_method(_set_pulse_alpha, 1.0, 0.25, 0.65)
+		else:
+			_pulse_alpha = 0.0
+		queue_redraw()
+
+	func _set_pulse_alpha(v: float) -> void:
+		_pulse_alpha = v
+		queue_redraw()
+
+	func _draw() -> void:
+		var oy: float = _lift_y
+		var tl := Vector2(18, 16 + oy)
+		var tr := Vector2(size.x - 14, 16 + oy)
+		var br := Vector2(size.x - 4, size.y - 10 + oy)
+		var bl := Vector2(8, size.y - 10 + oy)
+		draw_colored_polygon(PackedVector2Array([tl + Vector2(5, 6), tr + Vector2(5, 6), br + Vector2(5, 6), bl + Vector2(5, 6)]), ThemeScript.SHADOW_DEEP)
+		draw_colored_polygon(PackedVector2Array([tl, tr, br, bl]), ThemeScript.PAPER_NOTE_YELLOW)
+		draw_polyline(PackedVector2Array([tl, tr, br, bl, tl]), ThemeScript.BRASS_SHADOW, 1.5)
+		draw_rect(Rect2(tl.x + 84, tl.y - 6, 54, 16), ThemeScript.BRASS_PRIMARY, true)
+		var font: Font = ThemeDB.fallback_font
+		draw_string(font, tl + Vector2(16, 30), "通話備忘", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ThemeScript.INK_PRIMARY)
+		var lines: int = min(3, max(1, _memo_count))
+		var line_col: Color = ThemeScript.INK_SECONDARY if _memo_count > 0 else ThemeScript.INK_MUTED
+		for i in range(lines):
+			var fy: float = 0.44 + float(i) * 0.18
+			draw_line(tl.lerp(bl, fy) + Vector2(16, 0), tr.lerp(br, fy) + Vector2(-20 - float(i % 2) * 28, 0), line_col, 2.0)
+		if _unread_pulse:
+			var glow := ThemeScript.BRASS_HOVER
+			glow.a = _pulse_alpha
+			draw_polyline(PackedVector2Array([tl + Vector2(-3, -3), tr + Vector2(3, -3), br + Vector2(3, 3), bl + Vector2(-3, 3), tl + Vector2(-3, -3)]), glow, 4.0)
+			draw_circle(tr + Vector2(-18, 18), 6.0, Color(ThemeScript.RED_PENCIL_LINE.r, ThemeScript.RED_PENCIL_LINE.g, ThemeScript.RED_PENCIL_LINE.b, _pulse_alpha))
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_polyline(PackedVector2Array([tl, tr, br, bl, tl]), rim, 3.0)
+
+
+class PocketWatchProp extends InteractivePropBase:
+	var clock_minutes: int = 0
+
+	func _init() -> void:
+		super._init("pocket_watch", "金殼懷錶")
+		name = "PocketWatchProp"
+		custom_minimum_size = Vector2(156, 168)
+		size = Vector2(156, 168)
+
+	func set_clock_minutes(minutes: int, label_text: String) -> void:
+		clock_minutes = minutes
+		set_hover_text(label_text)
+		queue_redraw()
+
+	func _draw() -> void:
+		var oy: float = _lift_y
+		var c := Vector2(size.x * 0.5, size.y * 0.58 + oy)
+		var r: float = 54.0
+
+		var chain_pts := PackedVector2Array([
+			Vector2(c.x, c.y - r - 24.0),
+			Vector2(c.x + 28.0, c.y - r - 30.0),
+			Vector2(c.x + 56.0, c.y - r - 12.0),
+			Vector2(c.x + 68.0, c.y - 12.0),
+			Vector2(c.x + 60.0, c.y + 34.0),
+		])
+		draw_polyline(chain_pts, ThemeScript.BRASS_SHADOW, 4.5)
+		draw_polyline(chain_pts, ThemeScript.BRASS_HOVER, 2.0)
+		for i in range(chain_pts.size()):
+			draw_circle(chain_pts[i], 3.2, ThemeScript.BRASS_PRIMARY)
+
+		draw_circle(c + Vector2(6, 9), r + 8.0, ThemeScript.SHADOW_DEEP)
+
+		var ring_c := Vector2(c.x, c.y - r - 22.0)
+		draw_arc(ring_c, 13.0, 0.0, TAU, 24, ThemeScript.BRASS_SHADOW, 5.0)
+		draw_arc(ring_c, 13.0, 0.0, TAU, 24, ThemeScript.BRASS_HOVER, 2.6)
+		draw_rect(Rect2(c.x - 9.0, c.y - r - 14.0, 18.0, 12.0), ThemeScript.BRASS_PRIMARY, true)
+		draw_rect(Rect2(c.x - 9.0, c.y - r - 14.0, 18.0, 12.0), ThemeScript.BRASS_SHADOW, false, 1.5)
+		draw_rect(Rect2(c.x - 11.0, c.y - r - 18.0, 22.0, 5.0), ThemeScript.BRASS_HOVER, true)
+
+		draw_circle(c, r + 7.0, ThemeScript.BRASS_SHADOW)
+		draw_circle(c, r + 4.0, ThemeScript.BRASS_PRIMARY)
+		draw_arc(c, r + 4.0, -PI * 0.85, -PI * 0.15, 24, ThemeScript.BRASS_HOVER, 2.4)
+		if _hovered or highlight_cue:
+			draw_arc(c, r + 10.0, 0.0, TAU, 40, _rim_color(), 3.2)
+
+		draw_circle(c, r - 4.0, ThemeScript.PAPER_LEDGER)
+		draw_arc(c, r - 4.0, 0.0, TAU, 40, ThemeScript.INK_SECONDARY, 1.8)
+		draw_arc(c, r - 9.0, 0.0, TAU, 40, ThemeScript.PAPER_BORDER, 1.0)
+
+		for i in range(12):
+			var ang: float = -PI * 0.5 + float(i) * (TAU / 12.0)
+			var inner_r: float = r - (16.0 if i % 3 == 0 else 11.0)
+			var outer_r: float = r - 6.0
+			var width: float = 2.8 if i % 3 == 0 else 1.4
+			draw_line(
+				c + Vector2(cos(ang), sin(ang)) * inner_r,
+				c + Vector2(cos(ang), sin(ang)) * outer_r,
+				ThemeScript.INK_PRIMARY,
+				width
+			)
+
+		var total_min: float = float(SimConst.DAY_START_HOUR * 60 + SimConst.DAY_START_MINUTE + clock_minutes)
+		var min_ang: float = -PI * 0.5 + fmod(total_min, 60.0) / 60.0 * TAU
+		var hr_ang: float = -PI * 0.5 + fmod(total_min / 60.0, 12.0) / 12.0 * TAU
+		draw_line(c, c + Vector2(cos(hr_ang), sin(hr_ang)) * (r * 0.46), ThemeScript.INK_PRIMARY, 4.0)
+		draw_line(c, c + Vector2(cos(min_ang), sin(min_ang)) * (r * 0.68), ThemeScript.INK_PRIMARY, 2.4)
+		draw_circle(c, 4.5, ThemeScript.BRASS_SHADOW)
+		draw_circle(c, 2.4, ThemeScript.INK_PRIMARY)
+
+		var sub_c := Vector2(c.x, c.y + 20.0)
+		draw_arc(sub_c, 10.0, 0.0, TAU, 20, ThemeScript.PAPER_BORDER, 1.0)
+		draw_circle(sub_c, 1.5, ThemeScript.INK_SECONDARY)
+
+
+class FamilyPhotoProp extends InteractivePropBase:
+	func _init() -> void:
+		super._init("family_photo", "全家福相架")
+		name = "FamilyPhotoProp"
+		custom_minimum_size = Vector2(204, 184)
+		size = Vector2(204, 184)
+
+	func _draw() -> void:
+		var oy: float = _lift_y
+		var frame_r := Rect2(20, 14 + oy, size.x - 40, size.y - 30)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(frame_r.position.x + 12, frame_r.end.y + 4),
+			Vector2(frame_r.end.x + 18, frame_r.end.y + 10),
+			Vector2(frame_r.end.x + 8, frame_r.position.y + 18),
+			Vector2(frame_r.position.x + 16, frame_r.position.y + 18),
+		]), ThemeScript.SHADOW_DEEP)
+		draw_rect(frame_r, Color("#9EA19E"), true)
+		draw_rect(frame_r, Color("#5F625E"), false, 3.0)
+		draw_rect(frame_r.grow(-7.0), Color("#CFD1CC"), false, 2.0)
+		var inner := frame_r.grow(-13.0)
+		draw_rect(inner, Color("#D7D3C9"), true)
+		var cx: float = inner.get_center().x
+		var bot: float = inner.end.y
+		var dark_sil := Color("#35322F")
+		var mid_sil := Color("#534F4B")
+		draw_circle(Vector2(cx - 26, bot - 86), 14.0, dark_sil)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - 52, bot), Vector2(cx - 46, bot - 56), Vector2(cx - 6, bot - 56), Vector2(cx - 2, bot)
+		]), dark_sil)
+		draw_circle(Vector2(cx + 24, bot - 80), 13.0, mid_sil)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx + 2, bot), Vector2(cx + 8, bot - 52), Vector2(cx + 42, bot - 52), Vector2(cx + 48, bot)
+		]), mid_sil)
+		draw_circle(Vector2(cx, bot - 56), 10.5, dark_sil)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - 18, bot), Vector2(cx - 14, bot - 38), Vector2(cx + 14, bot - 38), Vector2(cx + 18, bot)
+		]), Color("#6A6660"))
+		draw_rect(inner, ThemeScript.INK_SECONDARY, false, 1.5)
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_rect(frame_r.grow(2.0), rim, false, 3.0)
+
+
+class FamilyPhotoLargeCanvas extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(460, 360)
+		size = Vector2(460, 360)
+
+	func _draw() -> void:
+		var frame_r := Rect2(Vector2.ZERO, size)
+		draw_rect(frame_r, Color("#9EA19E"), true)
+		draw_rect(frame_r, Color("#575A56"), false, 4.0)
+		draw_rect(frame_r.grow(-12.0), Color("#D2D4CE"), false, 2.0)
+		var inner := frame_r.grow(-22.0)
+		draw_rect(inner, Color("#D8D3C7"), true)
+		draw_rect(Rect2(inner.position.x, inner.position.y, inner.size.x, inner.size.y * 0.62), Color("#C7C1B5"), true)
+		draw_rect(Rect2(inner.position.x + 28, inner.position.y + 24, 108, 124), Color("#B8B1A4"), false, 3.0)
+		var cx: float = inner.get_center().x
+		var bot: float = inner.end.y
+		var sil_d := Color("#2F2C29")
+		var sil_m := Color("#4C4844")
+		draw_circle(Vector2(cx - 72, bot - 210), 34.0, sil_d)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - 134, bot), Vector2(cx - 118, bot - 138), Vector2(cx - 24, bot - 138), Vector2(cx - 10, bot)
+		]), sil_d)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - 86, bot - 138), Vector2(cx - 58, bot - 138), Vector2(cx - 72, bot - 92)
+		]), Color("#E2DDD2"))
+		draw_circle(Vector2(cx + 68, bot - 196), 31.0, sil_m)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx + 10, bot), Vector2(cx + 22, bot - 130), Vector2(cx + 114, bot - 130), Vector2(cx + 128, bot)
+		]), sil_m)
+		draw_circle(Vector2(cx, bot - 132), 24.0, sil_d)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - 46, bot), Vector2(cx - 34, bot - 88), Vector2(cx + 34, bot - 88), Vector2(cx + 46, bot)
+		]), Color("#6A665E"))
+		draw_rect(inner, ThemeScript.INK_SECONDARY, false, 2.0)
+
+
+class RotaryPhoneProp extends InteractivePropBase:
+	var _tex: Texture2D
+
+	func _init() -> void:
+		super._init("phone", "電話")
+		name = "RotaryPhoneProp"
+		custom_minimum_size = Vector2(240, 200)
+		size = Vector2(240, 200)
+		_tex = LoaderScript.load_texture_if_present("ART-05")
+
+	func _draw() -> void:
+		var oy: float = _lift_y
+		if _tex != null:
+			draw_texture_rect(_tex, Rect2(0, oy, size.x, size.y), false)
+			var rim_t := _rim_color()
+			if rim_t.a > 0.0:
+				draw_rect(Rect2(0, oy, size.x, size.y), rim_t, false, 3.0)
+			return
+
+		var cx: float = size.x * 0.52
+		var base_y: float = size.y * 0.80 + oy
+
+		var cord := PackedVector2Array([
+			Vector2(cx - 72, base_y - 38),
+			Vector2(cx - 102, base_y - 8),
+			Vector2(cx - 94, base_y + 18),
+			Vector2(cx - 64, base_y + 16),
+			Vector2(cx - 48, base_y + 2),
+		])
+		draw_polyline(cord, ThemeScript.BAKELITE_DARK, 7.0)
+
+		draw_colored_polygon(_ellipse_pts(Vector2(cx + 8, base_y + 12), 88.0, 24.0, 24), ThemeScript.SHADOW_DEEP)
+
+		var body := PackedVector2Array([
+			Vector2(cx - 74, base_y + 6),
+			Vector2(cx - 58, base_y - 72),
+			Vector2(cx + 58, base_y - 72),
+			Vector2(cx + 76, base_y + 6),
+			Vector2(cx + 66, base_y + 22),
+			Vector2(cx - 66, base_y + 22),
+		])
+		draw_colored_polygon(body, ThemeScript.BAKELITE_DARK)
+		var front_slope := PackedVector2Array([
+			Vector2(cx - 64, base_y - 54),
+			Vector2(cx + 64, base_y - 54),
+			Vector2(cx + 72, base_y + 4),
+			Vector2(cx - 72, base_y + 4),
+		])
+		draw_colored_polygon(front_slope, ThemeScript.BAKELITE_MID)
+
+		draw_rect(Rect2(cx - 38, base_y - 94, 14, 26), ThemeScript.BAKELITE_DARK, true)
+		draw_rect(Rect2(cx + 24, base_y - 94, 14, 26), ThemeScript.BAKELITE_DARK, true)
+		draw_rect(Rect2(cx - 40, base_y - 96, 18, 6), ThemeScript.BRASS_SHADOW, true)
+		draw_rect(Rect2(cx + 22, base_y - 96, 18, 6), ThemeScript.BRASS_SHADOW, true)
+
+		var handset_bar := PackedVector2Array([
+			Vector2(cx - 96, base_y - 114),
+			Vector2(cx - 48, base_y - 134),
+			Vector2(cx + 48, base_y - 134),
+			Vector2(cx + 96, base_y - 114),
+			Vector2(cx + 88, base_y - 98),
+			Vector2(cx + 42, base_y - 114),
+			Vector2(cx - 42, base_y - 114),
+			Vector2(cx - 88, base_y - 98),
+		])
+		draw_colored_polygon(handset_bar, ThemeScript.BAKELITE_DARK)
+		draw_line(Vector2(cx - 42, base_y - 130), Vector2(cx + 42, base_y - 130), ThemeScript.BAKELITE_HIGHLIGHT, 4.0)
+		draw_colored_polygon(_ellipse_pts(Vector2(cx - 84, base_y - 96), 24.0, 14.0, 18), ThemeScript.BAKELITE_MID)
+		draw_colored_polygon(_ellipse_pts(Vector2(cx + 84, base_y - 96), 24.0, 14.0, 18), ThemeScript.BAKELITE_MID)
+
+		var dial_c := Vector2(cx, base_y - 24)
+		var dial_rx: float = 42.0
+		var dial_ry: float = 28.0
+		draw_colored_polygon(_ellipse_pts(dial_c, dial_rx + 5.0, dial_ry + 4.0, 28), ThemeScript.BRASS_SHADOW)
+		draw_colored_polygon(_ellipse_pts(dial_c, dial_rx + 2.0, dial_ry + 1.5, 28), ThemeScript.BRASS_PRIMARY)
+		draw_colored_polygon(_ellipse_pts(dial_c, dial_rx - 3.0, dial_ry - 2.0, 28), ThemeScript.PAPER_LEDGER)
+
+		for i in range(10):
+			var ang: float = deg_to_rad(135.0 + float(i) * 28.0)
+			var hx: float = dial_c.x + cos(ang) * (dial_rx * 0.67)
+			var hy: float = dial_c.y + sin(ang) * (dial_ry * 0.67)
+			draw_colored_polygon(_ellipse_pts(Vector2(hx, hy), 5.6, 4.2, 12), ThemeScript.BAKELITE_DARK)
+
+		draw_colored_polygon(_ellipse_pts(dial_c, 13.0, 9.5, 16), ThemeScript.BRASS_PRIMARY)
+		draw_colored_polygon(_ellipse_pts(dial_c, 10.0, 7.0, 16), ThemeScript.PAPER_DOC)
+		draw_line(dial_c + Vector2(22, 10), dial_c + Vector2(44, 18), ThemeScript.BRASS_HOVER, 4.0)
+
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_rect(Rect2(10, oy + 14, size.x - 16, size.y - 22), rim, false, 3.0)
+
+	func _ellipse_pts(c: Vector2, rx: float, ry: float, segs: int) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for i in range(segs):
+			var a: float = TAU * float(i) / float(segs)
+			pts.append(Vector2(c.x + cos(a) * rx, c.y + sin(a) * ry))
+		return pts
+
+
+class MorningPaperProp extends InteractivePropBase:
+	var _tex: Texture2D
+
+	func _init() -> void:
+		super._init("paper", "柏林晨報")
+		name = "MorningPaperProp"
+		custom_minimum_size = Vector2(360, 220)
+		size = Vector2(360, 220)
+		_tex = LoaderScript.load_texture_if_present("ART-03")
+
+	func _draw() -> void:
+		var oy: float = _lift_y
+		var tl := Vector2(34, 24 + oy)
+		var tr := Vector2(size.x - 24, 24 + oy)
+		var br := Vector2(size.x - 4, size.y - 18 + oy)
+		var bl := Vector2(10, size.y - 18 + oy)
+
+		draw_colored_polygon(PackedVector2Array([tl + Vector2(8, 10), tr + Vector2(8, 10), br + Vector2(8, 10), bl + Vector2(8, 10)]), ThemeScript.SHADOW_DEEP)
+		var back_sheet := PackedVector2Array([tl + Vector2(6, -6), tr + Vector2(8, -4), br + Vector2(6, 4), bl + Vector2(4, 2)])
+		draw_colored_polygon(back_sheet, ThemeScript.PAPER_NEWSPAPER.darkened(0.14))
+		draw_colored_polygon(PackedVector2Array([tl, tr, br, bl]), ThemeScript.PAPER_NEWSPAPER)
+		draw_polyline(PackedVector2Array([tl, tr, br, bl, tl]), ThemeScript.PAPER_BORDER, 2.0)
+
+		var l_head := tl.lerp(bl, 0.22)
+		var r_head := tr.lerp(br, 0.22)
+		draw_line(l_head + Vector2(18, -4), r_head + Vector2(-18, -4), ThemeScript.INK_PRIMARY, 3.0)
+		draw_line(l_head + Vector2(18, 4), r_head + Vector2(-18, 4), ThemeScript.INK_PRIMARY, 1.5)
+		var font: Font = ThemeDB.fallback_font
+		draw_string(font, tl + Vector2(82, 30), "柏林晨報", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ThemeScript.INK_PRIMARY)
+
+		var crease_l := tl.lerp(bl, 0.56)
+		var crease_r := tr.lerp(br, 0.56)
+		draw_line(crease_l, crease_r, ThemeScript.PAPER_BORDER, 2.0)
+
+		var col_top := tl.lerp(bl, 0.30)
+		if _tex != null:
+			draw_texture_rect(_tex, Rect2(col_top.x + 18, col_top.y, 140, 82), false)
+		else:
+			var img_r := Rect2(col_top.x + 18, col_top.y + 4, 140, 80)
+			draw_rect(img_r, ThemeScript.PAPER_DOC.darkened(0.08), true)
+			draw_rect(img_r, ThemeScript.INK_SECONDARY, false, 1.5)
+			draw_rect(Rect2(img_r.position.x + 14, img_r.end.y - 34, 30, 34), ThemeScript.INK_SECONDARY, true)
+			draw_rect(Rect2(img_r.position.x + 50, img_r.end.y - 52, 18, 52), ThemeScript.INK_PRIMARY, true)
+			draw_rect(Rect2(img_r.position.x + 76, img_r.end.y - 44, 24, 44), ThemeScript.INK_SECONDARY, true)
+			draw_rect(Rect2(img_r.position.x + 106, img_r.end.y - 62, 14, 62), ThemeScript.INK_PRIMARY, true)
+
+		for row in range(8):
+			var fy: float = 0.32 + float(row) * 0.08
+			var p1 := tl.lerp(bl, fy)
+			var p2 := tr.lerp(br, fy)
+			if row < 5:
+				draw_line(p1.lerp(p2, 0.56), p1.lerp(p2, 0.92), ThemeScript.INK_MUTED, 2.0)
+			else:
+				draw_line(p1.lerp(p2, 0.08), p1.lerp(p2, 0.46), ThemeScript.INK_MUTED, 2.0)
+				draw_line(p1.lerp(p2, 0.56), p1.lerp(p2, 0.92), ThemeScript.INK_MUTED, 2.0)
+
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_polyline(PackedVector2Array([tl, tr, br, bl, tl]), rim, 3.5)
+
+
+class DocumentTrayProp extends InteractivePropBase:
+	var doc_ids: Array[String] = []
+	var is_outbox: bool = false
+
+	func _init(p_id: String = "inbox", p_hover: String = "待審公文", outbox: bool = false) -> void:
+		super._init(p_id, p_hover)
+		is_outbox = outbox
+		name = "StampedTrayProp" if outbox else "PendingTrayProp"
+		custom_minimum_size = Vector2(340, 224)
+		size = Vector2(340, 224)
+
+	func set_documents(ids: Array[String]) -> void:
+		doc_ids = ids.duplicate()
+		queue_redraw()
+
+	func _draw() -> void:
+		var oy: float = _lift_y
+		var tl := Vector2(22, 34 + oy)
+		var tr := Vector2(size.x - 10, 34 + oy)
+		var br := Vector2(size.x, size.y - 26 + oy)
+		var bl := Vector2(12, size.y - 26 + oy)
+
+		draw_colored_polygon(PackedVector2Array([tl + Vector2(6, 22), tr + Vector2(6, 22), br + Vector2(6, 24), bl + Vector2(6, 24)]), ThemeScript.SHADOW_DEEP)
+
+		draw_colored_polygon(PackedVector2Array([tl, tr, br, bl]), ThemeScript.BG_WALNUT_DARK)
+		draw_colored_polygon(PackedVector2Array([tl + Vector2(10, 8), tr + Vector2(-10, 8), br + Vector2(-12, -10), bl + Vector2(12, -10)]), ThemeScript.BG_WALNUT_DARK.darkened(0.22))
+
+		var count: int = doc_ids.size()
+		var font: Font = ThemeDB.fallback_font
+		for i in range(count):
+			var stack_off := Vector2(float(i) * -4.0, float(-i) * 14.0 - 6.0)
+			var ftl := tl + Vector2(14, 14) + stack_off
+			var ftr := tr + Vector2(-16, 14) + stack_off
+			var fbr := br + Vector2(-18, -14) + stack_off
+			var fbl := bl + Vector2(16, -14) + stack_off
+
+			var fcol := ThemeScript.FOLDER_KRAFT if i % 2 == 0 else ThemeScript.FOLDER_KRAFT_DARK
+			if is_outbox:
+				fcol = fcol.darkened(0.08)
+			draw_colored_polygon(PackedVector2Array([ftl, ftr, fbr, fbl]), fcol)
+			draw_polyline(PackedVector2Array([ftl, ftr, fbr, fbl, ftl]), ThemeScript.INK_SECONDARY, 1.5)
+
+			var inner_sheet := PackedVector2Array([
+				ftl + Vector2(10, 10),
+				ftr + Vector2(-10, 10),
+				fbr + Vector2(-12, -16),
+				fbl + Vector2(12, -16),
+			])
+			draw_colored_polygon(inner_sheet, ThemeScript.PAPER_DOC)
+
+			var tab_x: float = ftl.x + (2.0 if i == 0 else 152.0)
+			var tab_y: float = ftl.y - (48.0 if i == 0 else 18.0)
+			var tab_r := Rect2(tab_x, tab_y, 146.0, 24.0)
+			draw_rect(tab_r, fcol.lightened(0.08 if i == 0 else 0.02), true)
+			draw_rect(tab_r, ThemeScript.INK_SECONDARY, false, 1.5)
+			var short_id: String = doc_ids[i]
+			draw_string(font, Vector2(tab_r.position.x + 6, tab_r.position.y + 17), short_id, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ThemeScript.INK_PRIMARY)
+
+			if i == count - 1:
+				for ln in range(3):
+					var p1 := ftl.lerp(fbl, 0.36 + float(ln) * 0.16) + Vector2(20, 0)
+					var p2 := ftr.lerp(fbr, 0.36 + float(ln) * 0.16) + Vector2(-24, 0)
+					draw_line(p1, p2, ThemeScript.INK_MUTED, 2.0)
+
+		var front_wall := PackedVector2Array([
+			bl,
+			br,
+			br + Vector2(0, 26),
+			bl + Vector2(0, 26),
+		])
+		draw_colored_polygon(front_wall, ThemeScript.BG_WALNUT_MID)
+		draw_polyline(PackedVector2Array([front_wall[0], front_wall[1], front_wall[2], front_wall[3], front_wall[0]]), ThemeScript.BG_WALNUT_LIGHT, 2.0)
+		var notch := Rect2((bl.x + br.x) * 0.5 - 32, bl.y, 64, 14)
+		draw_rect(notch, ThemeScript.BG_WALNUT_DARK, true)
+
+		var plaque := Rect2((bl.x + br.x) * 0.5 - 48, bl.y + 4, 96, 18)
+		draw_rect(plaque, ThemeScript.BRASS_PRIMARY if highlight_cue else ThemeScript.BRASS_SHADOW, true)
+		var tag_txt: String = "已批出件" if is_outbox else "待審收件"
+		draw_string(font, Vector2(plaque.position.x + 18, plaque.position.y + 14), tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ThemeScript.INK_PRIMARY)
+
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_polyline(PackedVector2Array([tl, tr, br + Vector2(0, 26), bl + Vector2(0, 26), tl]), rim, 3.5)
+
+
+class DeskLedgerBookProp extends InteractivePropBase:
+	func _init() -> void:
+		super._init("ledger", "總帳本")
+		name = "DeskLedgerBookProp"
+		custom_minimum_size = Vector2(230, 170)
+		size = Vector2(230, 170)
+
+	func _draw() -> void:
+		var oy: float = _lift_y
+		var tl := Vector2(18, 22 + oy)
+		var tr := Vector2(size.x - 24, 22 + oy)
+		var br := Vector2(size.x - 6, size.y - 30 + oy)
+		var bl := Vector2(8, size.y - 30 + oy)
+
+		draw_colored_polygon(PackedVector2Array([tl + Vector2(6, 20), tr + Vector2(6, 20), br + Vector2(6, 22), bl + Vector2(6, 22)]), ThemeScript.SHADOW_DEEP)
+
+		var pages_front := PackedVector2Array([bl, br, br + Vector2(0, 22), bl + Vector2(0, 22)])
+		draw_colored_polygon(pages_front, ThemeScript.PAPER_LEDGER.darkened(0.08))
+		for py in range(4):
+			var y_off: float = float(py + 1) * 4.5
+			draw_line(bl + Vector2(0, y_off), br + Vector2(0, y_off), ThemeScript.PAPER_BORDER, 1.0)
+
+		var cover := PackedVector2Array([tl, tr, br, bl])
+		draw_colored_polygon(cover, Color("#3B221D"))
+		draw_polyline(PackedVector2Array([tl, tr, br, bl, tl]), ThemeScript.BRASS_SHADOW, 2.5)
+		draw_line(tl + Vector2(18, 0), bl + Vector2(18, 0), ThemeScript.BRASS_PRIMARY, 2.5)
+
+		draw_colored_polygon(PackedVector2Array([tr, tr + Vector2(-22, 0), tr + Vector2(4, 22)]), ThemeScript.BRASS_PRIMARY)
+		draw_colored_polygon(PackedVector2Array([br, br + Vector2(-22, 0), br + Vector2(-6, -22)]), ThemeScript.BRASS_PRIMARY)
+
+		var plate := Rect2(tl.x + 48, tl.y + 38, 102, 34)
+		draw_rect(plate, ThemeScript.BRASS_PRIMARY, true)
+		draw_rect(plate.grow(-3.0), Color("#3B221D"), true)
+		var font: Font = ThemeDB.fallback_font
+		draw_string(font, Vector2(plate.position.x + 12, plate.position.y + 23), "總務帳簿", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ThemeScript.BRASS_HOVER)
+
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_polyline(PackedVector2Array([tl, tr, br + Vector2(0, 22), bl + Vector2(0, 22), tl]), rim, 3.5)
+
+
+class DeskDrawerProp extends InteractivePropBase:
+	func _init() -> void:
+		super._init("drawer", "桌下抽屜")
+		name = "DeskDrawerProp"
+		custom_minimum_size = Vector2(320, 74)
+		size = Vector2(320, 74)
+
+	func _draw() -> void:
+		var r := Rect2(0, _lift_y * 0.3, size.x, size.y)
+		draw_rect(r, ThemeScript.BG_WALNUT_MID.darkened(0.18), true)
+		draw_rect(r, ThemeScript.BG_WALNUT_LIGHT, false, 2.0)
+		draw_rect(r.grow(-8.0), ThemeScript.BG_WALNUT_DARK, false, 2.0)
+
+		var cx: float = r.get_center().x
+		var cy: float = r.get_center().y
+		draw_rect(Rect2(cx - 32, cy - 11, 64, 22), ThemeScript.BRASS_SHADOW, true)
+		draw_rect(Rect2(cx - 26, cy - 7, 52, 14), ThemeScript.BRASS_PRIMARY, true)
+		draw_circle(Vector2(cx, cy - 1), 4.0, ThemeScript.BG_WALNUT_DARK)
+		draw_rect(Rect2(cx - 1.5, cy, 3, 7), ThemeScript.BG_WALNUT_DARK, true)
+		draw_arc(Vector2(cx - 88, cy + 4), 12.0, 0.0, TAU, 24, ThemeScript.BRASS_PRIMARY, 3.2)
+		draw_arc(Vector2(cx + 88, cy + 4), 12.0, 0.0, TAU, 24, ThemeScript.BRASS_PRIMARY, 3.2)
+
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_rect(r, rim, false, 3.0)
+
+
+class DrawerItemIcon extends Control:
+	var item_id: String = ""
+
+	func _init(p_item_id: String = "") -> void:
+		item_id = p_item_id
+		custom_minimum_size = Vector2(140, 88)
+		size = Vector2(140, 88)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var cx: float = size.x * 0.5
+		var cy: float = size.y * 0.5
+		if item_id == "ITEM_LIGHTER_1930":
+			draw_rect(Rect2(cx - 22, cy - 16, 44, 48), Color("#B8BDC0"), true)
+			draw_rect(Rect2(cx - 22, cy - 16, 44, 48), ThemeScript.INK_PRIMARY, false, 2.0)
+			draw_rect(Rect2(cx - 22, cy - 30, 44, 15), Color("#CFD3D4"), true)
+			draw_rect(Rect2(cx - 22, cy - 30, 44, 15), ThemeScript.INK_PRIMARY, false, 2.0)
+			draw_line(Vector2(cx - 10, cy - 6), Vector2(cx - 10, cy + 22), Color("#808688"), 1.5)
+			draw_line(Vector2(cx, cy - 6), Vector2(cx, cy + 22), Color("#808688"), 1.5)
+			draw_line(Vector2(cx + 10, cy - 6), Vector2(cx + 10, cy + 22), Color("#808688"), 1.5)
+			draw_circle(Vector2(cx + 12, cy - 22), 3.0, ThemeScript.BRASS_PRIMARY)
+		elif item_id == "ITEM_PRICE_INDEX_1936":
+			draw_rect(Rect2(cx - 50, cy - 26, 100, 56), ThemeScript.PAPER_LEDGER, true)
+			draw_rect(Rect2(cx - 50, cy - 26, 100, 56), ThemeScript.INK_SECONDARY, false, 2.0)
+			draw_line(Vector2(cx - 42, cy - 10), Vector2(cx + 42, cy - 10), ThemeScript.STAMP_REJECT, 1.8)
+			for i in range(3):
+				draw_line(Vector2(cx - 42, cy + 2 + float(i) * 9), Vector2(cx + 36, cy + 2 + float(i) * 9), ThemeScript.INK_MUTED, 1.5)
+		else:
+			draw_rect(Rect2(cx - 44, cy - 22, 88, 44), Color(0.18, 0.14, 0.11, 0.55), true)
+			draw_rect(Rect2(cx - 44, cy - 22, 88, 44), ThemeScript.BRASS_SHADOW, false, 1.0)
+
+
+class StampToolButton extends Button:
+	signal stamp_clicked(stamp_id: String)
+	signal stamp_drag_started(stamp_id: String, global_pos: Vector2)
+	signal stamp_drag_moved(stamp_id: String, global_pos: Vector2)
+	signal stamp_drag_released(stamp_id: String, global_pos: Vector2)
+
+	var stamp_id: String = ""
+	var ink_color: Color = ThemeScript.STAMP_APPROVE
+	var display_word: String = ""
+	var seal_word: String = ""
+	var is_grey_pen: bool = false
+	var _hovered_tool: bool = false
+	var _press_active: bool = false
+	var _is_dragging: bool = false
+	var _press_global_pos: Vector2 = Vector2.ZERO
+
+	func _init(
+		s_id: String = "",
+		zh_lbl: String = "",
+		seal_txt: String = "",
+		col: Color = ThemeScript.STAMP_APPROVE,
+		grey_pen: bool = false
+	) -> void:
+		stamp_id = s_id
+		display_word = zh_lbl
+		seal_word = seal_txt
+		ink_color = col
+		is_grey_pen = grey_pen
+		name = "StampBtn_" + s_id
+		text = ""
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		custom_minimum_size = Vector2(172, 96)
+		mouse_entered.connect(func() -> void: _hovered_tool = true; queue_redraw())
+		mouse_exited.connect(func() -> void: _hovered_tool = false; queue_redraw())
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				if mb.pressed:
+					_press_active = true
+					_is_dragging = false
+					_press_global_pos = mb.global_position
+					queue_redraw()
+					accept_event()
+				elif _press_active:
+					_press_active = false
+					if _is_dragging:
+						_is_dragging = false
+						stamp_drag_released.emit(stamp_id, mb.global_position)
+					else:
+						stamp_clicked.emit(stamp_id)
+					queue_redraw()
+					accept_event()
+		elif event is InputEventMouseMotion and _press_active:
+			var mm := event as InputEventMouseMotion
+			if (not _is_dragging) and mm.global_position.distance_to(_press_global_pos) > 10.0:
+				_is_dragging = true
+				stamp_drag_started.emit(stamp_id, mm.global_position)
+			elif _is_dragging:
+				stamp_drag_moved.emit(stamp_id, mm.global_position)
+			accept_event()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		var lift: float = -4.0 if _hovered_tool else 0.0
+		if _press_active and not _is_dragging:
+			lift = 2.0
+
+		var tray_r := Rect2(2, 6, w - 4, h - 8)
+		draw_rect(tray_r, ThemeScript.BG_WALNUT_DARK, true)
+		draw_rect(tray_r, ThemeScript.BRASS_HOVER if _hovered_tool else ThemeScript.BRASS_SHADOW, false, 2.0)
+
+		var cx: float = w * 0.5
+		var font: Font = ThemeDB.fallback_font
+		if is_grey_pen:
+			var shaft := PackedVector2Array([
+				Vector2(cx - 56, 36 + lift),
+				Vector2(cx + 32, 20 + lift),
+				Vector2(cx + 36, 32 + lift),
+				Vector2(cx - 52, 48 + lift),
+			])
+			draw_colored_polygon(shaft, ThemeScript.PEN_GREY_INK)
+			draw_line(Vector2(cx - 56, 36 + lift), Vector2(cx + 32, 20 + lift), Color("#8B959C"), 2.0)
+			var band := PackedVector2Array([
+				Vector2(cx + 12, 23 + lift),
+				Vector2(cx + 22, 21 + lift),
+				Vector2(cx + 26, 34 + lift),
+				Vector2(cx + 16, 36 + lift),
+			])
+			draw_colored_polygon(band, ThemeScript.BRASS_PRIMARY)
+			var nib := PackedVector2Array([
+				Vector2(cx + 32, 20 + lift),
+				Vector2(cx + 60, 21 + lift),
+				Vector2(cx + 36, 32 + lift),
+			])
+			draw_colored_polygon(nib, Color("#C4C8C5"))
+			draw_line(Vector2(cx + 36, 26 + lift), Vector2(cx + 58, 21 + lift), ThemeScript.INK_PRIMARY, 1.5)
+		else:
+			var base_r := Rect2(cx - 56, 40 + lift, 112, 20)
+			draw_rect(Rect2(base_r.position + Vector2(3, 4), base_r.size), ThemeScript.SHADOW_SOFT, true)
+			draw_rect(base_r, ink_color, true)
+			draw_rect(base_r, ThemeScript.INK_PRIMARY, false, 1.5)
+			draw_rect(base_r.grow(-3.0), ThemeScript.INK_ON_DARK, false, 1.0)
+			var sw: float = font.get_string_size(seal_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string(font, Vector2((w - sw) * 0.5, base_r.position.y + 14.0), seal_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ThemeScript.INK_ON_DARK)
+			draw_rect(Rect2(cx - 46, 32 + lift, 92, 9), ThemeScript.BG_WALNUT_MID, true)
+			draw_rect(Rect2(cx - 12, 22 + lift, 24, 11), ThemeScript.BRASS_PRIMARY, true)
+			var handle := PackedVector2Array([
+				Vector2(cx - 10, 22 + lift),
+				Vector2(cx - 18, 11 + lift),
+				Vector2(cx + 18, 11 + lift),
+				Vector2(cx + 10, 22 + lift),
+			])
+			draw_colored_polygon(handle, Color("#6C442E"))
+			draw_circle(Vector2(cx, 11 + lift), 11.0, Color("#7A4E34"))
+			draw_arc(Vector2(cx, 11 + lift), 11.0, PI, TAU, 16, Color("#996A4D"), 2.0)
+
+		var tw: float = font.get_string_size(display_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(font, Vector2((w - tw) * 0.5, h - 13), display_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ThemeScript.INK_ON_DARK)
+
+
+class StampDragGhost extends Control:
+	var stamp_id: String = ""
+	var zh_label: String = ""
+	var seal_word: String = ""
+	var ink_color: Color = ThemeScript.STAMP_APPROVE
+	var is_grey_pen: bool = false
+
+	func _init() -> void:
+		name = "StampDragGhost"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(210, 108)
+		visible = false
+		z_index = 60
+
+	func configure(s_id: String, zh_lbl: String, seal_txt: String, col: Color, grey_pen: bool) -> void:
+		stamp_id = s_id
+		zh_label = zh_lbl
+		seal_word = seal_txt
+		ink_color = col
+		is_grey_pen = grey_pen
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		var cx: float = w * 0.5
+		var seal_r := Rect2(cx - 90, h - 60, 180, 50)
+		var bg := Color(ThemeScript.PAPER_DOC.r, ThemeScript.PAPER_DOC.g, ThemeScript.PAPER_DOC.b, 0.84)
+		var col := Color(ink_color.r, ink_color.g, ink_color.b, 0.90)
+		draw_rect(Rect2(seal_r.position + Vector2(4, 5), seal_r.size), Color(0.09, 0.06, 0.04, 0.34), true)
+		draw_rect(seal_r, bg, true)
+		draw_rect(seal_r, col, false, 3.0)
+		draw_rect(seal_r.grow(-5.0), col, false, 1.5)
+		if is_grey_pen:
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 12, 16), Vector2(cx + 38, 6), Vector2(cx + 42, 18), Vector2(cx - 8, 28)
+			]), Color(ThemeScript.PEN_GREY_INK.r, ThemeScript.PEN_GREY_INK.g, ThemeScript.PEN_GREY_INK.b, 0.88))
+		else:
+			draw_rect(Rect2(cx - 12, 26, 24, 22), Color(ThemeScript.BRASS_PRIMARY.r, ThemeScript.BRASS_PRIMARY.g, ThemeScript.BRASS_PRIMARY.b, 0.88), true)
+			draw_circle(Vector2(cx, 20), 14.0, Color(0.48, 0.31, 0.20, 0.88))
+		var font: Font = ThemeDB.fallback_font
+		var sw: float = font.get_string_size(seal_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(font, Vector2((w - sw) * 0.5, seal_r.position.y + 24), seal_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, col)
+		var zw: float = font.get_string_size(zh_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string(font, Vector2((w - zw) * 0.5, seal_r.position.y + 42), zh_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+
+
+class RedPencilButton extends Button:
+	var active_mode: bool = false
+	var _hovered_tool: bool = false
+
+	func _init() -> void:
+		name = "RedPencilBtn"
+		text = ""
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		custom_minimum_size = Vector2(168, 92)
+		mouse_entered.connect(func() -> void: _hovered_tool = true; queue_redraw())
+		mouse_exited.connect(func() -> void: _hovered_tool = false; queue_redraw())
+
+	func set_active_mode(active: bool) -> void:
+		active_mode = active
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		var lift: float = -4.0 if (_hovered_tool or active_mode) else 0.0
+		var tray_r := Rect2(2, 6, w - 4, h - 8)
+		draw_rect(tray_r, Color("#401B18") if active_mode else ThemeScript.BG_WALNUT_DARK, true)
+		draw_rect(tray_r, ThemeScript.RED_PENCIL_LINE if active_mode else (ThemeScript.BRASS_HOVER if _hovered_tool else ThemeScript.BRASS_SHADOW), false, 2.5 if active_mode else 2.0)
+
+		var cx: float = w * 0.5
+		var body := PackedVector2Array([
+			Vector2(cx - 56, 38 + lift),
+			Vector2(cx + 30, 22 + lift),
+			Vector2(cx + 34, 34 + lift),
+			Vector2(cx - 52, 50 + lift),
+		])
+		draw_colored_polygon(body, ThemeScript.RED_PENCIL_LINE)
+		draw_line(Vector2(cx - 56, 40 + lift), Vector2(cx + 30, 24 + lift), Color("#D6594D"), 2.0)
+		var ferrule := PackedVector2Array([
+			Vector2(cx - 64, 39 + lift),
+			Vector2(cx - 54, 37 + lift),
+			Vector2(cx - 50, 50 + lift),
+			Vector2(cx - 60, 52 + lift),
+		])
+		draw_colored_polygon(ferrule, ThemeScript.BRASS_PRIMARY)
+		var wood := PackedVector2Array([
+			Vector2(cx + 30, 22 + lift),
+			Vector2(cx + 58, 22 + lift),
+			Vector2(cx + 34, 34 + lift),
+		])
+		draw_colored_polygon(wood, Color("#DFC498"))
+		var tip := PackedVector2Array([
+			Vector2(cx + 46, 22 + lift),
+			Vector2(cx + 58, 22 + lift),
+			Vector2(cx + 48, 27 + lift),
+		])
+		draw_colored_polygon(tip, ThemeScript.RED_PENCIL_LINE)
+
+		var font: Font = ThemeDB.fallback_font
+		var lbl: String = "紅筆中" if active_mode else "紅鉛筆"
+		var tw: float = font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		draw_string(font, Vector2((w - tw) * 0.5, h - 14), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ThemeScript.INK_ON_DARK)
+
+
+class PortraitSilhouette extends Control:
+	var art_id: String = "PORTRAIT-01"
+	var variant: String = "berg"
+	var _tex: Texture2D
+
+	func _init(p_art_id: String = "PORTRAIT-01", p_variant: String = "berg") -> void:
+		art_id = p_art_id
+		variant = p_variant
+		custom_minimum_size = Vector2(210, 250)
+		_tex = LoaderScript.load_texture_if_present(art_id)
+
+	func set_portrait(p_art_id: String, p_variant: String) -> void:
+		art_id = p_art_id
+		variant = p_variant
+		_tex = LoaderScript.load_texture_if_present(art_id)
+		queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, ThemeScript.PAPER_LEDGER, true)
+		draw_rect(r, ThemeScript.BG_WALNUT_DARK, false, 3.0)
+		draw_rect(r.grow(-7.0), ThemeScript.BRASS_SHADOW, false, 1.5)
+		var inner := r.grow(-11.0)
+
+		if _tex != null:
+			draw_texture_rect(_tex, inner, false)
+			return
+
+		draw_rect(inner, Color("#D6CBB4"), true)
+		var cx: float = inner.get_center().x
+		var bot: float = inner.end.y
+		var sil := ThemeScript.INK_PRIMARY
+
+		for stripe in range(0, int(inner.size.y), 14):
+			var sy: float = inner.position.y + float(stripe)
+			draw_line(Vector2(inner.position.x, sy), Vector2(inner.end.x, sy), Color(0.32, 0.27, 0.22, 0.08), 1.0)
+
+		if variant == "berg":
+			var shoulders := PackedVector2Array([
+				Vector2(cx - 80, bot),
+				Vector2(cx - 68, bot - 62),
+				Vector2(cx - 26, bot - 86),
+				Vector2(cx + 26, bot - 86),
+				Vector2(cx + 68, bot - 62),
+				Vector2(cx + 80, bot),
+			])
+			draw_colored_polygon(shoulders, sil)
+			draw_rect(Rect2(cx - 24, bot - 104, 48, 26), sil, true)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 24, bot - 86),
+				Vector2(cx - 8, bot - 86),
+				Vector2(cx - 16, bot - 68),
+			]), ThemeScript.BRASS_PRIMARY)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx + 24, bot - 86),
+				Vector2(cx + 8, bot - 86),
+				Vector2(cx + 16, bot - 68),
+			]), ThemeScript.BRASS_PRIMARY)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 24, bot - 146),
+				Vector2(cx - 18, bot - 182),
+				Vector2(cx + 20, bot - 182),
+				Vector2(cx + 24, bot - 146),
+				Vector2(cx + 16, bot - 102),
+				Vector2(cx - 16, bot - 102),
+			]), sil)
+			draw_line(Vector2(cx - 20, bot - 178), Vector2(cx + 20, bot - 178), ThemeScript.PAPER_BORDER, 2.5)
+			draw_rect(Rect2(cx - 16, bot - 122, 32, 4), ThemeScript.PAPER_BORDER, true)
+		elif variant == "martin":
+			var shoulders_m := PackedVector2Array([
+				Vector2(cx - 72, bot),
+				Vector2(cx - 58, bot - 58),
+				Vector2(cx - 22, bot - 80),
+				Vector2(cx + 22, bot - 80),
+				Vector2(cx + 58, bot - 58),
+				Vector2(cx + 72, bot),
+			])
+			draw_colored_polygon(shoulders_m, sil)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 16, bot - 80),
+				Vector2(cx + 16, bot - 80),
+				Vector2(cx, bot - 36),
+			]), ThemeScript.PAPER_LEDGER)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 5, bot - 72),
+				Vector2(cx + 5, bot - 72),
+				Vector2(cx + 7, bot - 42),
+				Vector2(cx, bot - 34),
+				Vector2(cx - 7, bot - 42),
+			]), ThemeScript.STAMP_REDUCE)
+			draw_circle(Vector2(cx, bot - 134), 34.0, sil)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 32, bot - 150),
+				Vector2(cx - 24, bot - 174),
+				Vector2(cx + 26, bot - 170),
+				Vector2(cx + 32, bot - 144),
+			]), sil)
+			draw_arc(Vector2(cx - 13, bot - 136), 9.0, 0.0, TAU, 16, ThemeScript.PAPER_LEDGER, 2.2)
+			draw_arc(Vector2(cx + 13, bot - 136), 9.0, 0.0, TAU, 16, ThemeScript.PAPER_LEDGER, 2.2)
+			draw_line(Vector2(cx - 4, bot - 136), Vector2(cx + 4, bot - 136), ThemeScript.PAPER_LEDGER, 2.0)
+		else:
+			var shoulders_d := PackedVector2Array([
+				Vector2(cx - 76, bot),
+				Vector2(cx - 66, bot - 58),
+				Vector2(cx - 24, bot - 84),
+				Vector2(cx + 24, bot - 84),
+				Vector2(cx + 66, bot - 58),
+				Vector2(cx + 76, bot),
+			])
+			draw_colored_polygon(shoulders_d, sil)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 20, bot - 84),
+				Vector2(cx + 20, bot - 84),
+				Vector2(cx, bot - 48),
+			]), ThemeScript.CARBON_LIGHT)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 6, bot - 76),
+				Vector2(cx + 6, bot - 76),
+				Vector2(cx + 7, bot - 52),
+				Vector2(cx, bot - 44),
+				Vector2(cx - 7, bot - 52),
+			]), ThemeScript.STAMP_PROSECUTE)
+			draw_rect(Rect2(cx - 14, bot - 106, 28, 28), sil, true)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 26, bot - 142),
+				Vector2(cx - 24, bot - 166),
+				Vector2(cx - 12, bot - 180),
+				Vector2(cx + 12, bot - 180),
+				Vector2(cx + 24, bot - 166),
+				Vector2(cx + 26, bot - 142),
+				Vector2(cx + 22, bot - 114),
+				Vector2(cx + 10, bot - 100),
+				Vector2(cx - 10, bot - 100),
+				Vector2(cx - 22, bot - 114),
+			]), sil)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 28, bot - 156),
+				Vector2(cx - 14, bot - 184),
+				Vector2(cx + 18, bot - 182),
+				Vector2(cx + 28, bot - 156),
+				Vector2(cx + 14, bot - 166),
+				Vector2(cx - 14, bot - 166),
+			]), sil.lightened(0.08))
+			draw_line(Vector2(cx - 22, bot - 158), Vector2(cx + 22, bot - 158), ThemeScript.PAPER_BORDER, 2.0)
+			draw_line(Vector2(cx - 16, bot - 134), Vector2(cx - 6, bot - 134), ThemeScript.PAPER_BORDER, 2.0)
+			draw_line(Vector2(cx + 6, bot - 134), Vector2(cx + 16, bot - 134), ThemeScript.PAPER_BORDER, 2.0)

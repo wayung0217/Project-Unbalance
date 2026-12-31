@@ -4,13 +4,15 @@ const SimConst = preload("res://data/sim_constants.gd")
 const StateScript = preload("res://sim/game_state.gd")
 const EconomyScript = preload("res://sim/economy_engine.gd")
 const SessionScript = preload("res://sim/game_session.gd")
+const SaveManagerScript = preload("res://sim/save_manager.gd")
 
 var _passed: int = 0
 var _failed: int = 0
 var _failures: Array[String] = []
 
 
-func _init() -> void:
+func _initialize() -> void:
+	await process_frame
 	_run_test("q1_golden_path_and_serialization", _test_q1_golden_path_and_serialization)
 	_run_test("ever_falsified_ledger_irreversible_lock", _test_ever_falsified_ledger_irreversible_lock)
 	_run_test("deferred_vs_grey_pen_reversal_split", _test_deferred_vs_grey_pen_reversal_split)
@@ -19,7 +21,20 @@ func _init() -> void:
 	_run_test("whitebox_formula_constants_and_stamp_costs", _test_whitebox_formula_constants_and_stamp_costs)
 	_run_test("unproven_prosecute_and_archive_index_tabs", _test_unproven_prosecute_and_archive_index_tabs)
 	_run_test("three_poison_requisition_and_cash_balance_guard", _test_three_poison_requisition_and_cash_balance_guard)
+	_run_test("save_manager_disk_persistence", _test_save_manager_disk_persistence)
 	_run_test("main_office_scene_smoke_binding", _test_main_office_scene_smoke_binding)
+	await _run_test_async("red_pencil_drag_and_collapse_lifecycle", _test_red_pencil_drag_and_collapse_lifecycle)
+	_run_test("ledger_reopen_after_return_to_desk", _test_ledger_reopen_after_return_to_desk)
+	_run_test("world_host_dual_view_and_props", _test_world_host_dual_view_and_props)
+	_run_test("budget_allocation_strict_100_lock", _test_budget_allocation_strict_100_lock)
+	_run_test("phone_consequences_no_duplicate_and_deputy_copy", _test_phone_consequences_no_duplicate_and_deputy_copy)
+	_run_test("esc_system_menu_and_zero_min_ledger_browse", _test_esc_system_menu_and_zero_min_ledger_browse)
+	_run_test("pocket_watch_sync_and_q1_handover_defaults", _test_pocket_watch_sync_and_q1_handover_defaults)
+	await _run_test_async("archive_focus_fallback_and_drag_stamp_bump", _test_archive_focus_fallback_and_drag_stamp_bump)
+	_run_test("phone_contact_note_and_receipt_update", _test_phone_contact_note_and_receipt_update)
+	await _run_test_async("stage38_card_zorder_and_field_drag", _test_stage38_card_zorder_and_field_drag)
+	_run_test("stage38_ledger_return_stack", _test_stage38_ledger_return_stack)
+	_run_test("stage38_phone_names_flags_and_kickback", _test_stage38_phone_names_flags_and_kickback)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -33,6 +48,14 @@ func _init() -> void:
 func _run_test(test_name: String, fn: Callable) -> void:
 	var before_failed: int = _failed
 	fn.call()
+	if _failed == before_failed:
+		_passed += 1
+		print("PASS: " + test_name)
+
+
+func _run_test_async(test_name: String, fn: Callable) -> void:
+	var before_failed: int = _failed
+	await fn.call()
 	if _failed == before_failed:
 		_passed += 1
 		print("PASS: " + test_name)
@@ -86,14 +109,14 @@ func _test_q1_golden_path_and_serialization() -> void:
 	_assert_true(bool(read_res.get("ok", false)), "read IND-004 ok")
 	_assert_eq(int(read_res.get("time_spent_min", -1)), 0, "read costs 0 min")
 
-	var arch_res: Dictionary = session.pull_archive_doc("ARCHIVE_IND_1937_BASELINE")
+	var arch_res: Dictionary = session.pull_archive_doc("RFM-1937-IND-001")
 	_assert_true(bool(arch_res.get("ok", false)), "pull baseline archive ok")
 	_assert_eq(int(arch_res.get("time_spent_min", -1)), 15, "archive with index tabs costs 15 min")
 
 	var cmp_ok: Dictionary = session.red_pencil_compare(
 		"RFM-1938-IND-004",
 		"cracking_pipe_unit_price",
-		"ARCHIVE_IND_1937_BASELINE",
+		"RFM-1937-IND-001",
 		"cracking_pipe_unit_price"
 	)
 	_assert_true(bool(cmp_ok.get("ok", false)), "red pencil IND-004 ok")
@@ -109,7 +132,7 @@ func _test_q1_golden_path_and_serialization() -> void:
 	var cmp_miss: Dictionary = session.red_pencil_compare(
 		"RFM-1938-BER-002",
 		"hospital_repair_amount",
-		"ARCHIVE_IND_1937_BASELINE",
+		"RFM-1937-IND-001",
 		"cracking_pipe_unit_price"
 	)
 	_assert_true(bool(cmp_miss.get("ok", false)), "red pencil miss call ok")
@@ -121,12 +144,12 @@ func _test_q1_golden_path_and_serialization() -> void:
 	_assert_true(bool(stamp_ber.get("ok", false)), "stamp approve BER-002 ok")
 	_assert_approx(float(stamp_ber.get("allocated_b", -1.0)), 6.0, 0.0001, "BER-002 allocated 6B")
 
-	var phone_103: Dictionary = session.call_phone("103", "CONFIRM_AUDIT_STANDARD")
+	var phone_103: Dictionary = session.call_phone("103", "PROBE_AUDIT_IND")
 	_assert_true(bool(phone_103.get("ok", false)), "call 103 ok")
 	_assert_eq(str(phone_103.get("stage", "")), "after_stamp", "phone 103 stage after_stamp")
 	_assert_eq(int(phone_103.get("time_spent_min", -1)), 30, "phone call costs 30 min")
 
-	var phone_103_repeat: Dictionary = session.call_phone("103", "REPORT_SAMPLING")
+	var phone_103_repeat: Dictionary = session.call_phone("103", "PROBE_AUDIT_STERN")
 	_assert_false(bool(phone_103_repeat.get("ok", true)), "redial 103 rejected in same phase")
 	_assert_eq(str(phone_103_repeat.get("error", "")), "already_called_this_phase", "redial error code")
 
@@ -313,7 +336,7 @@ func _test_unproven_prosecute_and_archive_index_tabs() -> void:
 	var session := SessionScript.new()
 	_enter_q1_desk_review(session)
 	session.get_state().has_deputy_index_tabs = false
-	var arch_slow: Dictionary = session.pull_archive_doc("ARCHIVE_IND_1937_BASELINE")
+	var arch_slow: Dictionary = session.pull_archive_doc("RFM-1937-IND-001")
 	_assert_true(bool(arch_slow.get("ok", false)), "pull archive without tabs ok")
 	_assert_eq(int(arch_slow.get("time_spent_min", -1)), 35, "archive without index tabs costs 35 min")
 
@@ -344,6 +367,65 @@ func _test_three_poison_requisition_and_cash_balance_guard() -> void:
 	_assert_approx(s.last_ration_rate, 0.15, 0.0001, "zero civil_alloc clamps ration rate to 0.15")
 
 
+func _test_save_manager_disk_persistence() -> void:
+	var tmp_dir: String = "user://test_saves_stage3"
+	var abs_dir: String = ProjectSettings.globalize_path(tmp_dir)
+	for slot_id in [1, 2, 3]:
+		SaveManagerScript.delete_slot(slot_id, tmp_dir)
+
+	var bad_save: Dictionary = SaveManagerScript.save_slot(0, {}, tmp_dir)
+	_assert_false(bool(bad_save.get("ok", true)), "slot_id 0 rejected")
+
+	var session := SessionScript.new()
+	_enter_q1_desk_review(session)
+	session.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_GREY_PEN, {})
+	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	session.apply_settlement_poison(4.0, 20.0, 0.0)
+	var fin_res: Dictionary = session.finalize_ledger_settlement()
+	_assert_true(bool(fin_res.get("ok", false)), "finalize settlement before save ok")
+	var night_res: Dictionary = session.choose_berlin_night("BECKER_CAFE")
+	_assert_true(bool(night_res.get("ok", false)), "choose berlin night before save ok")
+
+	var src_state := session.get_state()
+	var save_res: Dictionary = SaveManagerScript.save_slot(1, session.save_state_dict(), tmp_dir)
+	_assert_true(bool(save_res.get("ok", false)), "save_slot 1 ok")
+	_assert_false(str(save_res.get("saved_at", "")).contains("/"), "saved_at contains no slash")
+
+	var slots: Array[Dictionary] = SaveManagerScript.list_slots(tmp_dir, 3)
+	_assert_eq(slots.size(), 3, "list_slots returns 3 entries")
+	_assert_true(bool(slots[0].get("exists", false)), "slot 1 exists in list")
+	_assert_false(bool(slots[1].get("exists", true)), "slot 2 empty in list")
+	_assert_false(bool(slots[2].get("exists", true)), "slot 3 empty in list")
+	_assert_eq(int(slots[0].get("quarter_index", 0)), 1, "slot 1 metadata quarter_index")
+	_assert_eq(str(slots[0].get("phase", "")), SimConst.PHASE_QUARTER_COMPLETE, "slot 1 metadata phase")
+
+	var load_res: Dictionary = SaveManagerScript.load_slot(1, tmp_dir)
+	_assert_true(bool(load_res.get("ok", false)), "load_slot 1 ok")
+	var restored_session := SessionScript.new()
+	restored_session.load_state_dict(load_res.get("state", {}))
+	var dst_state := restored_session.get_state()
+
+	_assert_eq(dst_state.ever_falsified_ledger, src_state.ever_falsified_ledger, "persisted ever_falsified_ledger")
+	_assert_eq(dst_state.deferred_reversals.size(), src_state.deferred_reversals.size(), "persisted deferred_reversals size")
+	if dst_state.deferred_reversals.size() > 0 and src_state.deferred_reversals.size() > 0:
+		_assert_approx(
+			float(dst_state.deferred_reversals[0].get("reversal_amount", 0.0)),
+			float(src_state.deferred_reversals[0].get("reversal_amount", 0.0)),
+			0.0001,
+			"persisted reversal_amount"
+		)
+	_assert_eq(dst_state.night_choice_id, src_state.night_choice_id, "persisted night_choice_id")
+	_assert_approx(dst_state.family_cash, src_state.family_cash, 0.0001, "persisted family_cash")
+	_assert_approx(dst_state.audit_cracks, src_state.audit_cracks, 0.0001, "persisted audit_cracks")
+
+	var del_res: Dictionary = SaveManagerScript.delete_slot(1, tmp_dir)
+	_assert_true(bool(del_res.get("ok", false)), "delete_slot 1 ok")
+	var missing_res: Dictionary = SaveManagerScript.load_slot(1, tmp_dir)
+	_assert_false(bool(missing_res.get("ok", true)), "deleted slot cannot be loaded")
+	DirAccess.remove_absolute(abs_dir)
+
+
 func _test_main_office_scene_smoke_binding() -> void:
 	var packed: Resource = load("res://scenes/main_office.tscn")
 	_assert_true(packed is PackedScene, "main_office.tscn loads as PackedScene")
@@ -357,34 +439,495 @@ func _test_main_office_scene_smoke_binding() -> void:
 		return
 	root.add_child(instance)
 	_assert_true(instance.get("session") != null, "main_office binds GameSession")
+	_assert_true(instance.find_child("DeputyDoorProp", true, false) == null, "DeputyDoorProp must be removed")
 	for node_name in [
 		"WorldHost",
 		"HeadUpView",
 		"DeskView",
-		"DeskSurfaceArea",
+		"FocusLayer",
+		"TallWindowProp",
+		"EuropeMapProp",
+		"NoticeBoardProp",
+		"WallClockProp",
+		"PocketWatchProp",
+		"ArchiveCabinetProp",
+		"HandoverIntroOverlay",
+		"AcceptHandoverBtn",
+		"PhoneReceiptBar",
+		"StampDragGhost",
+		"RotaryPhoneProp",
+		"PhoneMemoProp",
+		"MorningPaperProp",
+		"FamilyPhotoProp",
+		"DeskLedgerBookProp",
+		"PendingTrayProp",
+		"StampedTrayProp",
+		"DeskDrawerProp",
+		"SystemMenuOverlay",
+		"DeskDrawerOverlay",
+		"FamilyPhotoOverlay",
+		"NoticeBoardOverlay",
+		"DossierReviewOverlay",
+		"ReviewDeskArea",
 		"RedPencilOverlay",
-		"StampTray",
+		"StampDock",
 		"MorningPaperOverlay",
 		"BudgetAllocOverlay",
 		"MorningFilingOverlay",
+		"ArchiveCabinetOverlay",
 		"PhoneOverlay",
 		"MapZoomOverlay",
 		"EndOfDayOverlay",
-		"SettlementHandoffOverlay",
-		"WallClockLabel",
-		"DeskClockLabel",
-		"ToDeskGuideBar",
-		"ToHeadUpGuideBar",
+		"LedgerSettlementOverlay",
+		"ApplyPoisonBtn",
+		"FinalizeLedgerBtn",
+		"BerlinNightOverlay",
+		"BerlinNightChoicesBox",
+		"QuarterReceiptBox",
+		"SaveLoadOverlay",
+		"SaveSlotBtn_1",
+		"LoadSlotBtn_1",
 	]:
 		var found: Node = instance.find_child(node_name, true, false)
 		_assert_true(found != null, "node exists: " + node_name)
+
+	for view_name in ["HeadUpView", "DeskView"]:
+		var view_node: Node = instance.find_child(view_name, true, false)
+		if view_node != null:
+			for child in view_node.get_children():
+				_assert_false(child is HBoxContainer, view_name + " has no direct HBoxContainer")
+				_assert_false(child is VBoxContainer, view_name + " has no direct VBoxContainer")
+
+	var focus_layer: Control = instance.find_child("FocusLayer", true, false) as Control
+	if focus_layer != null:
+		_assert_false(focus_layer.visible, "FocusLayer initially hidden")
+
+	var stamp_dock: Control = instance.find_child("StampDock", true, false) as Control
+	if stamp_dock != null:
+		_assert_false(stamp_dock.visible, "StampDock hidden before dossier opened")
+
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	if stamp_dock != null:
+		_assert_true(stamp_dock.visible, "StampDock visible after desk dossier opened")
+
 	for stamp_id in SimConst.ALL_STAMPS:
 		var stamp_btn: Node = instance.find_child("StampBtn_" + stamp_id, true, false)
 		_assert_true(stamp_btn is Button, "stamp button exists: " + stamp_id)
 		if stamp_btn is Button:
 			_assert_false((stamp_btn as Button).disabled, "stamp button always enabled: " + stamp_id)
-	var world_host: Control = instance.find_child("WorldHost", true, false) as Control
-	if world_host != null:
-		_assert_approx(world_host.size.y, 2160.0, 0.01, "WorldHost vertical 200% height is 2160")
 	root.remove_child(instance)
 	instance.free()
+
+
+func _test_red_pencil_drag_and_collapse_lifecycle() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_on_pull_archive_pressed", "RFM-1937-IND-001")
+
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var arch_card: Control = instance.find_child("Archive_RFM-1937-IND-001", true, false) as Control
+	var overlay: Control = instance.find_child("RedPencilOverlay", true, false) as Control
+	_assert_true(ind_card != null, "IND-004 card instantiated")
+	_assert_true(arch_card != null, "RFM-1937-IND-001 archive card instantiated")
+	_assert_true(overlay != null, "RedPencilOverlay present")
+	if ind_card == null or arch_card == null or overlay == null:
+		root.remove_child(instance)
+		instance.free()
+		return
+
+	var cmp: Dictionary = sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp.get("found_flaw", false)), "red pencil flaw detected in UI lifecycle test")
+	await process_frame
+	await process_frame
+	overlay.call("add_bound_evidence_link", ind_card, "cracking_pipe_unit_price", arch_card, "cracking_pipe_unit_price")
+	var links_before: Array = overlay.call("get_active_links")
+	_assert_eq(links_before.size(), 1, "one active red pencil link created")
+	var pos_a_before: Vector2 = (links_before[0]["rect_a"] as Rect2).position
+
+	ind_card.position += Vector2(200.0, 120.0)
+	await process_frame
+	overlay.call("sync_links")
+	var links_after_drag: Array = overlay.call("get_active_links")
+	_assert_eq(links_after_drag.size(), 1, "red pencil link still active after drag")
+	var pos_a_after: Vector2 = (links_after_drag[0]["rect_a"] as Rect2).position
+	_assert_approx(pos_a_after.x - pos_a_before.x, 200.0, 1.0, "red pencil rect_a x follows drag")
+	_assert_approx(pos_a_after.y - pos_a_before.y, 120.0, 1.0, "red pencil rect_a y follows drag")
+
+	instance.call("collapse_paper_card", "RFM-1937-IND-001")
+	var links_after_collapse: Array = overlay.call("get_active_links")
+	_assert_eq(links_after_collapse.size(), 0, "collapsing archive card clears dangling red pencil link")
+	var ind_state: Dictionary = sess.get_state().document_states.get("RFM-1938-IND-004", {})
+	_assert_true(bool(ind_state.get("evidence_found", false)), "evidence flag remains preserved after collapse")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_ledger_reopen_after_return_to_desk() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	sess.stop_at_1800()
+
+	var ledger_overlay: Control = instance.find_child("LedgerSettlementOverlay", true, false) as Control
+	var eod_overlay: Control = instance.find_child("EndOfDayOverlay", true, false) as Control
+	_assert_true(ledger_overlay != null and eod_overlay != null, "ledger and eod overlays exist")
+
+	instance.call("open_ledger_or_end_of_day")
+	_assert_true(ledger_overlay.visible, "ledger opens in LEDGER_SETTLEMENT")
+	_assert_false(eod_overlay.visible, "eod stays hidden in LEDGER_SETTLEMENT")
+
+	instance.call("close_focus")
+	_assert_false(ledger_overlay.visible, "ledger hides when returning to desk")
+
+	instance.call("open_ledger_or_end_of_day")
+	_assert_true(ledger_overlay.visible, "ledger reopens directly without softlock")
+	_assert_false(eod_overlay.visible, "eod does not hijack reopen in LEDGER_SETTLEMENT")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_world_host_dual_view_and_props() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var world_host: Control = instance.find_child("WorldHost", true, false) as Control
+	var head_up: Control = instance.find_child("HeadUpView", true, false) as Control
+	var desk: Control = instance.find_child("DeskView", true, false) as Control
+	_assert_true(world_host != null and head_up != null and desk != null, "WorldHost dual views exist")
+	_assert_approx(world_host.size.y, 2160.0, 0.5, "WorldHost height is 200% (2160)")
+	_assert_approx(head_up.position.y, 0.0, 0.5, "HeadUpView at y=0")
+	_assert_approx(desk.position.y, 1080.0, 0.5, "DeskView at y=1080")
+	_assert_approx(world_host.position.y, -1080.0, 0.5, "Initial landing view is DeskView")
+	instance.call("set_camera_view", true, true)
+	_assert_approx(world_host.position.y, 0.0, 0.5, "Switch to HeadUpView y=0")
+	instance.call("set_camera_view", false, true)
+	_assert_approx(world_host.position.y, -1080.0, 0.5, "Switch back to DeskView y=-1080")
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_budget_allocation_strict_100_lock() -> void:
+	var session := SessionScript.new()
+	session.complete_morning_paper()
+	var low_res: Dictionary = session.submit_budget_allocation({"WAR": 0.30, "IND": 0.30, "CIVIL": 0.20, "RESERVE": 0.10})
+	_assert_false(bool(low_res.get("ok", true)), "budget sum 90% rejected")
+	_assert_eq(str(low_res.get("error", "")), "budget_sum_not_100", "budget 90% error code")
+	var high_res: Dictionary = session.submit_budget_allocation({"WAR": 40.0, "IND": 40.0, "CIVIL": 25.0, "RESERVE": 10.0})
+	_assert_false(bool(high_res.get("ok", true)), "budget sum 115% rejected")
+	_assert_eq(str(high_res.get("error", "")), "budget_sum_not_100", "budget 115% error code")
+	var ok_pct: Dictionary = session.submit_budget_allocation({"WAR": 35.0, "IND": 30.0, "CIVIL": 25.0, "RESERVE": 10.0})
+	_assert_true(bool(ok_pct.get("ok", false)), "budget sum exact 100% accepted")
+
+
+func _test_phone_consequences_no_duplicate_and_deputy_copy() -> void:
+	var session := SessionScript.new()
+	_enter_q1_desk_review(session)
+	var st := session.get_state()
+
+	var r101: Dictionary = session.call_phone("101", "PROBE_IND_LIMIT")
+	_assert_true(bool(r101.get("ok", false)), "call 101 ok")
+	_assert_true(bool(st.flags.get("flag_berg_warned_ind_margin", false)), "101 sets flag_berg_warned_ind_margin")
+	_assert_eq(int(st.character_trust.get("berg", 0)), 1, "101 increases berg trust by 1")
+	_assert_eq(str(r101.get("response", "")), str(r101.get("reply_followup", "")), "101 stores single non-duplicated reply")
+
+	var r102: Dictionary = session.call_phone("102", "ASK_PREDECESSOR")
+	_assert_true(bool(r102.get("ok", false)), "call 102 ok")
+	_assert_true(bool(st.flags.get("flag_martin_shared_predecessor_truth", false)), "102 sets flag_martin_shared_predecessor_truth")
+	_assert_eq(int(st.character_trust.get("martin", 0)), 1, "102 increases martin trust by 1")
+
+	var dep_res: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
+	_assert_true(bool(dep_res.get("ok", false)), "dispatch martin audit ok")
+	_assert_eq(str(dep_res.get("created_archive_id", "")), "RFM-1938-IND-004-A", "martin audit creates IND-004-A")
+	_assert_true(st.archive_docs.has("RFM-1938-IND-004-A"), "IND-004-A added to archive drawer")
+	var note_doc: Dictionary = session.get_archive_doc_data("RFM-1938-IND-004-A")
+	_assert_true(str(note_doc.get("title", "")).contains("抽成去向"), "IND-004-A is field kickback note")
+	_assert_true(str(note_doc.get("fields", {}).get("kickback_agent", {}).get("value_text", "")).contains("萊茵工業運輸社"), "IND-004-A mentions shell agent")
+	var cmp_copy: Dictionary = session.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp_copy.get("found_flaw", false)), "red pencil matches martin audit copy IND-004-A")
+	var dep_dup: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
+	_assert_false(bool(dep_dup.get("ok", true)), "duplicate martin audit rejected")
+
+	var r103: Dictionary = session.call_phone("103", "PROBE_AUDIT_STERN")
+	_assert_true(bool(r103.get("ok", false)), "call 103 stern ok")
+	_assert_true(bool(st.flags.get("flag_dietrich_hospital_deflected", false)), "103 sets flag_dietrich_hospital_deflected")
+	_assert_true(st.phone_memos.size() >= 4, "phone memos updated for 101, 102, audit, 103")
+
+
+func _test_esc_system_menu_and_zero_min_ledger_browse() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	var clock_before: int = sess.get_state().clock_minutes
+
+	var sys_menu: Control = instance.find_child("SystemMenuOverlay", true, false) as Control
+	_assert_false(sys_menu.visible, "SystemMenuOverlay initially hidden")
+	instance.call("toggle_system_menu")
+	_assert_true(sys_menu.visible, "SystemMenuOverlay opens on toggle")
+	instance.call("toggle_system_menu")
+	_assert_false(sys_menu.visible, "SystemMenuOverlay closes on toggle")
+
+	instance.call("open_ledger_book", "handover")
+	var ledger_overlay: Control = instance.find_child("LedgerSettlementOverlay", true, false) as Control
+	var handover_spread: Control = instance.find_child("HandoverSpread", true, false) as Control
+	_assert_true(ledger_overlay.visible, "ledger opens during DESK_REVIEW")
+	_assert_true(handover_spread.visible, "handover note spread visible")
+	_assert_eq(sess.get_state().clock_minutes, clock_before, "browsing ledger costs 0 minutes")
+
+	instance.call("open_ledger_book", "books")
+	var books_spread: Control = instance.find_child("FourBooksSpread", true, false) as Control
+	_assert_true(books_spread.visible, "four books spread visible")
+	_assert_eq(sess.get_state().clock_minutes, clock_before, "browsing four books costs 0 minutes")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_pocket_watch_sync_and_q1_handover_defaults() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+
+	var wall_clock: Control = instance.find_child("WallClockProp", true, false) as Control
+	var pocket_watch: Control = instance.find_child("PocketWatchProp", true, false) as Control
+	_assert_true(wall_clock != null and pocket_watch != null, "WallClockProp and PocketWatchProp exist")
+
+	sess.complete_morning_paper()
+	sess.submit_budget_allocation(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS)
+	instance.call("_on_filing_completed")
+
+	var intro_overlay: Control = instance.find_child("HandoverIntroOverlay", true, false) as Control
+	_assert_true(intro_overlay != null and intro_overlay.visible, "Q1 filing auto-opens HandoverIntroOverlay")
+	_assert_eq(int(pocket_watch.get("clock_minutes")), int(wall_clock.get("clock_minutes")), "pocket watch syncs with wall clock at 11:30")
+
+	sess.get_state().advance_clock(30)
+	instance.call("_sync_all_visuals")
+	_assert_eq(int(pocket_watch.get("clock_minutes")), 180, "pocket watch updates to 180 min")
+	_assert_eq(int(pocket_watch.get("clock_minutes")), int(wall_clock.get("clock_minutes")), "pocket watch stays synced after clock advance")
+
+	instance.call("close_focus")
+	var ledger_overlay: Control = instance.find_child("LedgerSettlementOverlay", true, false) as Control
+	var handover_spread: Control = instance.find_child("HandoverSpread", true, false) as Control
+	var books_spread: Control = instance.find_child("FourBooksSpread", true, false) as Control
+
+	instance.call("open_ledger_book")
+	_assert_true(ledger_overlay.visible and handover_spread.visible, "Q1 first ledger open defaults to handover page")
+	instance.call("close_focus")
+	instance.call("open_ledger_book")
+	_assert_true(ledger_overlay.visible and books_spread.visible, "Q1 subsequent ledger open defaults to books page")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_archive_focus_fallback_and_drag_stamp_bump() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_on_pull_archive_pressed", "RFM-1937-IND-001")
+	await process_frame
+
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var arch_card: Control = instance.find_child("Archive_RFM-1937-IND-001", true, false) as Control
+	_assert_true(ind_card != null and arch_card != null, "desk and archive cards present")
+	ind_card.position = Vector2(90, 42)
+	arch_card.position = Vector2(760, 48)
+	await process_frame
+
+	instance.call("_select_doc", "RFM-1937-IND-001")
+	var drop_arch: Dictionary = instance.call("drop_stamp_at_global_pos", SimConst.STAMP_APPROVE, arch_card.get_global_rect().get_center())
+	_assert_false(bool(drop_arch.get("ok", true)), "dropping stamp on archive rejected")
+	_assert_eq(str(drop_arch.get("reason", "")), "archive_only", "archive drop returns archive_only")
+	_assert_eq(str(sess.get_state().document_states["RFM-1938-IND-004"]["status"]), "PENDING", "archive drop leaves desk doc pending")
+
+	var shakes_before: int = int(instance.get("stamp_shake_count"))
+	instance.call("_on_stamp_tool_pressed", SimConst.STAMP_APPROVE)
+	_assert_eq(str(sess.get_state().document_states["RFM-1938-IND-004"]["status"]), "STAMPED", "clicking stamp while archive selected falls back to pending desk doc")
+	_assert_true(int(instance.get("stamp_shake_count")) > shakes_before, "stamping triggers shake counter")
+	var imprint: Control = ind_card.find_child("StampImprint_RFM-1938-IND-004", true, false) as Control
+	_assert_true(imprint != null and imprint.visible, "stamp imprint becomes visible")
+
+	instance.call("open_desk_document", "RFM-1938-BER-002")
+	await process_frame
+	var ber_card: Control = instance.find_child("Paper_RFM-1938-BER-002", true, false) as Control
+	ber_card.position = Vector2(200, 42)
+	await process_frame
+	var shakes_before_drag: int = int(instance.get("stamp_shake_count"))
+	var drop_ber: Dictionary = instance.call("drop_stamp_at_global_pos", SimConst.STAMP_APPROVE, ber_card.get_global_rect().get_center())
+	_assert_true(bool(drop_ber.get("ok", false)), "drag-drop stamp hits BER-002")
+	_assert_eq(str(sess.get_state().document_states["RFM-1938-BER-002"]["status"]), "STAMPED", "BER-002 stamped by drag-drop")
+	_assert_true(int(instance.get("stamp_shake_count")) > shakes_before_drag, "drag-drop stamp triggers shake")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_phone_contact_note_and_receipt_update() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_phone_dialogue")
+
+	var note_lbl: Label = instance.find_child("narrative_contact_note", true, false) as Label
+	var receipt_lbl: Label = instance.find_child("receipt_phone_lbl", true, false) as Label
+	var receipt_bar: Control = instance.find_child("PhoneReceiptBar", true, false) as Control
+	_assert_true(note_lbl != null and receipt_lbl != null and receipt_bar != null, "phone feedback widgets exist")
+	_assert_false(receipt_bar.visible, "receipt bar hidden before calling")
+
+	instance.call("_on_phone_choice_pressed", "101", "PROBE_IND_LIMIT")
+	_assert_true(note_lbl.text.contains("砍單價須有紙本憑證"), "101 contact note updated")
+	_assert_true(receipt_bar.visible and receipt_lbl.text.contains("次長辦公室"), "101 receipt bar shown")
+
+	instance.set("_phone_selected_ext", "102")
+	instance.call("_refresh_phone_view")
+	instance.call("_on_phone_choice_pressed", "102", "ASK_PREDECESSOR")
+	_assert_true(note_lbl.text.contains("中飽私囊"), "102 contact note updated")
+	_assert_true(receipt_lbl.text.contains("前任線索"), "102 receipt updated")
+
+	instance.set("_phone_selected_ext", "103")
+	instance.call("_refresh_phone_view")
+	instance.call("_on_phone_choice_pressed", "103", "PROBE_AUDIT_IND")
+	_assert_true(note_lbl.text.contains("硬憑證"), "103 contact note updated")
+	_assert_true(receipt_lbl.text.contains("審計院"), "103 receipt updated")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage38_card_zorder_and_field_drag() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("open_desk_document", "RFM-1938-BER-002")
+	await process_frame
+
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var ber_card: Control = instance.find_child("Paper_RFM-1938-BER-002", true, false) as Control
+	_assert_true(ind_card != null and ber_card != null, "both desk cards opened")
+	for child in ind_card.get_children():
+		if child is Control and child.get_class() == "Control" and not (child is PanelContainer):
+			_assert_eq(child.z_index, 0, "CardFrameFx z_index must be 0")
+			_assert_true(child.z_as_relative, "CardFrameFx z_as_relative must be true")
+
+	var start_pos: Vector2 = ind_card.position
+	var field_btn: Button = ind_card.find_child("Field_cracking_pipe_unit_price", true, false) as Button
+	_assert_true(field_btn != null, "field button found on IND-004")
+	if field_btn != null:
+		var press_ev := InputEventMouseButton.new()
+		press_ev.button_index = MOUSE_BUTTON_LEFT
+		press_ev.pressed = true
+		press_ev.global_position = Vector2(300.0, 300.0)
+		ind_card.call("_on_field_gui_input", press_ev, "cracking_pipe_unit_price", field_btn)
+
+		var move_ev := InputEventMouseMotion.new()
+		move_ev.global_position = Vector2(440.0, 380.0)
+		ind_card.call("_on_field_gui_input", move_ev, "cracking_pipe_unit_price", field_btn)
+
+		var rel_ev := InputEventMouseButton.new()
+		rel_ev.button_index = MOUSE_BUTTON_LEFT
+		rel_ev.pressed = false
+		rel_ev.global_position = Vector2(440.0, 380.0)
+		ind_card.call("_on_field_gui_input", rel_ev, "cracking_pipe_unit_price", field_btn)
+
+		_assert_approx(ind_card.position.x - start_pos.x, 140.0, 1.0, "dragging field row moves card x")
+		_assert_approx(ind_card.position.y - start_pos.y, 80.0, 1.0, "dragging field row moves card y")
+		_assert_true(ind_card.get_index() > ber_card.get_index(), "dragging card moves it to front")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage38_ledger_return_stack() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+
+	var dossier_overlay: Control = instance.find_child("DossierReviewOverlay", true, false) as Control
+	var ledger_overlay: Control = instance.find_child("LedgerSettlementOverlay", true, false) as Control
+	var ledger_btn: Button = instance.find_child("OpenLedgerFromDeskBtn", true, false) as Button
+	_assert_true(ledger_btn != null, "OpenLedgerFromDeskBtn exists")
+	_assert_eq(ledger_btn.text, "翻帳本", "OpenLedgerFromDeskBtn label matches spec")
+
+	ledger_btn.pressed.emit()
+	_assert_true(ledger_overlay.visible, "ledger opens from desk review")
+	_assert_false(dossier_overlay.visible, "dossier hides while ledger open")
+
+	instance.call("_on_ledger_close_requested")
+	_assert_true(dossier_overlay.visible, "closing ledger returns to dossier review")
+	_assert_false(ledger_overlay.visible, "ledger closed")
+	_assert_true(instance.find_child("Paper_RFM-1938-IND-004", true, false) != null, "open card preserved after ledger return")
+
+	instance.call("close_focus")
+	instance.call("_on_prop_clicked", "ledger")
+	_assert_true(ledger_overlay.visible, "ledger opens from desk prop")
+	instance.call("_on_ledger_close_requested")
+	_assert_false(ledger_overlay.visible, "desk prop ledger closes")
+	_assert_false(dossier_overlay.visible, "desk prop ledger returns to desk view")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage38_phone_names_flags_and_kickback() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var ext_101: Button = instance.find_child("ExtBtn_101", true, false) as Button
+	var ext_102: Button = instance.find_child("ExtBtn_102", true, false) as Button
+	var ext_103: Button = instance.find_child("ExtBtn_103", true, false) as Button
+	_assert_eq(ext_101.text, "101 貝爾格", "ext 101 real name")
+	_assert_eq(ext_102.text, "102 馬丁", "ext 102 real name")
+	_assert_eq(ext_103.text, "103 迪特里希", "ext 103 real name")
+	root.remove_child(instance)
+	instance.free()
+
+	var s1 := SessionScript.new()
+	_enter_q1_desk_review(s1)
+	s1.call_phone("101", "PROBE_HOSPITAL_SIGN")
+	s1.call_phone("102", "HOLD_IND_COURIER")
+	_assert_true(bool(s1.get_state().flags.get("flag_berg_flagged_hospital_risk", false)), "101B flag set")
+	_assert_true(bool(s1.get_state().flags.get("flag_martin_delayed_ind_push", false)), "102B flag set")
+	_assert_eq(int(s1.get_state().character_trust.get("martin", 0)), 1, "102B martin trust +1")
+	_assert_true(float(s1.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0)) > 0.0, "102B ind hostility increased")
+
+	s1.get_state().clock_minutes = SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN
+	var late_res: Dictionary = s1.dispatch_deputy_audit("RFM-1938-IND-004")
+	_assert_true(bool(late_res.get("late_dispatch", false)), "dispatch after 16:30 flagged late")
+	_assert_eq(s1.get_state().hidden_deputy_strain, 1, "late dispatch increments hidden_deputy_strain")
+	_assert_true(bool(s1.get_state().flags.get("flag_martin_missed_clinic_q1", false)), "late dispatch sets flag_martin_missed_clinic_q1")
+	_assert_true(str(late_res.get("late_reply", "")).contains("小女兒的藥"), "late dispatch returns verbatim reply")
+
+	var cmp: Dictionary = s1.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp.get("found_flaw", false)), "field note matches red pencil")
+	var pros: Dictionary = s1.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_assert_true(bool(pros.get("ok", false)), "prosecute IND-004 ok")
+	_assert_true(bool(s1.get_state().flags.get("flag_ind_kickback_exposed", false)), "kickback exposed flag set")
+	_assert_true(int(s1.get_state().character_trust.get("dietrich", 0)) >= 2, "dietrich trust boosted on kickback exposure")
+
+	var saved: Dictionary = s1.save_state_dict()
+	var json_str: String = JSON.stringify(saved)
+	var restored: StateScript = StateScript.from_dict(JSON.parse_string(json_str) as Dictionary)
+	_assert_eq(JSON.stringify(restored.to_dict()), json_str, "stage38 character_trust and flags serialize identically")

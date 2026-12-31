@@ -1,719 +1,544 @@
 extends Control
 
 const SimConst = preload("res://data/sim_constants.gd")
+const EconomyScript = preload("res://sim/economy_engine.gd")
 const SessionScript = preload("res://sim/game_session.gd")
+const SaveManagerScript = preload("res://sim/save_manager.gd")
 const ThemeScript = preload("res://ui/office_theme.gd")
-const AssetLoaderScript = preload("res://ui/asset_loader.gd")
+const PropsScript = preload("res://ui/office_props.gd")
 const PaperCardScript = preload("res://ui/paper_card.gd")
-const RedPencilScript = preload("res://ui/red_pencil_overlay.gd")
-const ScratchpadScript = preload("res://ui/scratchpad_note.gd")
+const RedPencilOverlayScript = preload("res://ui/red_pencil_overlay.gd")
+const LedgerViewScript = preload("res://ui/ledger_settlement_view.gd")
+const BerlinNightViewScript = preload("res://ui/berlin_night_view.gd")
+const SaveLoadPanelScript = preload("res://ui/save_load_panel.gd")
 
 var session: SessionScript
 var _world_host: Control
 var _head_up_view: Control
 var _desk_view: Control
-var _desk_surface_area: Control
-var _red_pencil_overlay: RedPencilScript
-var _overlay_layer: Control
+var _head_up_backdrop: PropsScript.HeadUpBackdropCanvas
+var _desk_backdrop: PropsScript.DeskBackdropCanvas
+var _focus_layer: Control
+var _view_guide_up_btn: Button
+var _view_guide_down_btn: Button
+var _esc_menu_btn: Button
 
-var _in_desk_view: bool = true
-var _view_tween: Tween
-var _selected_doc_id: String = ""
-var _red_pencil_mode: bool = false
-var _pending_compare: Dictionary = {}
-var _paper_cards: Dictionary = {}
-var _archive_pulled: bool = false
-var _reduce_panel_open: bool = false
+var _window_prop: PropsScript.TallWindowProp
+var _map_prop: PropsScript.EuropeMapProp
+var _notice_board_prop: PropsScript.NoticeBoardProp
+var _clock_prop: PropsScript.WallClockProp
+var _archive_prop: PropsScript.ArchiveCabinetProp
+var _phone_prop: PropsScript.RotaryPhoneProp
+var _phone_memo_prop: PropsScript.PhoneMemoProp
+var _paper_prop: PropsScript.MorningPaperProp
+var _family_photo_prop: PropsScript.FamilyPhotoProp
+var _ledger_prop: PropsScript.DeskLedgerBookProp
+var _pocket_watch_prop: PropsScript.PocketWatchProp
+var _pending_tray_prop: PropsScript.DocumentTrayProp
+var _stamped_tray_prop: PropsScript.DocumentTrayProp
+var _desk_drawer_prop: PropsScript.DeskDrawerProp
 
-var _clock_wall_label: Label
-var _clock_desk_label: Label
-var _window_sky_rect: ColorRect
-var _wall_note_label: Label
-var _desk_active_doc_label: Label
-var _call_memo_label: Label
-var _red_pencil_btn: Button
-var _stamp_tray_active_label: Label
-var _reduce_panel: PanelContainer
-var _reduce_input: LineEdit
-var _reduce_apply_evidence_btn: Button
-var _stamp_buttons: Dictionary = {}
 var _toast_panel: PanelContainer
-var _toast_label: Label
+var _toast_lbl: Label
 var _toast_tween: Tween
+var _focus_tween: Tween
+var _dock_tween: Tween
+var _camera_tween: Tween
+var _photo_flip_tween: Tween
+var _shake_tween: Tween
+var _is_head_up: bool = false
+var _stamp_audio_player: AudioStreamPlayer
+var stamp_shake_count: int = 0
+const REVIEW_DESK_BASE_POS := Vector2(28.0, 92.0)
 
-var _morning_paper_overlay: Control
-var _budget_alloc_overlay: Control
-var _morning_filing_overlay: Control
-var _phone_overlay: Control
-var _map_zoom_overlay: Control
-var _end_of_day_overlay: Control
-var _settlement_overlay: Control
+var _morning_paper_overlay: ColorRect
+var _budget_overlay: ColorRect
+var _filing_overlay: ColorRect
+var _handover_intro_overlay: ColorRect
+var _narrative_handover_intro_body: Label
+var _dossier_overlay: Control
+var _archive_overlay: ColorRect
+var _phone_overlay: ColorRect
+var _map_overlay: ColorRect
+var _end_of_day_overlay: ColorRect
+var _notice_board_overlay: ColorRect
+var _family_photo_overlay: ColorRect
+var _desk_drawer_overlay: ColorRect
+var _system_menu_overlay: ColorRect
+var _ledger_overlay: LedgerViewScript
+var _berlin_night_overlay: BerlinNightViewScript
+var _save_load_overlay: SaveLoadPanelScript
 
-var _alloc_spins: Dictionary = {}
-var _alloc_sum_label: Label
-var _phone_ext_list_box: VBoxContainer
-var _phone_detail_title: Label
-var _phone_detail_role: Label
-var _phone_detail_body: Label
-var _phone_choices_box: VBoxContainer
-var _selected_ext_id: String = "101"
-var _settlement_cash_label: Label
-var _end_day_status_label: Label
+var _review_desk_area: Control
+var _red_pencil_overlay: RedPencilOverlayScript
+var _stamp_dock: PanelContainer
+var _stamp_drag_ghost: PropsScript.StampDragGhost
+var _dragging_stamp_id: String = ""
+var _red_pencil_btn: PropsScript.RedPencilButton
+var _stamp_buttons: Dictionary = {}
+var _stamp_popover: PanelContainer
+var _popover_title: Label
+var _popover_slider: HSlider
+var _popover_val_lbl: Label
+var _popover_preset_btn: Button
+var _pending_stamp_type: String = ""
+var _pending_stamp_target_doc: String = ""
+
+var _budget_sliders: Dictionary = {}
+var _budget_val_labels: Dictionary = {}
+var _budget_effect_labels: Dictionary = {}
+var _budget_hint_lbl: Label
+var _budget_submit_btn: Button
+
+var _archive_list_box: VBoxContainer
+var _archive_selected_dept: String = "IND"
+var _archive_dept_btns: Dictionary = {}
+
+var _phone_portrait: PropsScript.PortraitSilhouette
+var _dialogue_speaker_lbl: Label
+var _dialogue_role_lbl: Label
+var _dialogue_history_box: VBoxContainer
+var _dialogue_choices_box: VBoxContainer
+var _phone_receipt_panel: PanelContainer
+var _receipt_phone_lbl: Label
+var _narrative_contact_card_lbl: Label
+var _narrative_contact_note_lbl: Label
+var _phone_memo_box: VBoxContainer
+var _martin_audit_btn: Button
+var _phone_selected_ext: String = "101"
+
+var _notice_list_box: VBoxContainer
+var _narrative_notice_body: Label
+var _selected_notice_idx: int = 0
+
+var _photo_card_frame: PanelContainer
+var _photo_front_box: Control
+var _photo_back_box: Control
+var _photo_flip_btn: Button
+var _story_clara_letter: Label
+var _ledger_ration_stub: Label
+var _photo_is_back: bool = false
+
+var _narrative_drawer_title: Label
+var _narrative_drawer_detail: Label
+var _selected_drawer_item_id: String = "ITEM_LIGHTER_1930"
+
+var _open_cards: Dictionary = {}
+var _selected_doc_id: String = ""
+var _last_desk_doc_id: String = ""
+var _red_pencil_active: bool = false
+var _red_first_doc: String = ""
+var _red_first_field: String = ""
+var _focus_open: bool = false
+var _dock_visible: bool = false
+var _ledger_return_to_review: bool = false
+var _sys_menu_open: bool = false
+var _save_opened_from_sys: bool = false
 
 
 func _ready() -> void:
+	name = "MainOffice"
 	theme = ThemeScript.build_base_theme()
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	session = SessionScript.new()
 	_build_world_host()
-	_build_head_up_view()
-	_build_desk_view()
-	_build_overlays()
+	_build_guide_bars()
+	_build_focus_layer()
+	_build_system_menu_overlay()
 	_build_toast()
-	_set_view_instant(true)
-	_sync_all_ui()
-	_show_initial_phase_overlay()
-	_check_capture_arg()
+	_init_stamp_audio()
+	set_camera_view(false, true)
+	_sync_all_visuals()
+	var capture_dir: String = _parse_capture_arg()
+	if not capture_dir.is_empty():
+		call_deferred("_run_visual_capture", capture_dir)
+	elif session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
+		call_deferred("_auto_open_morning_paper")
+
+
+func _auto_open_morning_paper() -> void:
+	if session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
+		_show_focus_view(_morning_paper_overlay)
 
 
 func _build_world_host() -> void:
+	clip_contents = true
 	_world_host = Control.new()
 	_world_host.name = "WorldHost"
-	_world_host.position = Vector2.ZERO
-	_world_host.size = Vector2(ThemeScript.VIEWPORT_WIDTH, ThemeScript.WORLD_HEIGHT)
+	_world_host.position = Vector2(0.0, -float(ThemeScript.VIEWPORT_HEIGHT))
+	_world_host.size = Vector2(float(ThemeScript.VIEWPORT_WIDTH), float(ThemeScript.VIEWPORT_HEIGHT) * 2.0)
+	_world_host.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_world_host)
 
-
-func _build_head_up_view() -> void:
 	_head_up_view = Control.new()
 	_head_up_view.name = "HeadUpView"
-	_head_up_view.position = Vector2.ZERO
-	_head_up_view.size = Vector2(ThemeScript.VIEWPORT_WIDTH, ThemeScript.VIEWPORT_HEIGHT)
+	_head_up_view.position = Vector2(0.0, 0.0)
+	_head_up_view.size = Vector2(float(ThemeScript.VIEWPORT_WIDTH), float(ThemeScript.VIEWPORT_HEIGHT))
+	_head_up_view.mouse_filter = Control.MOUSE_FILTER_PASS
 	_world_host.add_child(_head_up_view)
 
-	var wall_bg := AssetLoaderScript.create_art_slot(
-		"ART-02",
-		Vector2(ThemeScript.VIEWPORT_WIDTH, ThemeScript.VIEWPORT_HEIGHT),
-		"",
-		"",
-		ThemeScript.BG_WALL_PANEL,
-		ThemeScript.BRASS_SHADOW,
-		ThemeScript.BG_WALNUT_DARK,
-		ThemeScript.INK_ON_DARK,
-		true
-	)
-	_head_up_view.add_child(wall_bg)
+	_head_up_backdrop = PropsScript.HeadUpBackdropCanvas.new()
+	_head_up_view.add_child(_head_up_backdrop)
 
-	var header_panel := PanelContainer.new()
-	header_panel.position = Vector2(32, 20)
-	header_panel.size = Vector2(1856, 52)
-	header_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_SHADOW, 2, 18, 8))
-	_head_up_view.add_child(header_panel)
+	_window_prop = PropsScript.TallWindowProp.new()
+	_window_prop.position = Vector2(140.0, 118.0)
+	_window_prop.prop_clicked.connect(_on_prop_clicked)
+	_head_up_view.add_child(_window_prop)
 
-	var header_row := HBoxContainer.new()
-	header_panel.add_child(header_row)
-	var period_title := Label.new()
-	period_title.text = str(session.get_quarter_data().get("period_title", ""))
-	period_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ThemeScript.apply_label_style(period_title, ThemeScript.FONT_BODY, ThemeScript.INK_ON_DARK)
-	header_row.add_child(period_title)
-	var view_tag := Label.new()
-	view_tag.text = "帝國財政部總主計長室　抬頭視角"
-	ThemeScript.apply_label_style(view_tag, ThemeScript.FONT_META, ThemeScript.BRASS_HOVER)
-	header_row.add_child(view_tag)
+	_map_prop = PropsScript.EuropeMapProp.new(false)
+	_map_prop.position = Vector2(548.0, 196.0)
+	_map_prop.prop_clicked.connect(_on_prop_clicked)
+	_head_up_view.add_child(_map_prop)
 
-	var window_frame := PanelContainer.new()
-	window_frame.name = "WindowProp"
-	window_frame.position = Vector2(48, 96)
-	window_frame.size = Vector2(340, 620)
-	window_frame.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_SHADOW, 3, 12, 12))
-	_head_up_view.add_child(window_frame)
+	_notice_board_prop = PropsScript.NoticeBoardProp.new()
+	_notice_board_prop.position = Vector2(1058.0, 196.0)
+	_notice_board_prop.prop_clicked.connect(_on_prop_clicked)
+	_head_up_view.add_child(_notice_board_prop)
 
-	var window_vbox := VBoxContainer.new()
-	window_vbox.add_theme_constant_override("separation", 10)
-	window_frame.add_child(window_vbox)
+	_clock_prop = PropsScript.WallClockProp.new()
+	_clock_prop.position = Vector2(1548.0, 146.0)
+	_clock_prop.prop_clicked.connect(_on_prop_clicked)
+	_head_up_view.add_child(_clock_prop)
 
-	var win_title := Label.new()
-	win_title.text = "柏林高窗"
-	win_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(win_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_ON_DARK)
-	window_vbox.add_child(win_title)
+	_archive_prop = PropsScript.ArchiveCabinetProp.new()
+	_archive_prop.position = Vector2(1515.0, 446.0)
+	_archive_prop.prop_clicked.connect(_on_prop_clicked)
+	_head_up_view.add_child(_archive_prop)
 
-	_window_sky_rect = ColorRect.new()
-	_window_sky_rect.name = "WindowSkyRect"
-	_window_sky_rect.color = ThemeScript.SKY_MORNING
-	_window_sky_rect.custom_minimum_size = Vector2(0, 460)
-	window_vbox.add_child(_window_sky_rect)
-
-	var win_btn := Button.new()
-	win_btn.text = "望向窗外"
-	ThemeScript.apply_button_style(win_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 1, 10, 8)
-	win_btn.pressed.connect(_on_window_clicked)
-	window_vbox.add_child(win_btn)
-
-	var map_frame := PanelContainer.new()
-	map_frame.name = "EuropeMapProp"
-	map_frame.position = Vector2(420, 96)
-	map_frame.size = Vector2(680, 460)
-	map_frame.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_LEDGER, ThemeScript.BRASS_SHADOW, 3, 12, 12))
-	_head_up_view.add_child(map_frame)
-
-	var map_vbox := VBoxContainer.new()
-	map_vbox.add_theme_constant_override("separation", 8)
-	map_frame.add_child(map_vbox)
-
-	var map_art := AssetLoaderScript.create_art_slot(
-		"ART-04",
-		Vector2(656, 368),
-		"1938 歐洲戰略與鐵路幹線圖",
-		"早春　邊境鐵路與重工走廊正常運行",
-		ThemeScript.PAPER_LEDGER,
-		ThemeScript.INK_SECONDARY,
-		ThemeScript.PAPER_BORDER,
-		ThemeScript.INK_PRIMARY
-	)
-	map_vbox.add_child(map_art)
-
-	var map_btn := Button.new()
-	map_btn.text = "放大檢視 Q1 戰略地圖註記"
-	ThemeScript.apply_button_style(map_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_BODY_MIN, 1, 12, 6)
-	map_btn.pressed.connect(_on_open_map_zoom)
-	map_vbox.add_child(map_btn)
-
-	var notice_frame := PanelContainer.new()
-	notice_frame.name = "NoticeBoardProp"
-	notice_frame.position = Vector2(1132, 96)
-	notice_frame.size = Vector2(360, 460)
-	notice_frame.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_SHADOW, 3, 14, 14))
-	_head_up_view.add_child(notice_frame)
-
-	var notice_vbox := VBoxContainer.new()
-	notice_vbox.add_theme_constant_override("separation", 12)
-	notice_frame.add_child(notice_vbox)
-
-	var notice_title := Label.new()
-	notice_title.text = "總署內部通告欄"
-	notice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(notice_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_ON_DARK)
-	notice_vbox.add_child(notice_title)
-
-	var slip_1 := PanelContainer.new()
-	slip_1.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 1, 12, 10))
-	var slip_1_lbl := Label.new()
-	slip_1_lbl.text = "帝國銀行通告：梅福券一百二十億封頂展期，本季起新發債改列特別承兌國庫券。"
-	slip_1_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(slip_1_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
-	slip_1.add_child(slip_1_lbl)
-	notice_vbox.add_child(slip_1)
-
-	var slip_2 := PanelContainer.new()
-	slip_2.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.PAPER_BORDER, 1, 12, 10))
-	var slip_2_lbl := Label.new()
-	slip_2_lbl.text = "總主計長室提醒：標準審批窗口為十一時三十分至十八時整。"
-	slip_2_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(slip_2_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
-	slip_2.add_child(slip_2_lbl)
-	notice_vbox.add_child(slip_2)
-
-	var clock_frame := PanelContainer.new()
-	clock_frame.name = "WallClockProp"
-	clock_frame.position = Vector2(1524, 96)
-	clock_frame.size = Vector2(348, 224)
-	clock_frame.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, 3, 14, 12))
-	_head_up_view.add_child(clock_frame)
-
-	var clock_vbox := VBoxContainer.new()
-	clock_vbox.add_theme_constant_override("separation", 6)
-	clock_frame.add_child(clock_vbox)
-
-	var clock_title := Label.new()
-	clock_title.text = "黃銅機械掛鐘"
-	clock_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(clock_title, ThemeScript.FONT_BODY_MIN, ThemeScript.BRASS_HOVER)
-	clock_vbox.add_child(clock_title)
-
-	_clock_wall_label = Label.new()
-	_clock_wall_label.name = "WallClockLabel"
-	_clock_wall_label.text = "09:00"
-	_clock_wall_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(_clock_wall_label, 48, ThemeScript.INK_ON_DARK)
-	clock_vbox.add_child(_clock_wall_label)
-
-	var clock_hint := Label.new()
-	clock_hint.text = "審批窗口　11:30 至 18:00"
-	clock_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(clock_hint, ThemeScript.FONT_META, ThemeScript.PAPER_BORDER)
-	clock_vbox.add_child(clock_hint)
-
-	var bell_wall_btn := Button.new()
-	bell_wall_btn.text = "檢視下班停筆抉擇"
-	ThemeScript.apply_button_style(bell_wall_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_SHADOW, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 10, 6)
-	bell_wall_btn.pressed.connect(_on_open_end_of_day)
-	clock_vbox.add_child(bell_wall_btn)
-
-	var cab_frame := PanelContainer.new()
-	cab_frame.name = "ArchiveCabinetProp"
-	cab_frame.position = Vector2(1524, 344)
-	cab_frame.size = Vector2(348, 560)
-	cab_frame.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.INK_MUTED, 3, 14, 14))
-	_head_up_view.add_child(cab_frame)
-
-	var cab_vbox := VBoxContainer.new()
-	cab_vbox.add_theme_constant_override("separation", 12)
-	cab_frame.add_child(cab_vbox)
-
-	var cab_title := Label.new()
-	cab_title.text = "歷史卷宗櫃"
-	cab_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(cab_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_ON_DARK)
-	cab_vbox.add_child(cab_title)
-
-	var cab_sub := Label.new()
-	cab_sub.text = "有副手索引籤每次 15 分"
-	cab_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(cab_sub, ThemeScript.FONT_META, ThemeScript.PAPER_BORDER)
-	cab_vbox.add_child(cab_sub)
-
-	var ind_btn := Button.new()
-	ind_btn.name = "PullArchiveIndBtn"
-	ind_btn.text = "IND 抽屜　抽出 1937 基準合約"
-	ind_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ind_btn.custom_minimum_size = Vector2(0, 96)
-	ThemeScript.apply_button_style(ind_btn, ThemeScript.CARBON_LIGHT, ThemeScript.PAPER_DOC, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_BODY_MIN, 2, 12, 10)
-	ind_btn.pressed.connect(_on_pull_archive_ind)
-	cab_vbox.add_child(ind_btn)
-
-	for dept_label in ["RAL 抽屜　帝國鐵路局（暫無舊檔）", "WAR 抽屜　陸軍軍需署（暫無舊檔）", "BER 抽屜　內政與大柏林（暫無舊檔）"]:
-		var d_btn := Button.new()
-		d_btn.text = dept_label
-		d_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d_btn.custom_minimum_size = Vector2(0, 86)
-		ThemeScript.apply_button_style(d_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BG_WALNUT_DARK, ThemeScript.INK_MUTED, ThemeScript.PAPER_BORDER, ThemeScript.FONT_META, 1, 12, 8)
-		d_btn.pressed.connect(_on_empty_drawer_clicked.bind(dept_label))
-		cab_vbox.add_child(d_btn)
-
-	var deputy_frame := PanelContainer.new()
-	deputy_frame.name = "DeputyDoorProp"
-	deputy_frame.position = Vector2(420, 584)
-	deputy_frame.size = Vector2(1072, 200)
-	deputy_frame.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_SHADOW, 3, 18, 14))
-	_head_up_view.add_child(deputy_frame)
-
-	var dep_row := HBoxContainer.new()
-	dep_row.add_theme_constant_override("separation", 20)
-	deputy_frame.add_child(dep_row)
-
-	var dep_text_box := VBoxContainer.new()
-	dep_text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dep_text_box.add_theme_constant_override("separation", 8)
-	dep_row.add_child(dep_text_box)
-
-	var dep_title := Label.new()
-	dep_title.text = "門廊聯絡位　首席副手 馬丁・克勞澤（分機 102）"
-	ThemeScript.apply_label_style(dep_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_ON_DARK)
-	dep_text_box.add_child(dep_title)
-
-	var dep_desc := Label.new()
-	dep_desc.text = "可指派馬丁針對當前選取公文執行跨部會協查，每次耗時 40 分。十六時三十分後派查將影響其下班安排。"
-	dep_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(dep_desc, ThemeScript.FONT_BODY_MIN, ThemeScript.PAPER_BORDER)
-	dep_text_box.add_child(dep_desc)
-
-	var dep_btn := Button.new()
-	dep_btn.name = "DispatchDeputyWallBtn"
-	dep_btn.text = "派馬丁協查\n（40 分）"
-	dep_btn.custom_minimum_size = Vector2(220, 100)
-	ThemeScript.apply_button_style(dep_btn, ThemeScript.BRASS_PRIMARY, ThemeScript.BRASS_HOVER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_BODY, 2, 16, 10)
-	dep_btn.pressed.connect(_on_dispatch_deputy)
-	dep_row.add_child(dep_btn)
-
-	var wall_note_frame := PanelContainer.new()
-	wall_note_frame.position = Vector2(48, 812)
-	wall_note_frame.size = Vector2(1444, 92)
-	wall_note_frame.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 2, 18, 12))
-	_head_up_view.add_child(wall_note_frame)
-
-	_wall_note_label = Label.new()
-	_wall_note_label.text = "早春晨光斜照過護牆板。低頭審批前，可先檢視地圖、通告或翻閱卷宗櫃舊檔。"
-	_wall_note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(_wall_note_label, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	wall_note_frame.add_child(_wall_note_label)
-
-	var to_desk_bar := Button.new()
-	to_desk_bar.name = "ToDeskGuideBar"
-	to_desk_bar.position = Vector2(0, ThemeScript.VIEWPORT_HEIGHT - ThemeScript.GUIDE_BAR_HEIGHT - 8)
-	to_desk_bar.size = Vector2(ThemeScript.VIEWPORT_WIDTH, ThemeScript.GUIDE_BAR_HEIGHT + 8)
-	to_desk_bar.text = "▼　低頭回到辦公桌　按 S 或空白鍵切換"
-	ThemeScript.apply_button_style(to_desk_bar, ThemeScript.BRASS_PRIMARY, ThemeScript.BRASS_HOVER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 16, 6)
-	to_desk_bar.pressed.connect(_switch_to_desk)
-	_head_up_view.add_child(to_desk_bar)
-
-
-func _build_desk_view() -> void:
 	_desk_view = Control.new()
 	_desk_view.name = "DeskView"
-	_desk_view.position = Vector2(0, ThemeScript.VIEWPORT_HEIGHT)
-	_desk_view.size = Vector2(ThemeScript.VIEWPORT_WIDTH, ThemeScript.VIEWPORT_HEIGHT)
+	_desk_view.position = Vector2(0.0, float(ThemeScript.VIEWPORT_HEIGHT))
+	_desk_view.size = Vector2(float(ThemeScript.VIEWPORT_WIDTH), float(ThemeScript.VIEWPORT_HEIGHT))
+	_desk_view.mouse_filter = Control.MOUSE_FILTER_PASS
 	_world_host.add_child(_desk_view)
 
-	var desk_bg := AssetLoaderScript.create_art_slot(
-		"ART-01",
-		Vector2(ThemeScript.VIEWPORT_WIDTH, ThemeScript.VIEWPORT_HEIGHT),
-		"",
-		"",
+	_desk_backdrop = PropsScript.DeskBackdropCanvas.new()
+	_desk_view.add_child(_desk_backdrop)
+
+	_paper_prop = PropsScript.MorningPaperProp.new()
+	_paper_prop.position = Vector2(102.0, 190.0)
+	_paper_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_paper_prop)
+
+	_phone_prop = PropsScript.RotaryPhoneProp.new()
+	_phone_prop.position = Vector2(118.0, 448.0)
+	_phone_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_phone_prop)
+
+	_phone_memo_prop = PropsScript.PhoneMemoProp.new()
+	_phone_memo_prop.position = Vector2(124.0, 668.0)
+	_phone_memo_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_phone_memo_prop)
+
+	_family_photo_prop = PropsScript.FamilyPhotoProp.new()
+	_family_photo_prop.position = Vector2(126.0, 812.0)
+	_family_photo_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_family_photo_prop)
+
+	_pending_tray_prop = PropsScript.DocumentTrayProp.new("inbox", "待審公文", false)
+	_pending_tray_prop.position = Vector2(600.0, 430.0)
+	_pending_tray_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_pending_tray_prop)
+
+	_stamped_tray_prop = PropsScript.DocumentTrayProp.new("outbox", "已批公文", true)
+	_stamped_tray_prop.position = Vector2(1018.0, 430.0)
+	_stamped_tray_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_stamped_tray_prop)
+
+	_ledger_prop = PropsScript.DeskLedgerBookProp.new()
+	_ledger_prop.position = Vector2(1504.0, 344.0)
+	_ledger_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_ledger_prop)
+
+	_pocket_watch_prop = PropsScript.PocketWatchProp.new()
+	_pocket_watch_prop.position = Vector2(1548.0, 588.0)
+	_pocket_watch_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_pocket_watch_prop)
+
+	_desk_drawer_prop = PropsScript.DeskDrawerProp.new()
+	_desk_drawer_prop.position = Vector2(1420.0, 992.0)
+	_desk_drawer_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_desk_drawer_prop)
+
+
+func _build_guide_bars() -> void:
+	_view_guide_up_btn = Button.new()
+	_view_guide_up_btn.name = "ViewGuideUpBtn"
+	_view_guide_up_btn.text = "▲ 抬頭看牆面"
+	_view_guide_up_btn.position = Vector2(840.0, 14.0)
+	_view_guide_up_btn.custom_minimum_size = Vector2(240.0, 38.0)
+	_view_guide_up_btn.z_index = 25
+	ThemeScript.apply_button_style(
+		_view_guide_up_btn,
+		Color(0.17, 0.12, 0.10, 0.84),
 		ThemeScript.BG_WALNUT_MID,
-		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		ThemeScript.BRASS_HOVER,
+		ThemeScript.FONT_META,
+		1,
+		16,
+		4
+	)
+	_view_guide_up_btn.pressed.connect(func() -> void: set_camera_view(true))
+	add_child(_view_guide_up_btn)
+
+	_view_guide_down_btn = Button.new()
+	_view_guide_down_btn.name = "ViewGuideDownBtn"
+	_view_guide_down_btn.text = "▼ 低頭看桌面"
+	_view_guide_down_btn.position = Vector2(840.0, 1028.0)
+	_view_guide_down_btn.custom_minimum_size = Vector2(240.0, 38.0)
+	_view_guide_down_btn.z_index = 25
+	ThemeScript.apply_button_style(
+		_view_guide_down_btn,
+		Color(0.17, 0.12, 0.10, 0.84),
+		ThemeScript.BG_WALNUT_MID,
+		ThemeScript.BRASS_PRIMARY,
+		ThemeScript.BRASS_HOVER,
+		ThemeScript.FONT_META,
+		1,
+		16,
+		4
+	)
+	_view_guide_down_btn.pressed.connect(func() -> void: set_camera_view(false))
+	add_child(_view_guide_down_btn)
+
+	_esc_menu_btn = Button.new()
+	_esc_menu_btn.name = "EscMenuBtn"
+	_esc_menu_btn.text = "選單"
+	_esc_menu_btn.position = Vector2(1800.0, 14.0)
+	_esc_menu_btn.custom_minimum_size = Vector2(92.0, 36.0)
+	_esc_menu_btn.z_index = 26
+	ThemeScript.apply_button_style(
+		_esc_menu_btn,
+		Color(0.17, 0.12, 0.10, 0.72),
+		ThemeScript.BG_WALNUT_MID,
 		ThemeScript.BRASS_SHADOW,
 		ThemeScript.INK_ON_DARK,
-		true
+		ThemeScript.FONT_META,
+		1,
+		10,
+		4
 	)
-	_desk_view.add_child(desk_bg)
+	_esc_menu_btn.pressed.connect(toggle_system_menu)
+	add_child(_esc_menu_btn)
 
-	var to_wall_bar := Button.new()
-	to_wall_bar.name = "ToHeadUpGuideBar"
-	to_wall_bar.position = Vector2(0, 0)
-	to_wall_bar.size = Vector2(ThemeScript.VIEWPORT_WIDTH, ThemeScript.GUIDE_BAR_HEIGHT + 8)
-	to_wall_bar.text = "▲　抬頭查看牆面地圖、掛鐘與卷宗櫃　按 W 或空白鍵切換"
-	ThemeScript.apply_button_style(to_wall_bar, ThemeScript.BRASS_PRIMARY, ThemeScript.BRASS_HOVER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 16, 6)
-	to_wall_bar.pressed.connect(_switch_to_head_up)
-	_desk_view.add_child(to_wall_bar)
 
-	var left_col := VBoxContainer.new()
-	left_col.name = "LeftPropsColumn"
-	left_col.position = Vector2(32, 56)
-	left_col.size = Vector2(288, 860)
-	left_col.add_theme_constant_override("separation", 14)
-	_desk_view.add_child(left_col)
-
-	var paper_prop := PanelContainer.new()
-	paper_prop.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NEWSPAPER, ThemeScript.PAPER_BORDER, 2, 12, 10))
-	var paper_vbox := VBoxContainer.new()
-	paper_vbox.add_theme_constant_override("separation", 6)
-	paper_prop.add_child(paper_vbox)
-	var paper_lbl := Label.new()
-	paper_lbl.text = "《柏林晨報》折疊本"
-	ThemeScript.apply_label_style(paper_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
-	paper_vbox.add_child(paper_lbl)
-	var paper_btn := Button.new()
-	paper_btn.name = "ReopenMorningPaperBtn"
-	paper_btn.text = "展開重讀（0 分）"
-	ThemeScript.apply_button_style(paper_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_LEDGER, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 10, 6)
-	paper_btn.pressed.connect(_on_reopen_morning_paper)
-	paper_vbox.add_child(paper_btn)
-	left_col.add_child(paper_prop)
-
-	var phone_prop := PanelContainer.new()
-	phone_prop.name = "PhoneProp"
-	phone_prop.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_SHADOW, 2, 10, 10))
-	var phone_vbox := VBoxContainer.new()
-	phone_vbox.add_theme_constant_override("separation", 8)
-	phone_prop.add_child(phone_vbox)
-	var phone_art := AssetLoaderScript.create_art_slot(
-		"ART-05",
-		Vector2(264, 178),
-		"黑膠木轉盤電話",
-		"分機 101　102　103",
-		ThemeScript.BG_WALNUT_DARK,
-		ThemeScript.BRASS_PRIMARY,
-		ThemeScript.BRASS_SHADOW,
-		ThemeScript.INK_ON_DARK
+func _build_toast() -> void:
+	_toast_panel = PanelContainer.new()
+	_toast_panel.name = "ToastBanner"
+	_toast_panel.visible = false
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.position = Vector2(660, 62)
+	_toast_panel.custom_minimum_size = Vector2(600, 0)
+	_toast_panel.z_index = 95
+	_toast_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, 2, 20, 10)
 	)
-	phone_vbox.add_child(phone_art)
-	var phone_btn := Button.new()
-	phone_btn.name = "OpenPhoneBtn"
-	phone_btn.text = "撥打電話與聯絡卡（30 分）"
-	ThemeScript.apply_button_style(phone_btn, ThemeScript.BRASS_PRIMARY, ThemeScript.BRASS_HOVER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 10, 8)
-	phone_btn.pressed.connect(_on_open_phone)
-	phone_vbox.add_child(phone_btn)
-	left_col.add_child(phone_prop)
-
-	var memo_prop := PanelContainer.new()
-	memo_prop.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	memo_prop.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 1, 12, 10))
-	var memo_vbox := VBoxContainer.new()
-	memo_vbox.add_theme_constant_override("separation", 6)
-	memo_prop.add_child(memo_vbox)
-	var memo_title := Label.new()
-	memo_title.text = "通話備忘便籤"
-	ThemeScript.apply_label_style(memo_title, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
-	memo_vbox.add_child(memo_title)
-	_call_memo_label = Label.new()
-	_call_memo_label.text = "本季尚未通話。"
-	_call_memo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(_call_memo_label, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
-	memo_vbox.add_child(_call_memo_label)
-	left_col.add_child(memo_prop)
-
-	var desk_clock_box := PanelContainer.new()
-	desk_clock_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, 2, 12, 10))
-	var dc_vbox := VBoxContainer.new()
-	dc_vbox.add_theme_constant_override("separation", 4)
-	desk_clock_box.add_child(dc_vbox)
-	_clock_desk_label = Label.new()
-	_clock_desk_label.name = "DeskClockLabel"
-	_clock_desk_label.text = "懷錶　09:00"
-	_clock_desk_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(_clock_desk_label, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_ON_DARK)
-	dc_vbox.add_child(_clock_desk_label)
-	_desk_active_doc_label = Label.new()
-	_desk_active_doc_label.text = "待審公文　準備中"
-	_desk_active_doc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_desk_active_doc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(_desk_active_doc_label, ThemeScript.FONT_META, ThemeScript.BRASS_HOVER)
-	dc_vbox.add_child(_desk_active_doc_label)
-	left_col.add_child(desk_clock_box)
-
-	var blotter_bg := PanelContainer.new()
-	blotter_bg.position = Vector2(340, 56)
-	blotter_bg.size = Vector2(1220, 860)
-	blotter_bg.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_DESK_BLOTTER, ThemeScript.BRASS_SHADOW, 3, 0, 0))
-	_desk_view.add_child(blotter_bg)
-
-	_desk_surface_area = Control.new()
-	_desk_surface_area.name = "DeskSurfaceArea"
-	_desk_surface_area.position = Vector2(340, 56)
-	_desk_surface_area.size = Vector2(1220, 860)
-	_desk_surface_area.clip_contents = true
-	_desk_view.add_child(_desk_surface_area)
-
-	_build_desk_documents()
-
-	_red_pencil_overlay = RedPencilScript.new()
-	_red_pencil_overlay.name = "RedPencilOverlay"
-	_desk_surface_area.add_child(_red_pencil_overlay)
-
-	var right_col := VBoxContainer.new()
-	right_col.name = "RightPropsColumn"
-	right_col.position = Vector2(1580, 56)
-	right_col.size = Vector2(308, 860)
-	right_col.add_theme_constant_override("separation", 14)
-	_desk_view.add_child(right_col)
-
-	var tool_box := PanelContainer.new()
-	tool_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_SHADOW, 2, 12, 10))
-	var tool_vbox := VBoxContainer.new()
-	tool_vbox.add_theme_constant_override("separation", 8)
-	tool_box.add_child(tool_vbox)
-	var tool_title := Label.new()
-	tool_title.text = "案頭稽查工具"
-	ThemeScript.apply_label_style(tool_title, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_ON_DARK)
-	tool_vbox.add_child(tool_title)
-	_red_pencil_btn = Button.new()
-	_red_pencil_btn.name = "RedPencilToggleBtn"
-	_red_pencil_btn.text = "啟用紅鉛筆比對（30 分）"
-	ThemeScript.apply_button_style(_red_pencil_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_LEDGER, ThemeScript.RED_PENCIL_LINE, ThemeScript.RED_PENCIL_LINE, ThemeScript.FONT_META, 2, 10, 8, ThemeScript.RED_PENCIL_LINE)
-	_red_pencil_btn.pressed.connect(_on_toggle_red_pencil)
-	tool_vbox.add_child(_red_pencil_btn)
-	var tool_hint := Label.new()
-	tool_hint.text = "紅鉛筆比對無論有無矛盾皆扣 30 分。"
-	tool_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(tool_hint, ThemeScript.FONT_META, ThemeScript.PAPER_BORDER)
-	tool_vbox.add_child(tool_hint)
-	right_col.add_child(tool_box)
-
-	var scratchpad := ScratchpadScript.new()
-	right_col.add_child(scratchpad)
-
-	var quick_box := PanelContainer.new()
-	quick_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_SHADOW, 2, 12, 10))
-	var quick_vbox := VBoxContainer.new()
-	quick_vbox.add_theme_constant_override("separation", 8)
-	quick_box.add_child(quick_vbox)
-	var quick_title := Label.new()
-	quick_title.text = "卷宗與副手"
-	ThemeScript.apply_label_style(quick_title, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_ON_DARK)
-	quick_vbox.add_child(quick_title)
-	var pull_btn := Button.new()
-	pull_btn.name = "DeskPullArchiveBtn"
-	pull_btn.text = "抽 1937 基準合約（15 分）"
-	ThemeScript.apply_button_style(pull_btn, ThemeScript.CARBON_LIGHT, ThemeScript.PAPER_DOC, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 10, 7)
-	pull_btn.pressed.connect(_on_pull_archive_ind)
-	quick_vbox.add_child(pull_btn)
-	var dep_desk_btn := Button.new()
-	dep_desk_btn.name = "DeskDeputyBtn"
-	dep_desk_btn.text = "派馬丁跨部會協查（40 分）"
-	ThemeScript.apply_button_style(dep_desk_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 10, 7)
-	dep_desk_btn.pressed.connect(_on_dispatch_deputy)
-	quick_vbox.add_child(dep_desk_btn)
-	right_col.add_child(quick_box)
-
-	var bell_box := PanelContainer.new()
-	bell_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	bell_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, 2, 12, 10))
-	var bell_vbox := VBoxContainer.new()
-	bell_vbox.add_theme_constant_override("separation", 8)
-	bell_box.add_child(bell_vbox)
-	var bell_title := Label.new()
-	bell_title.text = "十八時下班鈴"
-	ThemeScript.apply_label_style(bell_title, ThemeScript.FONT_BODY_MIN, ThemeScript.BRASS_HOVER)
-	bell_vbox.add_child(bell_title)
-	var bell_desc := Label.new()
-	bell_desc.text = "隨時可檢視停筆結帳或留守加班抉擇。"
-	bell_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(bell_desc, ThemeScript.FONT_META, ThemeScript.PAPER_BORDER)
-	bell_vbox.add_child(bell_desc)
-	var bell_btn := Button.new()
-	bell_btn.name = "DeskBellBtn"
-	bell_btn.text = "敲響下班鈴・停筆抉擇"
-	ThemeScript.apply_button_style(bell_btn, ThemeScript.BRASS_PRIMARY, ThemeScript.BRASS_HOVER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 2, 10, 10)
-	bell_btn.pressed.connect(_on_open_end_of_day)
-	bell_vbox.add_child(bell_btn)
-	right_col.add_child(bell_box)
-
-	_build_stamp_tray()
+	_toast_lbl = Label.new()
+	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(_toast_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_ON_DARK)
+	_toast_panel.add_child(_toast_lbl)
+	add_child(_toast_panel)
 
 
-func _build_desk_documents() -> void:
-	var docs: Array = session.get_quarter_data().get("desk_documents", [])
-	var offsets: Array[Vector2] = [Vector2(36, 36), Vector2(636, 36)]
-	for i in range(docs.size()):
-		var doc_data: Dictionary = docs[i]
-		var card := PaperCardScript.new()
-		card.setup_desk_document(doc_data)
-		card.position = offsets[i] if i < offsets.size() else Vector2(80 + i * 60, 80)
-		card.doc_selected.connect(_on_doc_selected)
-		card.field_clicked.connect(_on_paper_field_clicked)
-		_desk_surface_area.add_child(card)
-		_paper_cards[card.doc_id] = card
-	if docs.size() > 0:
-		_selected_doc_id = str(docs[0].get("doc_id", ""))
-		_update_selected_card_frames()
+func set_camera_view(head_up: bool, instant: bool = false) -> void:
+	_is_head_up = head_up
+	var target_y: float = 0.0 if head_up else -float(ThemeScript.VIEWPORT_HEIGHT)
+	if _camera_tween != null and _camera_tween.is_valid():
+		_camera_tween.kill()
+	if instant:
+		_world_host.position.y = target_y
+	else:
+		_camera_tween = create_tween()
+		_camera_tween.set_trans(Tween.TRANS_CUBIC)
+		_camera_tween.set_ease(Tween.EASE_OUT)
+		_camera_tween.tween_property(_world_host, "position:y", target_y, 0.34)
+	_update_guide_bars()
 
 
-func _build_stamp_tray() -> void:
-	var tray := PanelContainer.new()
-	tray.name = "StampTray"
-	tray.position = Vector2(32, 934)
-	tray.size = Vector2(1856, 118)
-	tray.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, 2, 16, 10))
-	_desk_view.add_child(tray)
-
-	var main_row := HBoxContainer.new()
-	main_row.add_theme_constant_override("separation", 14)
-	tray.add_child(main_row)
-
-	var tray_info := VBoxContainer.new()
-	tray_info.custom_minimum_size = Vector2(280, 0)
-	tray_info.alignment = BoxContainer.ALIGNMENT_CENTER
-	tray_info.add_theme_constant_override("separation", 4)
-	main_row.add_child(tray_info)
-
-	var tray_art := AssetLoaderScript.create_art_slot(
-		"ART-06",
-		Vector2(260, 38),
-		"4＋1 印章托盤",
-		"",
-		ThemeScript.BG_WALNUT_MID,
-		ThemeScript.BRASS_SHADOW,
-		ThemeScript.INK_MUTED,
-		ThemeScript.INK_ON_DARK
-	)
-	tray_info.add_child(tray_art)
-
-	_stamp_tray_active_label = Label.new()
-	_stamp_tray_active_label.text = "選定公文　無"
-	ThemeScript.apply_label_style(_stamp_tray_active_label, ThemeScript.FONT_META, ThemeScript.BRASS_HOVER)
-	tray_info.add_child(_stamp_tray_active_label)
-
-	var stamps_spec: Array[Dictionary] = [
-		{"id": SimConst.STAMP_APPROVE, "word": "GENEHMIGT", "zh": "核准", "color": ThemeScript.STAMP_APPROVE, "cost": "60 分"},
-		{"id": SimConst.STAMP_REDUCE, "word": "GEKÜRZT", "zh": "核減", "color": ThemeScript.STAMP_REDUCE, "cost": "60 分"},
-		{"id": SimConst.STAMP_REJECT, "word": "ABGELEHNT", "zh": "駁回", "color": ThemeScript.STAMP_REJECT, "cost": "60 分"},
-		{"id": SimConst.STAMP_PROSECUTE, "word": "PRÜFUNG", "zh": "移送查辦", "color": ThemeScript.STAMP_PROSECUTE, "cost": "60 分"},
-		{"id": SimConst.STAMP_GREY_PEN, "word": "灰色鋼筆", "zh": "改列緩辦", "color": ThemeScript.PEN_GREY_INK, "cost": "115 分"},
-	]
-
-	for spec in stamps_spec:
-		var sid: String = str(spec["id"])
-		var color: Color = spec["color"]
-		var btn := Button.new()
-		btn.name = "StampBtn_" + sid
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 86)
-		btn.text = "%s\n%s　%s" % [str(spec["word"]), str(spec["zh"]), str(spec["cost"])]
-		ThemeScript.apply_button_style(btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_LEDGER, color, color, ThemeScript.FONT_STAMP, 3, 12, 6, color.lightened(0.2))
-		btn.pressed.connect(_on_stamp_pressed.bind(sid))
-		main_row.add_child(btn)
-		_stamp_buttons[sid] = btn
-
-	_reduce_panel = PanelContainer.new()
-	_reduce_panel.name = "ReduceAmountPanel"
-	_reduce_panel.visible = false
-	_reduce_panel.position = Vector2(560, 816)
-	_reduce_panel.size = Vector2(540, 108)
-	_reduce_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.STAMP_REDUCE, 3, 14, 10))
-	_desk_view.add_child(_reduce_panel)
-
-	var r_vbox := VBoxContainer.new()
-	r_vbox.add_theme_constant_override("separation", 6)
-	_reduce_panel.add_child(r_vbox)
-	var r_title := Label.new()
-	r_title.text = "核減金額設定（單位　億馬克）"
-	ThemeScript.apply_label_style(r_title, ThemeScript.FONT_META, ThemeScript.STAMP_REDUCE)
-	r_vbox.add_child(r_title)
-	var r_row := HBoxContainer.new()
-	r_row.add_theme_constant_override("separation", 8)
-	r_vbox.add_child(r_row)
-	_reduce_input = LineEdit.new()
-	_reduce_input.name = "ReduceInput"
-	_reduce_input.text = "0"
-	_reduce_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r_row.add_child(_reduce_input)
-	_reduce_apply_evidence_btn = Button.new()
-	_reduce_apply_evidence_btn.text = "帶入實證 6 億"
-	_reduce_apply_evidence_btn.visible = false
-	ThemeScript.apply_button_style(_reduce_apply_evidence_btn, ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.PAPER_LEDGER, ThemeScript.RED_PENCIL_LINE, ThemeScript.RED_PENCIL_LINE, ThemeScript.FONT_META, 1, 10, 4)
-	_reduce_apply_evidence_btn.pressed.connect(_on_fill_evidence_reduce)
-	r_row.add_child(_reduce_apply_evidence_btn)
-	var confirm_reduce_btn := Button.new()
-	confirm_reduce_btn.name = "ConfirmReduceBtn"
-	confirm_reduce_btn.text = "確認落章"
-	ThemeScript.apply_button_style(confirm_reduce_btn, ThemeScript.STAMP_REDUCE, ThemeScript.STAMP_REDUCE.lightened(0.1), ThemeScript.STAMP_REDUCE, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 12, 4)
-	confirm_reduce_btn.pressed.connect(_on_confirm_reduce_stamp)
-	r_row.add_child(confirm_reduce_btn)
-	var cancel_reduce_btn := Button.new()
-	cancel_reduce_btn.text = "取消"
-	ThemeScript.apply_button_style(cancel_reduce_btn, ThemeScript.PAPER_LEDGER, ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, ThemeScript.INK_SECONDARY, ThemeScript.FONT_META, 1, 10, 4)
-	cancel_reduce_btn.pressed.connect(func() -> void: _reduce_panel.visible = false; _reduce_panel_open = false)
-	r_row.add_child(cancel_reduce_btn)
+func _update_guide_bars() -> void:
+	var show_guides: bool = (not _focus_open) and (not _sys_menu_open)
+	if _view_guide_up_btn != null:
+		_view_guide_up_btn.visible = show_guides and (not _is_head_up)
+	if _view_guide_down_btn != null:
+		_view_guide_down_btn.visible = show_guides and _is_head_up
 
 
-func _build_overlays() -> void:
-	_overlay_layer = Control.new()
-	_overlay_layer.name = "OverlayLayer"
-	_overlay_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_overlay_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_overlay_layer)
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var ke := event as InputEventKey
+		if ke.keycode == KEY_ESCAPE:
+			if _save_load_overlay != null and _save_load_overlay.visible and _save_opened_from_sys:
+				_save_opened_from_sys = false
+				_save_load_overlay.visible = false
+				_system_menu_overlay.visible = true
+				_sys_menu_open = true
+			else:
+				toggle_system_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if (not _focus_open) and (not _sys_menu_open):
+			if ke.keycode == KEY_W or ke.keycode == KEY_UP:
+				set_camera_view(true)
+				get_viewport().set_input_as_handled()
+			elif ke.keycode == KEY_S or ke.keycode == KEY_DOWN:
+				set_camera_view(false)
+				get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and (not _focus_open) and (not _sys_menu_open):
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			set_camera_view(true)
+			get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			set_camera_view(false)
+			get_viewport().set_input_as_handled()
+
+
+func _build_focus_layer() -> void:
+	_focus_layer = Control.new()
+	_focus_layer.name = "FocusLayer"
+	_focus_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_focus_layer.visible = false
+	_focus_layer.z_index = 40
+	add_child(_focus_layer)
 
 	_build_morning_paper_overlay()
-	_build_budget_alloc_overlay()
-	_build_morning_filing_overlay()
+	_build_budget_overlay()
+	_build_filing_overlay()
+	_build_handover_intro_overlay()
+	_build_dossier_review_overlay()
+	_build_archive_cabinet_overlay()
 	_build_phone_overlay()
 	_build_map_zoom_overlay()
 	_build_end_of_day_overlay()
-	_build_settlement_overlay()
+	_build_notice_board_overlay()
+	_build_family_photo_overlay()
+	_build_desk_drawer_overlay()
+
+	_ledger_overlay = LedgerViewScript.new()
+	_ledger_overlay.apply_poison_requested.connect(_on_apply_poison_requested)
+	_ledger_overlay.finalize_requested.connect(_on_finalize_ledger_requested)
+	_ledger_overlay.close_requested.connect(_on_ledger_close_requested)
+	_ledger_overlay.start_settlement_requested.connect(func() -> void:
+		_ledger_return_to_review = false
+		_show_focus_view(_end_of_day_overlay)
+	)
+	_focus_layer.add_child(_ledger_overlay)
+
+	_berlin_night_overlay = BerlinNightViewScript.new()
+	_berlin_night_overlay.night_choice_selected.connect(_on_night_choice_selected)
+	_berlin_night_overlay.open_save_requested.connect(open_save_load)
+	_berlin_night_overlay.restart_requested.connect(_on_restart_quarter)
+	_focus_layer.add_child(_berlin_night_overlay)
+
+	_save_load_overlay = SaveLoadPanelScript.new()
+	_save_load_overlay.z_index = 85
+	_save_load_overlay.save_slot_requested.connect(_on_save_slot_requested)
+	_save_load_overlay.load_slot_requested.connect(_on_load_slot_requested)
+	_save_load_overlay.delete_slot_requested.connect(_on_delete_slot_requested)
+	_save_load_overlay.close_requested.connect(_on_save_load_closed)
+	add_child(_save_load_overlay)
 
 
-func _make_scrim_overlay(node_name: String) -> Array:
-	var root := ColorRect.new()
-	root.name = node_name
-	root.color = ThemeScript.OVERLAY_SCRIM
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.visible = false
-	_overlay_layer.add_child(root)
+func _build_system_menu_overlay() -> void:
+	_system_menu_overlay = ColorRect.new()
+	_system_menu_overlay.name = "SystemMenuOverlay"
+	_system_menu_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_system_menu_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_system_menu_overlay.visible = false
+	_system_menu_overlay.z_index = 80
+	add_child(_system_menu_overlay)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
-	return [root, center]
+	_system_menu_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_LEDGER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		34,
+		26
+	)
+	frame[0].custom_minimum_size = Vector2(460, 0)
+	center.add_child(frame[0])
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	frame[1].add_child(vbox)
+
+	var title := Label.new()
+	title.text = "系統選單"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	vbox.add_child(title)
+
+	var btn_specs: Array[Array] = [
+		["SysSaveBtn", "存檔", func() -> void: _open_save_from_sys()],
+		["SysLoadBtn", "讀檔", func() -> void: _open_save_from_sys()],
+		["SysRestartBtn", "重開本季", func() -> void: _on_restart_from_sys()],
+		["SysResumeBtn", "返回辦公桌", func() -> void: toggle_system_menu()],
+	]
+	for spec in btn_specs:
+		var b := Button.new()
+		b.name = str(spec[0])
+		b.text = str(spec[1])
+		b.custom_minimum_size = Vector2(0, 50)
+		ThemeScript.apply_button_style(b, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 8)
+		b.pressed.connect(spec[2])
+		vbox.add_child(b)
+
+
+func toggle_system_menu() -> void:
+	_sys_menu_open = not _sys_menu_open
+	_system_menu_overlay.visible = _sys_menu_open
+	_update_guide_bars()
+
+
+func _open_save_from_sys() -> void:
+	_save_opened_from_sys = true
+	_system_menu_overlay.visible = false
+	_save_load_overlay.refresh_slots()
+	_save_load_overlay.visible = true
+
+
+func _on_save_load_closed() -> void:
+	_save_load_overlay.visible = false
+	if _save_opened_from_sys:
+		_save_opened_from_sys = false
+		_system_menu_overlay.visible = true
+		_sys_menu_open = true
+	_update_guide_bars()
+
+
+func _on_restart_from_sys() -> void:
+	_sys_menu_open = false
+	_system_menu_overlay.visible = false
+	_on_restart_quarter()
 
 
 func _build_morning_paper_overlay() -> void:
-	var pair: Array = _make_scrim_overlay("MorningPaperOverlay")
-	_morning_paper_overlay = pair[0]
-	var center: CenterContainer = pair[1]
+	_morning_paper_overlay = ColorRect.new()
+	_morning_paper_overlay.name = "MorningPaperOverlay"
+	_morning_paper_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_morning_paper_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_morning_paper_overlay.visible = false
+	_focus_layer.add_child(_morning_paper_overlay)
 
-	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(ThemeScript.PAPER_NEWSPAPER, ThemeScript.INK_PRIMARY, ThemeScript.PAPER_BORDER, 6, 36, 28)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_morning_paper_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_NEWSPAPER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.INK_PRIMARY,
+		8,
+		40,
+		28
+	)
 	frame[0].custom_minimum_size = Vector2(1060, 0)
 	center.add_child(frame[0])
 
@@ -722,61 +547,221 @@ func _build_morning_paper_overlay() -> void:
 	frame[1].add_child(vbox)
 
 	var masthead := Label.new()
-	masthead.text = "《柏林晨報》　1938 年早春號"
+	masthead.text = "《柏林晨報》"
 	masthead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(masthead, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
+	ThemeScript.apply_label_style(masthead, ThemeScript.FONT_HEADLINE, ThemeScript.INK_PRIMARY)
 	vbox.add_child(masthead)
 
-	var paper_data: Dictionary = session.get_quarter_data().get("morning_paper", {})
-	var headline := Label.new()
-	headline.text = str(paper_data.get("headline", ""))
-	headline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(headline, ThemeScript.FONT_HEADLINE, ThemeScript.INK_PRIMARY)
-	vbox.add_child(headline)
+	var doc_date_lbl := Label.new()
+	doc_date_lbl.text = str(session.get_quarter_data().get("period_title", ""))
+	doc_date_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(doc_date_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+	vbox.add_child(doc_date_lbl)
 
 	var rule := ColorRect.new()
 	rule.color = ThemeScript.INK_PRIMARY
-	rule.custom_minimum_size = Vector2(0, 2)
+	rule.custom_minimum_size = Vector2(0, 3)
 	vbox.add_child(rule)
 
-	var illus_center := CenterContainer.new()
-	vbox.add_child(illus_center)
-	var illus := AssetLoaderScript.create_art_slot(
-		"ART-03",
-		Vector2(640, 360),
-		"炭筆水洗紀實插畫框",
-		"早春柏林工業擴產紀實",
-		ThemeScript.PAPER_NEWSPAPER,
-		ThemeScript.INK_SECONDARY,
-		ThemeScript.PAPER_BORDER,
-		ThemeScript.INK_PRIMARY
-	)
-	illus_center.add_child(illus)
+	var mp: Dictionary = session.get_quarter_data().get("morning_paper", {})
+	var doc_head_lbl := Label.new()
+	doc_head_lbl.text = str(mp.get("headline", ""))
+	doc_head_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(doc_head_lbl, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+	vbox.add_child(doc_head_lbl)
 
-	var cold_brief := Label.new()
-	cold_brief.text = str(paper_data.get("cold_brief", ""))
-	cold_brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(cold_brief, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	vbox.add_child(cold_brief)
+	var doc_brief_lbl := Label.new()
+	doc_brief_lbl.text = str(mp.get("cold_brief", ""))
+	doc_brief_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(doc_brief_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_SECONDARY)
+	vbox.add_child(doc_brief_lbl)
 
-	var btn_row := CenterContainer.new()
+	vbox.add_child(_make_newspaper_illustration())
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_END
 	vbox.add_child(btn_row)
-	var fold_btn := Button.new()
-	fold_btn.name = "FoldMorningPaperBtn"
-	fold_btn.text = "折好放回桌角"
-	fold_btn.custom_minimum_size = Vector2(280, 52)
-	ThemeScript.apply_button_style(fold_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 24, 10)
-	fold_btn.pressed.connect(_on_fold_morning_paper)
-	btn_row.add_child(fold_btn)
+
+	var close_btn := Button.new()
+	close_btn.name = "CloseMorningPaperBtn"
+	close_btn.text = "折好放回桌角"
+	close_btn.custom_minimum_size = Vector2(210, 50)
+	ThemeScript.apply_button_style(close_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 18, 10)
+	close_btn.pressed.connect(_on_morning_paper_closed)
+	btn_row.add_child(close_btn)
 
 
-func _build_budget_alloc_overlay() -> void:
-	var pair: Array = _make_scrim_overlay("BudgetAllocOverlay")
-	_budget_alloc_overlay = pair[0]
-	var center: CenterContainer = pair[1]
+func _make_newspaper_illustration() -> Control:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(960, 220)
+	panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.INK_SECONDARY, 1, 12, 12))
+	var art := Control.new()
+	art.custom_minimum_size = Vector2(920, 190)
+	art.draw.connect(func() -> void:
+		var w: float = art.size.x
+		var h: float = art.size.y
+		art.draw_rect(Rect2(0, 0, w, h), Color("#DDD4BE"), true)
+		var ground_y: float = h - 26.0
+		art.draw_rect(Rect2(0, ground_y, w, 26.0), ThemeScript.INK_SECONDARY, true)
+		var smoke_col := Color(0.32, 0.29, 0.27, 0.28)
+		for i in range(8):
+			var bx: float = 48.0 + float(i) * 108.0
+			var bw: float = 76.0 if i % 2 == 0 else 64.0
+			var bh: float = 68.0 + float((i * 29) % 52)
+			art.draw_rect(Rect2(bx, ground_y - bh, bw, bh), ThemeScript.INK_PRIMARY.lightened(0.08 if i % 2 == 0 else 0.0), true)
+			art.draw_colored_polygon(PackedVector2Array([
+				Vector2(bx, ground_y - bh),
+				Vector2(bx + bw * 0.5, ground_y - bh - 18.0),
+				Vector2(bx + bw, ground_y - bh),
+			]), ThemeScript.INK_SECONDARY)
+			if i % 2 == 0:
+				var sx: float = bx + bw * 0.65
+				var sy: float = ground_y - bh - 56.0
+				art.draw_rect(Rect2(sx - 6.0, sy, 12.0, 56.0), ThemeScript.INK_PRIMARY, true)
+				art.draw_circle(Vector2(sx + 10.0, sy - 8.0), 11.0, smoke_col)
+				art.draw_circle(Vector2(sx + 28.0, sy - 16.0), 15.0, Color(0.32, 0.29, 0.27, 0.20))
+				art.draw_circle(Vector2(sx + 50.0, sy - 24.0), 18.0, Color(0.32, 0.29, 0.27, 0.13))
+			for wy in range(2):
+				for wx in range(3):
+					art.draw_rect(Rect2(bx + 12.0 + float(wx) * 18.0, ground_y - bh + 16.0 + float(wy) * 20.0, 10.0, 12.0), Color("#DDD4BE"), true)
+	)
+	panel.add_child(art)
+	return panel
 
-	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(ThemeScript.PAPER_DOC, ThemeScript.INK_PRIMARY, ThemeScript.PAPER_BORDER, 6, 32, 24)
+
+func _build_budget_overlay() -> void:
+	_budget_overlay = ColorRect.new()
+	_budget_overlay.name = "BudgetAllocOverlay"
+	_budget_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_budget_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_budget_overlay.visible = false
+	_focus_layer.add_child(_budget_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_budget_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_LEDGER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		34,
+		26
+	)
+	frame[0].custom_minimum_size = Vector2(1060, 0)
+	center.add_child(frame[0])
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	frame[1].add_child(vbox)
+
+	var title := Label.new()
+	title.text = "年度資源分配指令"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	vbox.add_child(title)
+
+	var items: Array[Array] = [
+		["WAR", "軍工配額", 35.0, ThemeScript.STAMP_REJECT],
+		["IND", "重工擴產", 30.0, ThemeScript.STAMP_REDUCE],
+		["CIVIL", "民生保供", 25.0, ThemeScript.STAMP_APPROVE],
+		["RESERVE", "戰略儲備", 10.0, ThemeScript.BRASS_SHADOW],
+	]
+	for item in items:
+		var key: String = str(item[0])
+		var zh: String = str(item[1])
+		var init_v: float = float(item[2])
+		var accent: Color = item[3]
+		var block := VBoxContainer.new()
+		block.add_theme_constant_override("separation", 4)
+		vbox.add_child(block)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		block.add_child(row)
+		var lbl := Label.new()
+		lbl.text = zh
+		lbl.custom_minimum_size = Vector2(120, 0)
+		ThemeScript.apply_label_style(lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+		row.add_child(lbl)
+		var slider := HSlider.new()
+		slider.name = "BudgetSlider_" + key
+		slider.min_value = 0.0
+		slider.max_value = 80.0
+		slider.step = 1.0
+		slider.value = init_v
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ThemeScript.apply_slider_style(slider, accent)
+		slider.value_changed.connect(func(_v: float) -> void: _update_budget_readout())
+		row.add_child(slider)
+		var ledger_v := Label.new()
+		ledger_v.custom_minimum_size = Vector2(72, 0)
+		ledger_v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		ThemeScript.apply_label_style(ledger_v, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
+		row.add_child(ledger_v)
+		var ledger_eff := Label.new()
+		ledger_eff.custom_minimum_size = Vector2(310, 0)
+		ledger_eff.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		ThemeScript.apply_label_style(ledger_eff, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+		row.add_child(ledger_eff)
+		_budget_sliders[key] = slider
+		_budget_val_labels[key] = ledger_v
+		_budget_effect_labels[key] = ledger_eff
+
+	var helper_row := HBoxContainer.new()
+	helper_row.add_theme_constant_override("separation", 12)
+	vbox.add_child(helper_row)
+
+	var fill_btn := Button.new()
+	fill_btn.name = "FillRemainBudgetBtn"
+	fill_btn.text = "補齊剩餘"
+	ThemeScript.apply_button_style(fill_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 14, 6)
+	fill_btn.pressed.connect(_on_budget_fill_remaining)
+	helper_row.add_child(fill_btn)
+
+	var reset_btn := Button.new()
+	reset_btn.name = "ResetBudgetBtn"
+	reset_btn.text = "恢復預設"
+	ThemeScript.apply_button_style(reset_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 14, 6)
+	reset_btn.pressed.connect(_on_budget_reset_defaults)
+	helper_row.add_child(reset_btn)
+
+	_budget_hint_lbl = Label.new()
+	_budget_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_budget_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ThemeScript.apply_label_style(_budget_hint_lbl, ThemeScript.FONT_MONO, ThemeScript.INK_SECONDARY)
+	helper_row.add_child(_budget_hint_lbl)
+
+	_budget_submit_btn = Button.new()
+	_budget_submit_btn.name = "SubmitBudgetBtn"
+	_budget_submit_btn.text = "簽發切餅令"
+	_budget_submit_btn.custom_minimum_size = Vector2(0, 52)
+	ThemeScript.apply_button_style(_budget_submit_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_SUBHEAD, 2, 18, 10)
+	_budget_submit_btn.pressed.connect(_on_budget_submitted)
+	vbox.add_child(_budget_submit_btn)
+	_update_budget_readout()
+
+
+func _build_filing_overlay() -> void:
+	_filing_overlay = ColorRect.new()
+	_filing_overlay.name = "MorningFilingOverlay"
+	_filing_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_filing_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_filing_overlay.visible = false
+	_focus_layer.add_child(_filing_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_filing_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_DOC,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		34,
+		26
+	)
 	frame[0].custom_minimum_size = Vector2(760, 0)
 	center.add_child(frame[0])
 
@@ -785,323 +770,2113 @@ func _build_budget_alloc_overlay() -> void:
 	frame[1].add_child(vbox)
 
 	var title := Label.new()
-	title.text = "季度總預算切餅令　09:00 至 10:30"
+	title.text = "晨間收發核對"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
 	vbox.add_child(title)
 
-	var desc := Label.new()
-	desc.text = "請分配四大部門季度占比，合計須為 100。核定後掛鐘將推進 90 分鐘。"
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(desc, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
-	vbox.add_child(desc)
+	var doc_body := Label.new()
+	doc_body.text = "兩份待審卷宗已放入桌面收件木盤，副手已完成索引歸檔。"
+	doc_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(doc_body, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	vbox.add_child(doc_body)
 
-	var depts: Array[Dictionary] = [
-		{"key": "WAR", "label": "陸軍軍需署（WAR）", "val": 35},
-		{"key": "IND", "label": "工業與能源部（IND）", "val": 30},
-		{"key": "CIVIL", "label": "內政民生物資（CIVIL）", "val": 25},
-		{"key": "RESERVE", "label": "國庫機動預備（RESERVE）", "val": 10},
+	var start_btn := Button.new()
+	start_btn.name = "StartReviewBtn"
+	start_btn.text = "開始審批"
+	start_btn.custom_minimum_size = Vector2(0, 50)
+	ThemeScript.apply_button_style(start_btn, ThemeScript.STAMP_APPROVE, ThemeScript.STAMP_APPROVE.lightened(0.1), ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_SUBHEAD, 2, 18, 10)
+	start_btn.pressed.connect(_on_filing_completed)
+	vbox.add_child(start_btn)
+
+
+func _build_handover_intro_overlay() -> void:
+	_handover_intro_overlay = ColorRect.new()
+	_handover_intro_overlay.name = "HandoverIntroOverlay"
+	_handover_intro_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_handover_intro_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_handover_intro_overlay.visible = false
+	_focus_layer.add_child(_handover_intro_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_handover_intro_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_LEDGER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		40,
+		30
+	)
+	frame[0].custom_minimum_size = Vector2(920, 0)
+	center.add_child(frame[0])
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	frame[1].add_child(vbox)
+
+	var handover: Dictionary = session.get_quarter_data().get("handover_note", {})
+	var doc_title := Label.new()
+	doc_title.text = str(handover.get("title", "前任總主計長交接便箋"))
+	doc_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(doc_title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	vbox.add_child(doc_title)
+
+	var doc_date := Label.new()
+	doc_date.text = str(handover.get("date_label", ""))
+	doc_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(doc_date, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+	vbox.add_child(doc_date)
+
+	var rule := ColorRect.new()
+	rule.color = ThemeScript.INK_PRIMARY
+	rule.custom_minimum_size = Vector2(0, 2)
+	vbox.add_child(rule)
+
+	_narrative_handover_intro_body = Label.new()
+	_narrative_handover_intro_body.name = "narrative_handover_intro_body"
+	_narrative_handover_intro_body.text = str(handover.get("body", ""))
+	_narrative_handover_intro_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_handover_intro_body.add_theme_constant_override("line_spacing", 8)
+	ThemeScript.apply_label_style(_narrative_handover_intro_body, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	vbox.add_child(_narrative_handover_intro_body)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_END
+	vbox.add_child(btn_row)
+
+	var accept_btn := Button.new()
+	accept_btn.name = "AcceptHandoverBtn"
+	accept_btn.text = "收下便箋"
+	accept_btn.custom_minimum_size = Vector2(180, 50)
+	ThemeScript.apply_button_style(accept_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 18, 10)
+	accept_btn.pressed.connect(func() -> void:
+		close_focus()
+		_show_toast("公文已送入收件木盤")
+	)
+	btn_row.add_child(accept_btn)
+
+
+func _build_dossier_review_overlay() -> void:
+	_dossier_overlay = Control.new()
+	_dossier_overlay.name = "DossierReviewOverlay"
+	_dossier_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dossier_overlay.visible = false
+	_focus_layer.add_child(_dossier_overlay)
+
+	var blotter_bg := ColorRect.new()
+	blotter_bg.color = ThemeScript.BG_DESK_BLOTTER
+	blotter_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dossier_overlay.add_child(blotter_bg)
+
+	var border_frame := Panel.new()
+	border_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	border_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	border_frame.add_theme_stylebox_override("panel", ThemeScript.make_box(Color(0, 0, 0, 0), ThemeScript.BG_WALNUT_DARK, 18))
+	_dossier_overlay.add_child(border_frame)
+
+	var top_bar := PanelContainer.new()
+	top_bar.position = Vector2(28, 22)
+	top_bar.size = Vector2(1864, 58)
+	top_bar.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_SHADOW, 2, 16, 8))
+	_dossier_overlay.add_child(top_bar)
+
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 12)
+	top_bar.add_child(top_row)
+
+	var bar_title := Label.new()
+	bar_title.text = "案頭審閱"
+	ThemeScript.apply_label_style(bar_title, ThemeScript.FONT_SUBHEAD, ThemeScript.BRASS_HOVER)
+	top_row.add_child(bar_title)
+
+	for doc_entry in session.get_quarter_data().get("desk_documents", []):
+		var doc_id: String = str(doc_entry.get("doc_id", ""))
+		var tab_btn := Button.new()
+		tab_btn.name = "OpenDocBtn_" + doc_id
+		tab_btn.text = doc_id
+		ThemeScript.apply_button_style(tab_btn, ThemeScript.FOLDER_KRAFT, ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 12, 6)
+		tab_btn.pressed.connect(func() -> void: open_desk_document(doc_id))
+		top_row.add_child(tab_btn)
+
+	var arch_btn := Button.new()
+	arch_btn.name = "OpenCabinetFromDeskBtn"
+	arch_btn.text = "卷宗櫃"
+	ThemeScript.apply_button_style(arch_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 14, 6)
+	arch_btn.pressed.connect(open_archive_cabinet)
+	top_row.add_child(arch_btn)
+
+	var ledger_btn := Button.new()
+	ledger_btn.name = "OpenLedgerFromDeskBtn"
+	ledger_btn.text = "翻帳本"
+	ThemeScript.apply_button_style(ledger_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_SHADOW, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 14, 6)
+	ledger_btn.pressed.connect(func() -> void:
+		_ledger_return_to_review = true
+		open_ledger_book("books")
+	)
+	top_row.add_child(ledger_btn)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.add_child(spacer)
+
+	var back_btn := Button.new()
+	back_btn.name = "BackToOfficeBtn"
+	back_btn.text = "返回案頭"
+	ThemeScript.apply_button_style(back_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 2, 16, 6)
+	back_btn.pressed.connect(close_focus)
+	top_row.add_child(back_btn)
+
+	_review_desk_area = Control.new()
+	_review_desk_area.name = "ReviewDeskArea"
+	_review_desk_area.position = REVIEW_DESK_BASE_POS
+	_review_desk_area.size = Vector2(1864, 836)
+	_review_desk_area.mouse_filter = Control.MOUSE_FILTER_PASS
+	_dossier_overlay.add_child(_review_desk_area)
+
+	_red_pencil_overlay = RedPencilOverlayScript.new()
+	_red_pencil_overlay.name = "RedPencilOverlay"
+	_red_pencil_overlay.z_index = 25
+	_review_desk_area.add_child(_red_pencil_overlay)
+
+	_stamp_dock = PanelContainer.new()
+	_stamp_dock.name = "StampDock"
+	_stamp_dock.position = Vector2(340, 1090)
+	_stamp_dock.size = Vector2(1240, 118)
+	_stamp_dock.visible = false
+	_stamp_dock.z_index = 35
+	_stamp_dock.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, 3, 18, 10))
+	_dossier_overlay.add_child(_stamp_dock)
+
+	var dock_row := HBoxContainer.new()
+	dock_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	dock_row.add_theme_constant_override("separation", 14)
+	_stamp_dock.add_child(dock_row)
+
+	var stamp_specs: Array[Array] = [
+		[SimConst.STAMP_APPROVE, "核准", "GENEHMIGT", ThemeScript.STAMP_APPROVE, false],
+		[SimConst.STAMP_REDUCE, "核減", "GEKÜRZT", ThemeScript.STAMP_REDUCE, false],
+		[SimConst.STAMP_REJECT, "駁回", "ABGELEHNT", ThemeScript.STAMP_REJECT, false],
+		[SimConst.STAMP_PROSECUTE, "移送查辦", "PRÜFUNG", ThemeScript.STAMP_PROSECUTE, false],
+		[SimConst.STAMP_GREY_PEN, "灰色鋼筆", "ÄNDERUNG", ThemeScript.PEN_GREY_INK, true],
+	]
+	for spec in stamp_specs:
+		var s_id: String = str(spec[0])
+		var s_zh: String = str(spec[1])
+		var s_seal: String = str(spec[2])
+		var s_col: Color = spec[3]
+		var is_grey: bool = bool(spec[4])
+		var btn := PropsScript.StampToolButton.new(s_id, s_zh, s_seal, s_col, is_grey)
+		btn.stamp_clicked.connect(_on_stamp_tool_pressed)
+		btn.stamp_drag_started.connect(_on_stamp_drag_started)
+		btn.stamp_drag_moved.connect(_on_stamp_drag_moved)
+		btn.stamp_drag_released.connect(_on_stamp_drag_released)
+		dock_row.add_child(btn)
+		_stamp_buttons[s_id] = btn
+
+	_red_pencil_btn = PropsScript.RedPencilButton.new()
+	_red_pencil_btn.pressed.connect(_toggle_red_pencil_mode)
+	dock_row.add_child(_red_pencil_btn)
+
+	_stamp_drag_ghost = PropsScript.StampDragGhost.new()
+	_dossier_overlay.add_child(_stamp_drag_ghost)
+
+	_build_stamp_popover()
+
+
+func _build_stamp_popover() -> void:
+	_stamp_popover = PanelContainer.new()
+	_stamp_popover.name = "StampAmountPopover"
+	_stamp_popover.visible = false
+	_stamp_popover.z_index = 45
+	_stamp_popover.position = Vector2(690, 720)
+	_stamp_popover.custom_minimum_size = Vector2(540, 0)
+	_stamp_popover.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_LEDGER, ThemeScript.BRASS_PRIMARY, 3, 20, 16))
+	_dossier_overlay.add_child(_stamp_popover)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	_stamp_popover.add_child(vbox)
+
+	_popover_title = Label.new()
+	_popover_title.text = "核定金額"
+	ThemeScript.apply_label_style(_popover_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+	vbox.add_child(_popover_title)
+
+	var slider_row := HBoxContainer.new()
+	slider_row.add_theme_constant_override("separation", 12)
+	vbox.add_child(slider_row)
+
+	_popover_slider = HSlider.new()
+	_popover_slider.min_value = 0.0
+	_popover_slider.max_value = 40.0
+	_popover_slider.step = 1.0
+	_popover_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_slider_style(_popover_slider, ThemeScript.STAMP_REDUCE)
+	_popover_slider.value_changed.connect(func(v: float) -> void:
+		_popover_val_lbl.text = "%.0f 億" % v
+	)
+	slider_row.add_child(_popover_slider)
+
+	_popover_val_lbl = Label.new()
+	_popover_val_lbl.text = "0 億"
+	_popover_val_lbl.custom_minimum_size = Vector2(72, 0)
+	_popover_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ThemeScript.apply_label_style(_popover_val_lbl, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
+	slider_row.add_child(_popover_val_lbl)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(btn_row)
+
+	_popover_preset_btn = Button.new()
+	_popover_preset_btn.text = "依實證核減"
+	ThemeScript.apply_button_style(_popover_preset_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.STAMP_REDUCE, ThemeScript.STAMP_REDUCE, ThemeScript.FONT_META, 1, 12, 6)
+	_popover_preset_btn.pressed.connect(_on_popover_preset_pressed)
+	btn_row.add_child(_popover_preset_btn)
+
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_row.add_child(sp)
+
+	var cancel_btn := Button.new()
+	cancel_btn.text = "取消"
+	ThemeScript.apply_button_style(cancel_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 14, 6)
+	cancel_btn.pressed.connect(func() -> void: _stamp_popover.visible = false)
+	btn_row.add_child(cancel_btn)
+
+	var confirm_btn := Button.new()
+	confirm_btn.name = "ConfirmStampAmountBtn"
+	confirm_btn.text = "落章確認"
+	ThemeScript.apply_button_style(confirm_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 2, 16, 6)
+	confirm_btn.pressed.connect(_on_popover_confirm_pressed)
+	btn_row.add_child(confirm_btn)
+
+
+func _build_archive_cabinet_overlay() -> void:
+	_archive_overlay = ColorRect.new()
+	_archive_overlay.name = "ArchiveCabinetOverlay"
+	_archive_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_archive_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_archive_overlay.visible = false
+	_focus_layer.add_child(_archive_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_archive_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.BG_WALNUT_MID,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		28,
+		24
+	)
+	frame[0].custom_minimum_size = Vector2(1020, 580)
+	center.add_child(frame[0])
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 16)
+	frame[1].add_child(vbox)
+
+	var top_row := HBoxContainer.new()
+	vbox.add_child(top_row)
+
+	var title := Label.new()
+	title.text = "部會卷宗櫃"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_ON_DARK)
+	top_row.add_child(title)
+
+	var close_btn := Button.new()
+	close_btn.text = "關閉"
+	ThemeScript.apply_button_style(close_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 14, 6)
+	close_btn.pressed.connect(close_focus)
+	top_row.add_child(close_btn)
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 18)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(body)
+
+	var drawer_col := VBoxContainer.new()
+	drawer_col.custom_minimum_size = Vector2(220, 0)
+	drawer_col.add_theme_constant_override("separation", 10)
+	body.add_child(drawer_col)
+
+	var depts: Array[Array] = [
+		["IND", "IND 工業部"],
+		["BER", "BER 柏林市政"],
+		["WAR", "WAR 國防軍務"],
+		["FIN", "FIN 財政總署"],
 	]
 	for d in depts:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		var lbl := Label.new()
-		lbl.text = str(d["label"])
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ThemeScript.apply_label_style(lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-		row.add_child(lbl)
-		var spin := SpinBox.new()
-		spin.min_value = 0
-		spin.max_value = 100
-		spin.step = 1
-		spin.value = int(d["val"])
-		spin.custom_minimum_size = Vector2(140, 40)
-		spin.value_changed.connect(_on_alloc_spin_changed)
-		row.add_child(spin)
-		_alloc_spins[str(d["key"])] = spin
-		vbox.add_child(row)
+		var code: String = str(d[0])
+		var lbl: String = str(d[1])
+		var d_btn := Button.new()
+		d_btn.name = "ArchiveDrawerBtn_" + code
+		d_btn.text = lbl
+		d_btn.custom_minimum_size = Vector2(0, 56)
+		ThemeScript.apply_button_style(d_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_SHADOW, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 12, 8)
+		d_btn.pressed.connect(func() -> void:
+			_archive_selected_dept = code
+			_refresh_archive_drawer()
+		)
+		drawer_col.add_child(d_btn)
+		_archive_dept_btns[code] = d_btn
 
-	_alloc_sum_label = Label.new()
-	_alloc_sum_label.text = "目前合計　100"
-	_alloc_sum_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ThemeScript.apply_label_style(_alloc_sum_label, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
-	vbox.add_child(_alloc_sum_label)
+	var list_panel := PanelContainer.new()
+	list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.CARBON_LIGHT, ThemeScript.INK_SECONDARY, 2, 18, 16))
+	body.add_child(list_panel)
 
-	var submit_btn := Button.new()
-	submit_btn.name = "SubmitBudgetAllocBtn"
-	submit_btn.text = "簽核切餅令並進入晨間核對（90 分）"
-	submit_btn.custom_minimum_size = Vector2(0, 50)
-	ThemeScript.apply_button_style(submit_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
-	submit_btn.pressed.connect(_on_submit_budget_alloc)
-	vbox.add_child(submit_btn)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_panel.add_child(scroll)
+
+	_archive_list_box = VBoxContainer.new()
+	_archive_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_archive_list_box.add_theme_constant_override("separation", 12)
+	scroll.add_child(_archive_list_box)
+	_refresh_archive_drawer()
 
 
-func _build_morning_filing_overlay() -> void:
-	var pair: Array = _make_scrim_overlay("MorningFilingOverlay")
-	_morning_filing_overlay = pair[0]
-	var center: CenterContainer = pair[1]
+func _build_phone_overlay() -> void:
+	_phone_overlay = ColorRect.new()
+	_phone_overlay.name = "PhoneOverlay"
+	_phone_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_phone_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_phone_overlay.visible = false
+	_focus_layer.add_child(_phone_overlay)
 
-	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(ThemeScript.PAPER_DOC, ThemeScript.INK_PRIMARY, ThemeScript.PAPER_BORDER, 6, 32, 24)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_phone_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_LEDGER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		28,
+		22
+	)
+	frame[0].custom_minimum_size = Vector2(1420, 680)
+	center.add_child(frame[0])
+
+	var root_vbox := VBoxContainer.new()
+	root_vbox.add_theme_constant_override("separation", 12)
+	frame[1].add_child(root_vbox)
+
+	var top_row := HBoxContainer.new()
+	root_vbox.add_child(top_row)
+
+	var header := Label.new()
+	header.text = "直通分機"
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(header, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	top_row.add_child(header)
+
+	var hangup_btn := Button.new()
+	hangup_btn.name = "HangupPhoneBtn"
+	hangup_btn.text = "掛斷"
+	ThemeScript.apply_button_style(hangup_btn, ThemeScript.STAMP_REJECT, ThemeScript.STAMP_REJECT.lightened(0.1), ThemeScript.BRASS_SHADOW, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 18, 6)
+	hangup_btn.pressed.connect(close_focus)
+	top_row.add_child(hangup_btn)
+
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override("separation", 20)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vbox.add_child(split)
+
+	var left_col := VBoxContainer.new()
+	left_col.custom_minimum_size = Vector2(240, 0)
+	left_col.add_theme_constant_override("separation", 10)
+	split.add_child(left_col)
+
+	_phone_portrait = PropsScript.PortraitSilhouette.new("PORTRAIT-01", "berg")
+	_phone_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	left_col.add_child(_phone_portrait)
+
+	_dialogue_speaker_lbl = Label.new()
+	_dialogue_speaker_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_dialogue_speaker_lbl, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+	left_col.add_child(_dialogue_speaker_lbl)
+
+	_dialogue_role_lbl = Label.new()
+	_dialogue_role_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_dialogue_role_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+	left_col.add_child(_dialogue_role_lbl)
+
+	var ext_col := VBoxContainer.new()
+	ext_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	ext_col.add_theme_constant_override("separation", 8)
+	left_col.add_child(ext_col)
+
+	var ext_specs: Array[Array] = [
+		["101", "101 貝爾格"],
+		["102", "102 馬丁"],
+		["103", "103 迪特里希"],
+	]
+	for spec in ext_specs:
+		var ext_id: String = str(spec[0])
+		var ext_label: String = str(spec[1])
+		var e_btn := Button.new()
+		e_btn.name = "ExtBtn_" + ext_id
+		e_btn.text = ext_label
+		e_btn.custom_minimum_size = Vector2(216, 42)
+		e_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ThemeScript.apply_button_style(e_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 1, 14, 6)
+		e_btn.pressed.connect(func() -> void:
+			_phone_selected_ext = ext_id
+			_refresh_phone_view()
+		)
+		ext_col.add_child(e_btn)
+
+	_martin_audit_btn = Button.new()
+	_martin_audit_btn.name = "DispatchMartinAuditBtn"
+	_martin_audit_btn.text = "派馬丁協查"
+	_martin_audit_btn.custom_minimum_size = Vector2(0, 44)
+	_martin_audit_btn.visible = false
+	ThemeScript.apply_button_style(_martin_audit_btn, ThemeScript.STAMP_REDUCE, ThemeScript.STAMP_REDUCE.lightened(0.1), ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 12, 6)
+	_martin_audit_btn.pressed.connect(_on_martin_audit_pressed)
+	left_col.add_child(_martin_audit_btn)
+
+	var mid_col := VBoxContainer.new()
+	mid_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid_col.add_theme_constant_override("separation", 10)
+	split.add_child(mid_col)
+
+	var transcript_panel := PanelContainer.new()
+	transcript_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	transcript_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 2, 20, 16))
+	mid_col.add_child(transcript_panel)
+
+	var msg_scroll := ScrollContainer.new()
+	msg_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	transcript_panel.add_child(msg_scroll)
+
+	_dialogue_history_box = VBoxContainer.new()
+	_dialogue_history_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dialogue_history_box.add_theme_constant_override("separation", 12)
+	msg_scroll.add_child(_dialogue_history_box)
+
+	_dialogue_choices_box = VBoxContainer.new()
+	_dialogue_choices_box.add_theme_constant_override("separation", 8)
+	mid_col.add_child(_dialogue_choices_box)
+
+	_phone_receipt_panel = PanelContainer.new()
+	_phone_receipt_panel.name = "PhoneReceiptBar"
+	_phone_receipt_panel.visible = false
+	_phone_receipt_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.STAMP_APPROVE, 2, 16, 10))
+	mid_col.add_child(_phone_receipt_panel)
+
+	_receipt_phone_lbl = Label.new()
+	_receipt_phone_lbl.name = "receipt_phone_lbl"
+	_receipt_phone_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(_receipt_phone_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_APPROVE)
+	_phone_receipt_panel.add_child(_receipt_phone_lbl)
+
+	var card_col := VBoxContainer.new()
+	card_col.custom_minimum_size = Vector2(340, 0)
+	card_col.add_theme_constant_override("separation", 10)
+	split.add_child(card_col)
+
+	var card_panel := PanelContainer.new()
+	card_panel.name = "ContactCardPanel"
+	card_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.CARBON_LIGHT, ThemeScript.INK_SECONDARY, 2, 16, 14))
+	card_col.add_child(card_panel)
+
+	var card_v := VBoxContainer.new()
+	card_v.add_theme_constant_override("separation", 8)
+	card_panel.add_child(card_v)
+
+	var card_title := Label.new()
+	card_title.text = "人事聯絡卡"
+	ThemeScript.apply_label_style(card_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+	card_v.add_child(card_title)
+
+	var card_rule := ColorRect.new()
+	card_rule.color = ThemeScript.INK_SECONDARY
+	card_rule.custom_minimum_size = Vector2(0, 1)
+	card_v.add_child(card_rule)
+
+	_narrative_contact_card_lbl = Label.new()
+	_narrative_contact_card_lbl.name = "narrative_contact_card_body"
+	_narrative_contact_card_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_contact_card_lbl.add_theme_constant_override("line_spacing", 6)
+	ThemeScript.apply_label_style(_narrative_contact_card_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
+	card_v.add_child(_narrative_contact_card_lbl)
+
+	var note_rule := ColorRect.new()
+	note_rule.color = ThemeScript.BRASS_SHADOW
+	note_rule.custom_minimum_size = Vector2(0, 1)
+	card_v.add_child(note_rule)
+
+	var note_hdr := Label.new()
+	note_hdr.text = "行政批註"
+	ThemeScript.apply_label_style(note_hdr, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE)
+	card_v.add_child(note_hdr)
+
+	_narrative_contact_note_lbl = Label.new()
+	_narrative_contact_note_lbl.name = "narrative_contact_note"
+	_narrative_contact_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_contact_note_lbl.add_theme_constant_override("line_spacing", 5)
+	ThemeScript.apply_label_style(_narrative_contact_note_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.RED_PENCIL_LINE)
+	card_v.add_child(_narrative_contact_note_lbl)
+
+	var memo_panel := PanelContainer.new()
+	memo_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	memo_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.BRASS_SHADOW, 1, 14, 12))
+	card_col.add_child(memo_panel)
+
+	var memo_v := VBoxContainer.new()
+	memo_v.add_theme_constant_override("separation", 6)
+	memo_panel.add_child(memo_v)
+
+	var memo_hdr := Label.new()
+	memo_hdr.text = "通話備忘條"
+	ThemeScript.apply_label_style(memo_hdr, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
+	memo_v.add_child(memo_hdr)
+
+	var memo_scroll := ScrollContainer.new()
+	memo_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	memo_v.add_child(memo_scroll)
+
+	_phone_memo_box = VBoxContainer.new()
+	_phone_memo_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_phone_memo_box.add_theme_constant_override("separation", 6)
+	memo_scroll.add_child(_phone_memo_box)
+
+	_refresh_phone_view()
+
+
+func _build_map_zoom_overlay() -> void:
+	_map_overlay = ColorRect.new()
+	_map_overlay.name = "MapZoomOverlay"
+	_map_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_map_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_map_overlay.visible = false
+	_focus_layer.add_child(_map_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_map_overlay.add_child(center)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	center.add_child(vbox)
+
+	vbox.add_child(PropsScript.EuropeMapProp.new(true))
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(btn_row)
+
+	var close_btn := Button.new()
+	close_btn.text = "收起地圖"
+	close_btn.custom_minimum_size = Vector2(180, 46)
+	ThemeScript.apply_button_style(close_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 16, 8)
+	close_btn.pressed.connect(close_focus)
+	btn_row.add_child(close_btn)
+
+
+func _build_end_of_day_overlay() -> void:
+	_end_of_day_overlay = ColorRect.new()
+	_end_of_day_overlay.name = "EndOfDayOverlay"
+	_end_of_day_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_end_of_day_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_end_of_day_overlay.visible = false
+	_focus_layer.add_child(_end_of_day_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_end_of_day_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_LEDGER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		34,
+		26
+	)
 	frame[0].custom_minimum_size = Vector2(680, 0)
 	center.add_child(frame[0])
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
+	vbox.add_theme_constant_override("separation", 16)
 	frame[1].add_child(vbox)
 
 	var title := Label.new()
-	title.text = "晨間收發與上季歸檔核對　10:30 至 11:30"
+	title.text = "晚間收工與封帳"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
 	vbox.add_child(title)
-
-	var body := Label.new()
-	body.text = "收發處已將本季兩份中央統籌公文送至案頭。確認歸檔核對完成後，掛鐘推進至 11:30 並開啟案頭審批窗口。"
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(body, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	vbox.add_child(body)
-
-	var ok_btn := Button.new()
-	ok_btn.name = "CompleteMorningFilingBtn"
-	ok_btn.text = "核對完畢，攤開案頭公文（60 分）"
-	ok_btn.custom_minimum_size = Vector2(0, 50)
-	ThemeScript.apply_button_style(ok_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
-	ok_btn.pressed.connect(_on_complete_morning_filing)
-	vbox.add_child(ok_btn)
-
-
-func _build_phone_overlay() -> void:
-	var pair: Array = _make_scrim_overlay("PhoneOverlay")
-	_phone_overlay = pair[0]
-	var center: CenterContainer = pair[1]
-
-	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(ThemeScript.PAPER_DOC, ThemeScript.BG_WALNUT_DARK, ThemeScript.PAPER_BORDER, 6, 28, 22)
-	frame[0].custom_minimum_size = Vector2(980, 540)
-	center.add_child(frame[0])
-
-	var outer_vbox := VBoxContainer.new()
-	outer_vbox.add_theme_constant_override("separation", 14)
-	frame[1].add_child(outer_vbox)
-
-	var top_row := HBoxContainer.new()
-	outer_vbox.add_child(top_row)
-	var title := Label.new()
-	title.text = "黑膠木轉盤電話與人事聯絡卡　每次通話 30 分"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
-	top_row.add_child(title)
-	var close_btn := Button.new()
-	close_btn.text = "掛斷返回"
-	ThemeScript.apply_button_style(close_btn, ThemeScript.PAPER_LEDGER, ThemeScript.PAPER_NEWSPAPER, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 14, 6)
-	close_btn.pressed.connect(func() -> void: _phone_overlay.visible = false)
-	top_row.add_child(close_btn)
-
-	var content_row := HBoxContainer.new()
-	content_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_row.add_theme_constant_override("separation", 20)
-	outer_vbox.add_child(content_row)
-
-	_phone_ext_list_box = VBoxContainer.new()
-	_phone_ext_list_box.custom_minimum_size = Vector2(320, 0)
-	_phone_ext_list_box.add_theme_constant_override("separation", 10)
-	content_row.add_child(_phone_ext_list_box)
-
-	var detail_panel := PanelContainer.new()
-	detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_LEDGER, ThemeScript.PAPER_BORDER, 1, 18, 16))
-	content_row.add_child(detail_panel)
-
-	var detail_vbox := VBoxContainer.new()
-	detail_vbox.add_theme_constant_override("separation", 10)
-	detail_panel.add_child(detail_vbox)
-
-	_phone_detail_title = Label.new()
-	ThemeScript.apply_label_style(_phone_detail_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
-	detail_vbox.add_child(_phone_detail_title)
-
-	_phone_detail_role = Label.new()
-	ThemeScript.apply_label_style(_phone_detail_role, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
-	detail_vbox.add_child(_phone_detail_role)
-
-	var sep := ColorRect.new()
-	sep.color = ThemeScript.PAPER_BORDER
-	sep.custom_minimum_size = Vector2(0, 1)
-	detail_vbox.add_child(sep)
-
-	_phone_detail_body = Label.new()
-	_phone_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_phone_detail_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	ThemeScript.apply_label_style(_phone_detail_body, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	detail_vbox.add_child(_phone_detail_body)
-
-	_phone_choices_box = VBoxContainer.new()
-	_phone_choices_box.add_theme_constant_override("separation", 8)
-	detail_vbox.add_child(_phone_choices_box)
-
-	_refresh_phone_overlay()
-
-
-func _build_map_zoom_overlay() -> void:
-	var pair: Array = _make_scrim_overlay("MapZoomOverlay")
-	_map_zoom_overlay = pair[0]
-	var center: CenterContainer = pair[1]
-
-	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(ThemeScript.PAPER_LEDGER, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_SECONDARY, 6, 28, 22)
-	frame[0].custom_minimum_size = Vector2(1020, 0)
-	center.add_child(frame[0])
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
-	frame[1].add_child(vbox)
-
-	var title := Label.new()
-	title.text = "1938 歐洲戰略與鐵路幹線圖　第一季註記"
-	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
-	vbox.add_child(title)
-
-	var art := AssetLoaderScript.create_art_slot(
-		"ART-04",
-		Vector2(960, 520),
-		"1938 歐洲戰略與鐵路幹線圖",
-		"早春　魯爾工業走廊與南部邊境鐵路維持平時運轉",
-		ThemeScript.PAPER_LEDGER,
-		ThemeScript.INK_SECONDARY,
-		ThemeScript.PAPER_BORDER,
-		ThemeScript.INK_PRIMARY
-	)
-	vbox.add_child(art)
-
-	var note := Label.new()
-	note.text = "奧地利邊境駐防平穩，全國生鐵與煤炭調運以魯爾區至首都圈為主幹線。"
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(note, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	vbox.add_child(note)
-
-	var close_btn := Button.new()
-	close_btn.text = "收起地圖"
-	ThemeScript.apply_button_style(close_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 18, 8)
-	close_btn.pressed.connect(func() -> void: _map_zoom_overlay.visible = false)
-	vbox.add_child(close_btn)
-
-
-func _build_end_of_day_overlay() -> void:
-	var pair: Array = _make_scrim_overlay("EndOfDayOverlay")
-	_end_of_day_overlay = pair[0]
-	var center: CenterContainer = pair[1]
-
-	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(ThemeScript.PAPER_DOC, ThemeScript.INK_PRIMARY, ThemeScript.PAPER_BORDER, 6, 32, 24)
-	frame[0].custom_minimum_size = Vector2(780, 0)
-	center.add_child(frame[0])
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
-	frame[1].add_child(vbox)
-
-	var title := Label.new()
-	title.text = "十八時下班鈴　停筆或留守加班"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
-	vbox.add_child(title)
-
-	_end_day_status_label = Label.new()
-	_end_day_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(_end_day_status_label, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	vbox.add_child(_end_day_status_label)
-
-	var warn_box := PanelContainer.new()
-	warn_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.STAMP_REJECT, 2, 14, 10))
-	var warn_lbl := Label.new()
-	warn_lbl.text = "提醒：選擇留守加班將鎖死本季《柏林之夜》，錯過晚飯並累積家庭疏離。"
-	warn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(warn_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_REJECT)
-	warn_box.add_child(warn_lbl)
-	vbox.add_child(warn_box)
 
 	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 12)
+	btn_row.add_theme_constant_override("separation", 14)
 	vbox.add_child(btn_row)
 
 	var stop_btn := Button.new()
 	stop_btn.name = "StopAt1800Btn"
-	stop_btn.text = "準時停筆並進入季末總帳平帳"
+	stop_btn.text = "準時封帳"
 	stop_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stop_btn.custom_minimum_size = Vector2(0, 52)
-	ThemeScript.apply_button_style(stop_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 12, 8)
-	stop_btn.pressed.connect(_on_stop_at_1800)
+	stop_btn.custom_minimum_size = Vector2(0, 54)
+	ThemeScript.apply_button_style(stop_btn, ThemeScript.STAMP_APPROVE, ThemeScript.STAMP_APPROVE.lightened(0.1), ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 14, 10)
+	stop_btn.pressed.connect(_on_stop_1800_pressed)
 	btn_row.add_child(stop_btn)
 
 	var ot_btn := Button.new()
-	ot_btn.name = "ContinueOvertimeBtn"
-	ot_btn.text = "留守加班處理未批公文"
+	ot_btn.name = "OvertimeBtn"
+	ot_btn.text = "繼續加班"
 	ot_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ot_btn.custom_minimum_size = Vector2(0, 52)
-	ThemeScript.apply_button_style(ot_btn, ThemeScript.PAPER_LEDGER, ThemeScript.PAPER_DOC, ThemeScript.STAMP_REJECT, ThemeScript.STAMP_REJECT, ThemeScript.FONT_BODY_MIN, 2, 12, 8)
-	ot_btn.pressed.connect(_on_continue_overtime)
+	ot_btn.custom_minimum_size = Vector2(0, 54)
+	ThemeScript.apply_button_style(ot_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.STAMP_REJECT, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 14, 10)
+	ot_btn.pressed.connect(_on_overtime_pressed)
 	btn_row.add_child(ot_btn)
 
 	var cancel_btn := Button.new()
-	cancel_btn.text = "暫時返回案頭"
-	ThemeScript.apply_button_style(cancel_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_LEDGER, ThemeScript.PAPER_BORDER, ThemeScript.INK_SECONDARY, ThemeScript.FONT_META, 1, 12, 6)
-	cancel_btn.pressed.connect(func() -> void: _end_of_day_overlay.visible = false)
+	cancel_btn.text = "返回"
+	ThemeScript.apply_button_style(cancel_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 14, 6)
+	cancel_btn.pressed.connect(close_focus)
 	vbox.add_child(cancel_btn)
 
 
-func _build_settlement_overlay() -> void:
-	var pair: Array = _make_scrim_overlay("SettlementHandoffOverlay")
-	_settlement_overlay = pair[0]
-	var center: CenterContainer = pair[1]
+func _build_notice_board_overlay() -> void:
+	_notice_board_overlay = ColorRect.new()
+	_notice_board_overlay.name = "NoticeBoardOverlay"
+	_notice_board_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_notice_board_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_notice_board_overlay.visible = false
+	_focus_layer.add_child(_notice_board_overlay)
 
-	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(ThemeScript.PAPER_LEDGER, ThemeScript.INK_PRIMARY, ThemeScript.BRASS_SHADOW, 6, 36, 28)
-	frame[0].custom_minimum_size = Vector2(780, 0)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_notice_board_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		Color("#6E543B"),
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		10,
+		28,
+		24
+	)
+	frame[0].custom_minimum_size = Vector2(1180, 660)
 	center.add_child(frame[0])
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
-	frame[1].add_child(vbox)
+	var root_v := VBoxContainer.new()
+	root_v.add_theme_constant_override("separation", 14)
+	frame[1].add_child(root_v)
+
+	var top_row := HBoxContainer.new()
+	root_v.add_child(top_row)
 
 	var title := Label.new()
-	title.text = "《帝國總務帳簿》季末交接單"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADLINE, ThemeScript.INK_PRIMARY)
-	vbox.add_child(title)
+	title.text = "總署內部通告欄"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_ON_DARK)
+	top_row.add_child(title)
 
-	_settlement_cash_label = Label.new()
-	_settlement_cash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(_settlement_cash_label, ThemeScript.FONT_HEADER, ThemeScript.STAMP_REJECT)
-	vbox.add_child(_settlement_cash_label)
+	var close_btn := Button.new()
+	close_btn.text = "關閉"
+	ThemeScript.apply_button_style(close_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 14, 6)
+	close_btn.pressed.connect(close_focus)
+	top_row.add_child(close_btn)
 
-	var info := Label.new()
-	info.text = "本階段案頭審批已完成並順利交接至季末結算階段。三毒藥互動平帳介面、Q1《柏林之夜》完整敘事與本機存讀檔檔案槽將於 Stage 3 接入。"
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(info, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	vbox.add_child(info)
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override("separation", 18)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_v.add_child(split)
 
-	var back_btn := Button.new()
-	back_btn.text = "檢視案頭已批公文"
-	ThemeScript.apply_button_style(back_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
-	back_btn.pressed.connect(func() -> void: _settlement_overlay.visible = false)
-	vbox.add_child(back_btn)
+	_notice_list_box = VBoxContainer.new()
+	_notice_list_box.custom_minimum_size = Vector2(360, 0)
+	_notice_list_box.add_theme_constant_override("separation", 10)
+	split.add_child(_notice_list_box)
+
+	var read_panel := PanelContainer.new()
+	read_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	read_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.INK_SECONDARY, 2, 26, 22))
+	split.add_child(read_panel)
+
+	_narrative_notice_body = Label.new()
+	_narrative_notice_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_notice_body.add_theme_constant_override("line_spacing", 8)
+	ThemeScript.apply_label_style(_narrative_notice_body, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	read_panel.add_child(_narrative_notice_body)
 
 
-func _build_toast() -> void:
-	_toast_panel = PanelContainer.new()
-	_toast_panel.name = "ToastPanel"
-	_toast_panel.visible = false
-	_toast_panel.position = Vector2(1380, 56)
-	_toast_panel.size = Vector2(508, 0)
-	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_PRIMARY, 2, 16, 10))
-	add_child(_toast_panel)
+func _build_family_photo_overlay() -> void:
+	_family_photo_overlay = ColorRect.new()
+	_family_photo_overlay.name = "FamilyPhotoOverlay"
+	_family_photo_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_family_photo_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_family_photo_overlay.visible = false
+	_focus_layer.add_child(_family_photo_overlay)
 
-	_toast_label = Label.new()
-	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ThemeScript.apply_label_style(_toast_label, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
-	_toast_panel.add_child(_toast_label)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_family_photo_overlay.add_child(center)
+
+	var outer_v := VBoxContainer.new()
+	outer_v.add_theme_constant_override("separation", 14)
+	outer_v.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(outer_v)
+
+	_photo_card_frame = PanelContainer.new()
+	_photo_card_frame.custom_minimum_size = Vector2(720, 480)
+	_photo_card_frame.pivot_offset = Vector2(360, 240)
+	_photo_card_frame.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, Color("#B4B6B2"), 4, 24, 22))
+	outer_v.add_child(_photo_card_frame)
+
+	_photo_front_box = CenterContainer.new()
+	_photo_front_box.add_child(PropsScript.FamilyPhotoLargeCanvas.new())
+	_photo_card_frame.add_child(_photo_front_box)
+
+	_photo_back_box = PanelContainer.new()
+	_photo_back_box.visible = false
+	_photo_back_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_LEDGER, ThemeScript.PAPER_BORDER, 2, 26, 22))
+	_photo_card_frame.add_child(_photo_back_box)
+
+	var back_v := VBoxContainer.new()
+	back_v.add_theme_constant_override("separation", 12)
+	_photo_back_box.add_child(back_v)
+
+	var back_hdr := Label.new()
+	back_hdr.text = "家庭配給存根與短箋"
+	ThemeScript.apply_label_style(back_hdr, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	back_v.add_child(back_hdr)
+
+	var back_rule := ColorRect.new()
+	back_rule.color = ThemeScript.INK_SECONDARY
+	back_rule.custom_minimum_size = Vector2(0, 1)
+	back_v.add_child(back_rule)
+
+	_ledger_ration_stub = Label.new()
+	ThemeScript.apply_label_style(_ledger_ration_stub, ThemeScript.FONT_MONO, ThemeScript.INK_SECONDARY)
+	back_v.add_child(_ledger_ration_stub)
+
+	_story_clara_letter = Label.new()
+	_story_clara_letter.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story_clara_letter.add_theme_constant_override("line_spacing", 9)
+	ThemeScript.apply_label_style(_story_clara_letter, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	back_v.add_child(_story_clara_letter)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 14)
+	outer_v.add_child(btn_row)
+
+	_photo_flip_btn = Button.new()
+	_photo_flip_btn.name = "FlipFamilyPhotoBtn"
+	_photo_flip_btn.text = "翻看背面"
+	_photo_flip_btn.custom_minimum_size = Vector2(180, 46)
+	ThemeScript.apply_button_style(_photo_flip_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 16, 8)
+	_photo_flip_btn.pressed.connect(toggle_family_photo_flip)
+	btn_row.add_child(_photo_flip_btn)
+
+	var close_btn := Button.new()
+	close_btn.text = "放回桌角"
+	close_btn.custom_minimum_size = Vector2(160, 46)
+	ThemeScript.apply_button_style(close_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_BODY_MIN, 1, 16, 8)
+	close_btn.pressed.connect(close_focus)
+	btn_row.add_child(close_btn)
+
+
+func _build_desk_drawer_overlay() -> void:
+	_desk_drawer_overlay = ColorRect.new()
+	_desk_drawer_overlay.name = "DeskDrawerOverlay"
+	_desk_drawer_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_desk_drawer_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_desk_drawer_overlay.visible = false
+	_focus_layer.add_child(_desk_drawer_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_desk_drawer_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.BG_WALNUT_MID,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		10,
+		28,
+		24
+	)
+	frame[0].custom_minimum_size = Vector2(1060, 600)
+	center.add_child(frame[0])
+
+	var root_v := VBoxContainer.new()
+	root_v.add_theme_constant_override("separation", 14)
+	frame[1].add_child(root_v)
+
+	var top_row := HBoxContainer.new()
+	root_v.add_child(top_row)
+
+	var title := Label.new()
+	title.text = "桌下木抽屜"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_ON_DARK)
+	top_row.add_child(title)
+
+	var close_btn := Button.new()
+	close_btn.text = "推回抽屜"
+	ThemeScript.apply_button_style(close_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 14, 6)
+	close_btn.pressed.connect(close_focus)
+	top_row.add_child(close_btn)
+
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	root_v.add_child(grid)
+
+	var items: Array = session.get_quarter_data().get("drawer_items", [])
+	for slot_idx in range(6):
+		var slot_panel := PanelContainer.new()
+		slot_panel.custom_minimum_size = Vector2(310, 150)
+		slot_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D2119"), ThemeScript.BRASS_SHADOW, 2, 12, 10))
+		grid.add_child(slot_panel)
+
+		var sv := VBoxContainer.new()
+		sv.alignment = BoxContainer.ALIGNMENT_CENTER
+		sv.add_theme_constant_override("separation", 6)
+		slot_panel.add_child(sv)
+
+		if slot_idx < items.size():
+			var item: Dictionary = items[slot_idx]
+			var item_id: String = str(item.get("item_id", ""))
+			var icon := PropsScript.DrawerItemIcon.new(item_id)
+			icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			sv.add_child(icon)
+			var pick_btn := Button.new()
+			pick_btn.name = "choice_drawer_" + item_id
+			pick_btn.text = str(item.get("title", ""))
+			ThemeScript.apply_button_style(pick_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 10, 4)
+			pick_btn.pressed.connect(func() -> void:
+				_selected_drawer_item_id = item_id
+				_refresh_drawer_detail()
+			)
+			sv.add_child(pick_btn)
+		else:
+			var empty_icon := PropsScript.DrawerItemIcon.new("")
+			empty_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			sv.add_child(empty_icon)
+			var empty_lbl := Label.new()
+			empty_lbl.text = "預留格位"
+			empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			ThemeScript.apply_label_style(empty_lbl, ThemeScript.FONT_META, ThemeScript.INK_MUTED)
+			sv.add_child(empty_lbl)
+
+	var detail_panel := PanelContainer.new()
+	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	detail_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, 2, 22, 16))
+	root_v.add_child(detail_panel)
+
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 6)
+	detail_panel.add_child(dv)
+
+	_narrative_drawer_title = Label.new()
+	ThemeScript.apply_label_style(_narrative_drawer_title, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+	dv.add_child(_narrative_drawer_title)
+
+	_narrative_drawer_detail = Label.new()
+	_narrative_drawer_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_drawer_detail.add_theme_constant_override("line_spacing", 6)
+	ThemeScript.apply_label_style(_narrative_drawer_detail, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
+	dv.add_child(_narrative_drawer_detail)
+	_refresh_drawer_detail()
+
+
+func _refresh_drawer_detail() -> void:
+	for item in session.get_quarter_data().get("drawer_items", []):
+		if str(item.get("item_id", "")) == _selected_drawer_item_id:
+			_narrative_drawer_title.text = "%s　%s" % [str(item.get("title", "")), str(item.get("subtitle", ""))]
+			_narrative_drawer_detail.text = str(item.get("detail", ""))
+			return
+
+
+func _on_prop_clicked(prop_id: String) -> void:
+	var st = session.get_state()
+	match prop_id:
+		"window":
+			var msg: String = "柏林早春薄霧籠罩，遠處屋頂仍有炊煙。" if st.last_ration_rate >= 0.72 else "遠處居民樓的煙囪冷清了許多。"
+			_show_toast(msg)
+		"paper":
+			_show_focus_view(_morning_paper_overlay)
+		"map":
+			_show_focus_view(_map_overlay)
+		"notice_board":
+			open_notice_board()
+		"family_photo":
+			open_family_photo(false)
+		"drawer":
+			_refresh_drawer_detail()
+			_show_focus_view(_desk_drawer_overlay)
+		"archive":
+			if st.phase != SimConst.PHASE_DESK_REVIEW:
+				_show_toast("尚未進入案頭審批")
+				return
+			open_archive_cabinet()
+		"inbox":
+			if st.phase == SimConst.PHASE_MORNING_PAPER:
+				_show_focus_view(_morning_paper_overlay)
+				return
+			if st.phase == SimConst.PHASE_BUDGET_ALLOC:
+				_show_focus_view(_budget_overlay)
+				return
+			if st.phase == SimConst.PHASE_MORNING_FILING:
+				_show_focus_view(_filing_overlay)
+				return
+			open_dossier_review()
+		"outbox":
+			open_dossier_review()
+		"phone", "phone_memo":
+			if st.phase != SimConst.PHASE_DESK_REVIEW:
+				_show_toast("請先完成晨間指令")
+				return
+			if _phone_memo_prop != null and prop_id == "phone_memo":
+				_phone_memo_prop.set_unread_highlight(false)
+			open_phone_dialogue()
+		"ledger":
+			_ledger_return_to_review = false
+			open_ledger_book()
+		"clock", "pocket_watch":
+			open_ledger_or_end_of_day()
+
+
+func open_ledger_book(preferred_page: String = "") -> void:
+	var st = session.get_state()
+	if st.phase == SimConst.PHASE_BERLIN_NIGHT:
+		_berlin_night_overlay.show_night_choices(session)
+		_show_focus_view(_berlin_night_overlay)
+		return
+	if st.phase == SimConst.PHASE_QUARTER_COMPLETE:
+		_berlin_night_overlay.show_quarter_receipt(session)
+		_show_focus_view(_berlin_night_overlay)
+		return
+	_ledger_overlay.open_for_session(session, preferred_page)
+	_show_focus_view(_ledger_overlay)
+
+
+func open_notice_board() -> void:
+	_refresh_notice_board()
+	_show_focus_view(_notice_board_overlay)
+
+
+func open_family_photo(start_back: bool = false) -> void:
+	_refresh_family_photo_content()
+	_photo_is_back = start_back
+	_photo_front_box.visible = not start_back
+	_photo_back_box.visible = start_back
+	_photo_card_frame.scale.x = 1.0
+	_photo_flip_btn.text = "翻回正面" if start_back else "翻看背面"
+	_show_focus_view(_family_photo_overlay)
+
+
+func toggle_family_photo_flip() -> void:
+	_photo_is_back = not _photo_is_back
+	if _photo_flip_tween != null and _photo_flip_tween.is_valid():
+		_photo_flip_tween.kill()
+	_photo_card_frame.pivot_offset = _photo_card_frame.size * 0.5
+	_photo_flip_tween = create_tween()
+	_photo_flip_tween.set_trans(Tween.TRANS_CUBIC)
+	_photo_flip_tween.set_ease(Tween.EASE_IN_OUT)
+	_photo_flip_tween.tween_property(_photo_card_frame, "scale:x", 0.04, 0.16)
+	_photo_flip_tween.tween_callback(func() -> void:
+		_photo_front_box.visible = not _photo_is_back
+		_photo_back_box.visible = _photo_is_back
+		_photo_flip_btn.text = "翻回正面" if _photo_is_back else "翻看背面"
+	)
+	_photo_flip_tween.tween_property(_photo_card_frame, "scale:x", 1.0, 0.16)
+
+
+func _refresh_family_photo_content() -> void:
+	var st = session.get_state()
+	var ration_pct: float = st.last_ration_rate * 100.0
+	_ledger_ration_stub.text = "配給率 %.1f%%　預估家計 %.0f 馬克　季薪 %.0f 馬克" % [ration_pct, st.last_family_expense_rm, SimConst.QUARTERLY_SALARY_RM]
+	var letter: String = ""
+	if st.quarter_requisitioned_tons > 0.0 or st.last_ration_rate < 0.75:
+		letter = "親愛的：\n　　今早去街口煤店，配給牌排了 2 條街，老闆說民用煤又縮了一截。鄰居提議去黑市換豬油，我先算了算你抽屜裡拿回來的薪袋，還是忍住沒買。晚上別太晚回家，爐火還溫著。\n　　　　　　　　　　　　　　克拉拉"
+	elif st.overtime_used:
+		letter = "親愛的：\n　　豬肩肉替你留到 20:30 才收進冷櫥。盧卡斯把發條火車修好了，問你明天還會不會留在部裡。部裡的帳永遠算不完，但也別讓自己忘了家門在哪兒。\n　　　　　　　　　　　　　　克拉拉"
+	else:
+		letter = "親愛的：\n　　早春的陽光難得照進客廳，我下午替鄰居家女孩上完鋼琴課，順路在威丁區市場買了 2 斤黑麥麵包與嫩菜。若今晚 18:00 能準時下班，我們一家好好吃頓熱飯。\n　　　　　　　　　　　　　　克拉拉"
+	_story_clara_letter.text = letter
+
+
+func _collect_notices() -> Array:
+	var st = session.get_state()
+	var items: Array = []
+	items.append({
+		"short_label": "總務收發",
+		"tone": "cream",
+		"title": "帝國財政部收發處季初通告",
+		"body": "本季起所有往期基準表與簽訖副本一律採 RFM 年份部會編號歸檔。18:00 準點鎖箱，未批卷宗將由副手依慣例代辦。",
+	})
+	if st.off_balance_debt > SimConst.STARTING_OFF_BALANCE_DEBT_B:
+		items.append({
+			"short_label": "央行照會",
+			"tone": "red",
+			"title": "帝國銀行貼現緊縮紅邊照會",
+			"body": "鑒於表外特別承兌票據總額已逾 120 億馬克基準，目前結餘為 %.1f 億馬克，貼現視窗即日起收緊審查，請貴室審慎評估黑市物價壓力。" % st.off_balance_debt,
+		})
+	if st.audit_cracks > 0.0:
+		items.append({
+			"short_label": "審計紅印",
+			"tone": "red",
+			"title": "帝國審計院重點複核通知單",
+			"body": "貴室近期帳目已累積 %.1f 點審計異常紀錄。請於下季收發前補齊紅筆勾稽底單，否則本院將擴大抽樣範圍。" % st.audit_cracks,
+		})
+	if bool(st.flags.get("Q1_IND_REDUCED_WITH_EVIDENCE", false)):
+		items.append({
+			"short_label": "四年署電",
+			"tone": "telegram",
+			"title": "四年計畫署重工擴產處催辦電報",
+			"body": "林德納處長來電表示：魯爾二廠鋼構批次核減 6 億馬克已造成分包商停工抗議，請總主計長於下一季重審時給予明確交待。",
+		})
+	elif bool(st.flags.get("PROSECUTED_RFM-1938-IND-004", false)):
+		var body_txt: String = "魯爾合成燃料二廠浮報採購案已由第二複核庭立案，相關派系已透過次長室多次查詢貴室承辦紀錄。"
+		if bool(st.flags.get("flag_ind_kickback_exposed", false)):
+			body_txt += "\n\n馬丁查獲之空殼代理行「萊茵工業運輸社」已同步列入追查清單，林德納派系反彈劇烈。"
+		items.append({
+			"short_label": "移送回執",
+			"tone": "telegram",
+			"title": "審計院立案移送急件回執",
+			"body": body_txt,
+		})
+	if bool(st.flags.get("Q1_BER_OVER_REDUCED", false)):
+		items.append({
+			"short_label": "市政呈函",
+			"tone": "cream",
+			"title": "大柏林直轄區醫療修繕陳情函",
+			"body": "市立醫院內科大樓春季管網與消毒鍋爐修繕款項遭核減，溫克勒科員附呈舊報修單請求覆議。",
+		})
+	return items
+
+
+func _refresh_notice_board() -> void:
+	var notices: Array = _collect_notices()
+	if _notice_board_prop != null:
+		_notice_board_prop.set_notices(notices)
+	if _notice_list_box == null:
+		return
+	for child in _notice_list_box.get_children():
+		child.queue_free()
+	if _selected_notice_idx >= notices.size():
+		_selected_notice_idx = 0
+	for i in range(notices.size()):
+		var n: Dictionary = notices[i]
+		var tone: String = str(n.get("tone", "cream"))
+		var b := Button.new()
+		b.name = "choice_notice_%d" % i
+		b.text = str(n.get("short_label", "通告"))
+		b.custom_minimum_size = Vector2(0, 52)
+		var border_col: Color = ThemeScript.RED_PENCIL_LINE if tone == "red" else (ThemeScript.BRASS_PRIMARY if i == _selected_notice_idx else ThemeScript.PAPER_BORDER)
+		ThemeScript.apply_button_style(b, ThemeScript.PAPER_NOTE_YELLOW if tone == "telegram" else ThemeScript.PAPER_DOC, ThemeScript.PAPER_LEDGER, border_col, ThemeScript.INK_PRIMARY, ThemeScript.FONT_BODY_MIN, 2, 14, 8)
+		var idx_copy: int = i
+		b.pressed.connect(func() -> void:
+			_selected_notice_idx = idx_copy
+			_refresh_notice_board()
+		)
+		_notice_list_box.add_child(b)
+	if notices.size() > 0:
+		var sel: Dictionary = notices[_selected_notice_idx]
+		_narrative_notice_body.text = "%s\n\n%s" % [str(sel.get("title", "")), str(sel.get("body", ""))]
+
+
+func open_dossier_review() -> void:
+	_show_focus_view(_dossier_overlay)
+	var first_pending: String = ""
+	for doc_entry in session.get_quarter_data().get("desk_documents", []):
+		var doc_id: String = str(doc_entry.get("doc_id", ""))
+		var ds: Dictionary = session.get_state().document_states.get(doc_id, {})
+		if str(ds.get("status", "PENDING")) != "STAMPED" and first_pending.is_empty():
+			first_pending = doc_id
+	if not first_pending.is_empty() and not _open_cards.has(first_pending):
+		open_desk_document(first_pending)
+	for arch_id in session.get_state().pulled_archive_docs:
+		_ensure_archive_card_on_desk(str(arch_id), false)
+	_update_stamp_dock_visibility()
+
+
+func open_desk_document(doc_id: String) -> void:
+	if not _dossier_overlay.visible:
+		_show_focus_view(_dossier_overlay)
+	if _open_cards.has(doc_id):
+		var existing: PaperCardScript = _open_cards[doc_id]
+		existing.visible = true
+		existing.move_to_front()
+		_select_doc(doc_id)
+		_update_stamp_dock_visibility()
+		return
+	var doc_data: Dictionary = session.get_doc_data(doc_id)
+	if doc_data.is_empty():
+		return
+	session.read_document(doc_id)
+	var card := PaperCardScript.new()
+	card.setup_desk_document(doc_data)
+	var slot_idx: int = _open_cards.size()
+	card.position = Vector2(96.0 + float(slot_idx % 2) * 620.0, 28.0 + float(slot_idx % 3) * 20.0)
+	card.doc_selected.connect(_select_doc)
+	card.field_clicked.connect(_on_card_field_clicked)
+	card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
+	card.collapse_requested.connect(collapse_paper_card)
+	_review_desk_area.add_child(card)
+	_open_cards[doc_id] = card
+
+	var ds: Dictionary = session.get_state().document_states.get(doc_id, {})
+	if bool(ds.get("evidence_found", false)):
+		card.show_evidence_summary(str(ds.get("evidence_summary", "")))
+	if str(ds.get("status", "PENDING")) == "STAMPED":
+		card.show_stamp_imprint(str(ds.get("stamp_type", "")), float(ds.get("allocated_b", 0.0)), float(ds.get("reduced_b", 0.0)))
+	card.set_red_pencil_mode(_red_pencil_active)
+	_select_doc(doc_id)
+	_update_stamp_dock_visibility()
+
+
+func _ensure_archive_card_on_desk(arch_id: String, bring_to_front: bool = true) -> void:
+	if _open_cards.has(arch_id):
+		if bring_to_front:
+			var existing: PaperCardScript = _open_cards[arch_id]
+			existing.visible = true
+			existing.move_to_front()
+			_select_doc(arch_id)
+		return
+	var arch_data: Dictionary = session.get_archive_doc_data(arch_id)
+	if arch_data.is_empty():
+		return
+	var card := PaperCardScript.new()
+	card.setup_archive_document(arch_data)
+	card.position = Vector2(760.0, 48.0 if arch_id == SimConst.Q1_BASELINE_ARCHIVE_DOC_ID else 92.0)
+	card.doc_selected.connect(_select_doc)
+	card.field_clicked.connect(_on_card_field_clicked)
+	card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
+	card.collapse_requested.connect(collapse_paper_card)
+	_review_desk_area.add_child(card)
+	_open_cards[arch_id] = card
+	card.set_red_pencil_mode(_red_pencil_active)
+	if bring_to_front:
+		_select_doc(arch_id)
+
+
+func open_archive_cabinet() -> void:
+	_refresh_archive_drawer()
+	_show_focus_view(_archive_overlay)
+
+
+func open_phone_dialogue() -> void:
+	_refresh_phone_view()
+	_show_focus_view(_phone_overlay)
+
+
+func open_save_load() -> void:
+	_save_opened_from_sys = false
+	_save_load_overlay.refresh_slots()
+	_save_load_overlay.visible = true
+
+
+func open_ledger_or_end_of_day() -> void:
+	var st = session.get_state()
+	if st.phase == SimConst.PHASE_LEDGER_SETTLEMENT:
+		_ledger_overlay.open_for_session(session, "settle")
+		_show_focus_view(_ledger_overlay)
+		return
+	if st.phase == SimConst.PHASE_DESK_REVIEW and st.overtime_used:
+		var fin_ot: Dictionary = session.finish_overtime_to_settlement()
+		if bool(fin_ot.get("ok", false)):
+			_ledger_overlay.reset_inputs()
+			_ledger_overlay.open_for_session(session, "settle")
+			_show_focus_view(_ledger_overlay)
+			_sync_all_visuals()
+		return
+	if st.phase == SimConst.PHASE_DESK_REVIEW:
+		_show_focus_view(_end_of_day_overlay)
+		return
+	if st.phase == SimConst.PHASE_BERLIN_NIGHT:
+		_berlin_night_overlay.show_night_choices(session)
+		_show_focus_view(_berlin_night_overlay)
+		return
+	if st.phase == SimConst.PHASE_QUARTER_COMPLETE:
+		_berlin_night_overlay.show_quarter_receipt(session)
+		_show_focus_view(_berlin_night_overlay)
+		return
+	_show_toast("請先完成晨間指令")
+
+
+func _show_focus_view(target: CanvasItem) -> void:
+	for child in _focus_layer.get_children():
+		if child is CanvasItem:
+			(child as CanvasItem).visible = (child == target)
+	_focus_layer.visible = true
+	_focus_open = true
+	_update_guide_bars()
+	if _focus_tween != null and _focus_tween.is_valid():
+		_focus_tween.kill()
+	target.modulate.a = 0.0
+	_focus_tween = create_tween()
+	_focus_tween.set_trans(Tween.TRANS_CUBIC)
+	_focus_tween.set_ease(Tween.EASE_OUT)
+	_focus_tween.tween_property(target, "modulate:a", 1.0, ThemeScript.VIEW_TRANS_DURATION)
+
+
+func _on_ledger_close_requested() -> void:
+	if _ledger_return_to_review:
+		_ledger_return_to_review = false
+		_show_focus_view(_dossier_overlay)
+		_update_stamp_dock_visibility()
+		_sync_all_visuals()
+		return
+	close_focus()
+
+
+func close_focus() -> void:
+	_ledger_return_to_review = false
+	_stamp_popover.visible = false
+	_set_red_pencil_mode(false)
+	for child in _focus_layer.get_children():
+		if child is CanvasItem:
+			(child as CanvasItem).visible = false
+	_focus_layer.visible = false
+	_focus_open = false
+	_update_guide_bars()
+	_sync_all_visuals()
+
+
+func collapse_paper_card(doc_id: String) -> void:
+	if _red_pencil_overlay != null:
+		_red_pencil_overlay.remove_links_for_doc(doc_id)
+	if _open_cards.has(doc_id):
+		var card: PaperCardScript = _open_cards[doc_id]
+		_open_cards.erase(doc_id)
+		if is_instance_valid(card):
+			card.visible = false
+			card.queue_free()
+	if _selected_doc_id == doc_id:
+		_selected_doc_id = ""
+		for rem_id in _open_cards.keys():
+			var rem_card: PaperCardScript = _open_cards[rem_id]
+			if not rem_card.is_archive:
+				_select_doc(str(rem_id))
+				break
+	if _red_first_doc == doc_id:
+		_red_first_doc = ""
+		_red_first_field = ""
+	_update_stamp_dock_visibility()
+
+
+func _has_open_desk_doc() -> bool:
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card) and card.visible and not card.is_archive:
+			return true
+	return false
+
+
+func _update_stamp_dock_visibility() -> void:
+	var should_show: bool = _dossier_overlay.visible and _has_open_desk_doc()
+	if should_show == _dock_visible and _stamp_dock.visible == should_show:
+		return
+	_dock_visible = should_show
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	if should_show:
+		_stamp_dock.visible = true
+		_stamp_dock.position.y = 1090.0
+		_dock_tween = create_tween()
+		_dock_tween.set_trans(Tween.TRANS_QUART)
+		_dock_tween.set_ease(Tween.EASE_OUT)
+		_dock_tween.tween_property(_stamp_dock, "position:y", 942.0, ThemeScript.DOCK_SLIDE_DURATION)
+	else:
+		_stamp_popover.visible = false
+		_stamp_dock.visible = false
+		_stamp_dock.position.y = 1090.0
+
+
+func _select_doc(doc_id: String) -> void:
+	_selected_doc_id = doc_id
+	if _open_cards.has(doc_id):
+		var c: PaperCardScript = _open_cards[doc_id]
+		if is_instance_valid(c) and not c.is_archive:
+			_last_desk_doc_id = doc_id
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card):
+			card.set_selected(str(id) == doc_id)
+
+
+func _resolve_stamp_target_doc_id() -> String:
+	if not _selected_doc_id.is_empty() and _open_cards.has(_selected_doc_id):
+		var sel: PaperCardScript = _open_cards[_selected_doc_id]
+		if is_instance_valid(sel) and not sel.is_archive:
+			return _selected_doc_id
+	if not _last_desk_doc_id.is_empty() and _open_cards.has(_last_desk_doc_id):
+		var prev: PaperCardScript = _open_cards[_last_desk_doc_id]
+		var pds: Dictionary = session.get_state().document_states.get(_last_desk_doc_id, {})
+		if is_instance_valid(prev) and (not prev.is_archive) and str(pds.get("status", "PENDING")) != "STAMPED":
+			return _last_desk_doc_id
+	for id in _open_cards.keys():
+		var c: PaperCardScript = _open_cards[id]
+		var ds: Dictionary = session.get_state().document_states.get(str(id), {})
+		if is_instance_valid(c) and (not c.is_archive) and str(ds.get("status", "PENDING")) != "STAMPED":
+			return str(id)
+	for id in _open_cards.keys():
+		var c2: PaperCardScript = _open_cards[id]
+		if is_instance_valid(c2) and not c2.is_archive:
+			return str(id)
+	return ""
+
+
+func _toggle_red_pencil_mode() -> void:
+	_set_red_pencil_mode(not _red_pencil_active)
+
+
+func _set_red_pencil_mode(active: bool) -> void:
+	_red_pencil_active = active
+	_red_first_doc = ""
+	_red_first_field = ""
+	if _red_pencil_btn != null:
+		_red_pencil_btn.set_active_mode(active)
+	if _red_pencil_overlay != null:
+		_red_pencil_overlay.clear_pending()
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card):
+			card.set_red_pencil_mode(active)
+
+
+func _on_card_field_clicked(doc_id: String, field_key: String, global_rect: Rect2) -> void:
+	if not _red_pencil_active:
+		return
+	var card: PaperCardScript = _open_cards.get(doc_id, null)
+	if card == null:
+		return
+	if _red_first_doc.is_empty():
+		_red_first_doc = doc_id
+		_red_first_field = field_key
+		_red_pencil_overlay.set_pending_card_field(card, field_key)
+		return
+	if _red_first_doc == doc_id and _red_first_field == field_key:
+		_red_first_doc = ""
+		_red_first_field = ""
+		_red_pencil_overlay.clear_pending()
+		return
+
+	var first_card: PaperCardScript = _open_cards.get(_red_first_doc, null)
+	var desk_id: String = _red_first_doc
+	var desk_field: String = _red_first_field
+	var ref_id: String = doc_id
+	var ref_field: String = field_key
+	var desk_card: PaperCardScript = first_card
+	var ref_card: PaperCardScript = card
+	if first_card != null and first_card.is_archive and not card.is_archive:
+		desk_id = doc_id
+		desk_field = field_key
+		desk_card = card
+		ref_id = _red_first_doc
+		ref_field = _red_first_field
+		ref_card = first_card
+
+	var res: Dictionary = session.red_pencil_compare(desk_id, desk_field, ref_id, ref_field)
+	_red_first_doc = ""
+	_red_first_field = ""
+	_red_pencil_overlay.clear_pending()
+	if not bool(res.get("ok", false)):
+		_show_toast("目前無法執行紅筆核對")
+		return
+	if bool(res.get("found_flaw", false)):
+		var summary: String = str(res.get("summary", ""))
+		if desk_card != null and ref_card != null:
+			_red_pencil_overlay.add_bound_evidence_link(desk_card, desk_field, ref_card, ref_field)
+		if desk_card != null:
+			desk_card.show_evidence_summary(summary)
+		_show_toast("已標記紅筆實證")
+	else:
+		_red_pencil_overlay.show_miss_marker(global_rect.get_center())
+		_show_toast("未發現單價矛盾")
+	_sync_all_visuals()
+
+
+func _on_stamp_tool_pressed(stamp_type: String) -> void:
+	var target_id: String = _resolve_stamp_target_doc_id()
+	if target_id.is_empty():
+		_show_toast("請先打開一份公文")
+		return
+	_select_doc(target_id)
+	_apply_stamp_to_target(target_id, stamp_type)
+
+
+func _apply_stamp_to_target(doc_id: String, stamp_type: String) -> void:
+	var ds: Dictionary = session.get_state().document_states.get(doc_id, {})
+	if str(ds.get("status", "PENDING")) == "STAMPED":
+		_show_toast("此案已批覆")
+		return
+	if stamp_type == SimConst.STAMP_REDUCE or stamp_type == SimConst.STAMP_GREY_PEN:
+		_open_stamp_popover(doc_id, stamp_type)
+		return
+	_execute_stamp(doc_id, stamp_type, {})
+
+
+func _on_stamp_drag_started(stamp_type: String, global_pos: Vector2) -> void:
+	var btn: PropsScript.StampToolButton = _stamp_buttons.get(stamp_type, null)
+	if btn == null or _stamp_drag_ghost == null:
+		return
+	_dragging_stamp_id = stamp_type
+	_stamp_drag_ghost.configure(stamp_type, btn.display_word, btn.seal_word, btn.ink_color, btn.is_grey_pen)
+	_stamp_drag_ghost.global_position = global_pos - _stamp_drag_ghost.size * 0.5
+	_stamp_drag_ghost.visible = true
+	_update_drop_hovers(global_pos)
+
+
+func _on_stamp_drag_moved(_stamp_type: String, global_pos: Vector2) -> void:
+	if _stamp_drag_ghost == null or not _stamp_drag_ghost.visible:
+		return
+	_stamp_drag_ghost.global_position = global_pos - _stamp_drag_ghost.size * 0.5
+	_update_drop_hovers(global_pos)
+
+
+func _on_stamp_drag_released(stamp_type: String, global_pos: Vector2) -> void:
+	if _stamp_drag_ghost != null:
+		_stamp_drag_ghost.visible = false
+	_dragging_stamp_id = ""
+	_clear_drop_hovers()
+	drop_stamp_at_global_pos(stamp_type, global_pos)
+
+
+func _clear_drop_hovers() -> void:
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card):
+			card.set_drop_hover(false)
+
+
+func _find_top_card_at(global_pos: Vector2) -> PaperCardScript:
+	var best_card: PaperCardScript = null
+	var best_idx: int = -1
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if not is_instance_valid(card) or not card.visible:
+			continue
+		if card.get_global_rect().has_point(global_pos):
+			var idx: int = card.get_index()
+			if idx > best_idx:
+				best_idx = idx
+				best_card = card
+	return best_card
+
+
+func _update_drop_hovers(global_pos: Vector2) -> void:
+	var hit: PaperCardScript = _find_top_card_at(global_pos)
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card):
+			card.set_drop_hover(hit == card and not card.is_archive)
+
+
+func drop_stamp_at_global_pos(stamp_type: String, global_pos: Vector2) -> Dictionary:
+	var hit: PaperCardScript = _find_top_card_at(global_pos)
+	if hit == null:
+		return {"ok": false, "reason": "no_target"}
+	if hit.is_archive:
+		_show_toast("舊檔僅供比對")
+		return {"ok": false, "reason": "archive_only", "doc_id": hit.doc_id}
+	var ds: Dictionary = session.get_state().document_states.get(hit.doc_id, {})
+	if str(ds.get("status", "PENDING")) == "STAMPED":
+		_show_toast("此案已批覆")
+		return {"ok": false, "reason": "already_stamped", "doc_id": hit.doc_id}
+	_select_doc(hit.doc_id)
+	if stamp_type == SimConst.STAMP_REDUCE or stamp_type == SimConst.STAMP_GREY_PEN:
+		_open_stamp_popover(hit.doc_id, stamp_type)
+		return {"ok": true, "reason": "popover_opened", "doc_id": hit.doc_id}
+	var res: Dictionary = _execute_stamp(hit.doc_id, stamp_type, {})
+	return res
+
+
+func _open_stamp_popover(doc_id: String, stamp_type: String) -> void:
+	_pending_stamp_type = stamp_type
+	_pending_stamp_target_doc = doc_id
+	var doc_data: Dictionary = session.get_doc_data(doc_id)
+	var req_b: float = float(doc_data.get("requested_amount_b", 0.0))
+	var ds: Dictionary = session.get_state().document_states.get(doc_id, {})
+	_popover_slider.min_value = 0.0
+	_popover_slider.max_value = max(1.0, req_b)
+	_popover_slider.step = 1.0
+	if stamp_type == SimConst.STAMP_REDUCE:
+		_popover_title.text = "核減金額"
+		var default_red: float = float(doc_data.get("overcharge_total_b", 0.0)) if bool(ds.get("evidence_found", false)) else 0.0
+		_popover_slider.value = default_red
+		_popover_preset_btn.text = "依實證核減"
+		ThemeScript.apply_slider_style(_popover_slider, ThemeScript.STAMP_REDUCE)
+	else:
+		_popover_title.text = "灰筆改列實撥額"
+		_popover_slider.value = req_b
+		_popover_preset_btn.text = "維持全額"
+		ThemeScript.apply_slider_style(_popover_slider, ThemeScript.PEN_GREY_INK)
+	_popover_val_lbl.text = "%.0f 億" % _popover_slider.value
+	_stamp_popover.visible = true
+
+
+func _on_popover_preset_pressed() -> void:
+	var target_id: String = _pending_stamp_target_doc if not _pending_stamp_target_doc.is_empty() else _resolve_stamp_target_doc_id()
+	var doc_data: Dictionary = session.get_doc_data(target_id)
+	if _pending_stamp_type == SimConst.STAMP_REDUCE:
+		_popover_slider.value = float(doc_data.get("overcharge_total_b", 0.0))
+	else:
+		_popover_slider.value = float(doc_data.get("requested_amount_b", 0.0))
+	_popover_val_lbl.text = "%.0f 億" % _popover_slider.value
+
+
+func _on_popover_confirm_pressed() -> void:
+	_stamp_popover.visible = false
+	var target_id: String = _pending_stamp_target_doc if not _pending_stamp_target_doc.is_empty() else _resolve_stamp_target_doc_id()
+	var payload: Dictionary = {}
+	if _pending_stamp_type == SimConst.STAMP_REDUCE:
+		payload["reduce_amount_b"] = _popover_slider.value
+	else:
+		payload["allocated_b"] = _popover_slider.value
+	_execute_stamp(target_id, _pending_stamp_type, payload)
+
+
+func _execute_stamp(doc_id: String, stamp_type: String, payload: Dictionary) -> Dictionary:
+	var res: Dictionary = session.apply_stamp(doc_id, stamp_type, payload)
+	if not bool(res.get("ok", false)):
+		_show_toast("無法落章")
+		return res
+	if _open_cards.has(doc_id):
+		var card: PaperCardScript = _open_cards[doc_id]
+		card.show_stamp_imprint(stamp_type, float(res.get("allocated_b", 0.0)), float(res.get("reduced_b", 0.0)), true)
+	_trigger_stamp_impact()
+	if _red_pencil_overlay != null:
+		_red_pencil_overlay.remove_links_for_doc(doc_id)
+	_show_toast("已落章送入出件木盤")
+	_sync_all_visuals()
+	return res
+
+
+func _init_stamp_audio() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var player := AudioStreamPlayer.new()
+	player.name = "StampAudioPlayer"
+	var gen := AudioStreamGenerator.new()
+	gen.mix_rate = 22050.0
+	gen.buffer_length = 0.25
+	player.stream = gen
+	player.volume_db = -4.0
+	add_child(player)
+	_stamp_audio_player = player
+
+
+func _play_stamp_thud() -> void:
+	if DisplayServer.get_name() == "headless" or _stamp_audio_player == null:
+		return
+	if not _stamp_audio_player.playing:
+		_stamp_audio_player.play()
+	var playback := _stamp_audio_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if playback == null:
+		return
+	var rate: float = 22050.0
+	var total_frames: int = int(rate * 0.13)
+	var avail: int = playback.get_frames_available()
+	var n: int = min(total_frames, avail)
+	for i in range(n):
+		var t: float = float(i) / rate
+		var env: float = exp(-t * 28.0)
+		var freq: float = lerp(145.0, 52.0, clamp(t / 0.10, 0.0, 1.0))
+		var sample: float = sin(TAU * freq * t) * 0.72 + sin(TAU * freq * 2.1 * t) * 0.18
+		var v: float = clamp(sample * env, -0.95, 0.95)
+		playback.push_frame(Vector2(v, v))
+
+
+func _trigger_stamp_impact() -> void:
+	stamp_shake_count += 1
+	_play_stamp_thud()
+	if _review_desk_area == null:
+		return
+	if _shake_tween != null and _shake_tween.is_valid():
+		_shake_tween.kill()
+	_review_desk_area.position = REVIEW_DESK_BASE_POS
+	_shake_tween = create_tween()
+	_shake_tween.set_trans(Tween.TRANS_SINE)
+	_shake_tween.set_ease(Tween.EASE_OUT)
+	_shake_tween.tween_property(_review_desk_area, "position", REVIEW_DESK_BASE_POS + Vector2(5.0, 4.0), 0.03)
+	_shake_tween.tween_property(_review_desk_area, "position", REVIEW_DESK_BASE_POS + Vector2(-4.0, -3.0), 0.035)
+	_shake_tween.tween_property(_review_desk_area, "position", REVIEW_DESK_BASE_POS + Vector2(2.0, 2.0), 0.035)
+	_shake_tween.set_trans(Tween.TRANS_CUBIC)
+	_shake_tween.tween_property(_review_desk_area, "position", REVIEW_DESK_BASE_POS, 0.04)
+
+
+func _refresh_archive_drawer() -> void:
+	for child in _archive_list_box.get_children():
+		child.queue_free()
+	for code in _archive_dept_btns.keys():
+		var btn: Button = _archive_dept_btns[code]
+		var active: bool = (str(code) == _archive_selected_dept)
+		ThemeScript.apply_button_style(
+			btn,
+			ThemeScript.BRASS_PRIMARY if active else ThemeScript.BG_WALNUT_DARK,
+			ThemeScript.BRASS_HOVER if active else ThemeScript.BG_WALNUT_LIGHT,
+			ThemeScript.BRASS_HOVER if active else ThemeScript.BRASS_SHADOW,
+			ThemeScript.INK_PRIMARY if active else ThemeScript.INK_ON_DARK,
+			ThemeScript.FONT_BODY_MIN,
+			2,
+			12,
+			8
+		)
+
+	var found_any: bool = false
+	for arch in session.get_all_archive_docs():
+		if str(arch.get("department_id", "IND")) != _archive_selected_dept:
+			continue
+		found_any = true
+		var arch_id: String = str(arch.get("doc_id", ""))
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.INK_SECONDARY, 1, 16, 12))
+		_archive_list_box.add_child(row)
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 12)
+		row.add_child(hbox)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hbox.add_child(col)
+		var doc_id_lbl := Label.new()
+		doc_id_lbl.text = arch_id
+		ThemeScript.apply_label_style(doc_id_lbl, ThemeScript.FONT_MONO, ThemeScript.INK_SECONDARY)
+		col.add_child(doc_id_lbl)
+		var doc_name_lbl := Label.new()
+		doc_name_lbl.text = str(arch.get("title", ""))
+		doc_name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_label_style(doc_name_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+		col.add_child(doc_name_lbl)
+		var pull_btn := Button.new()
+		pull_btn.name = "PullArchiveBtn_" + arch_id
+		pull_btn.text = "抽出基準表"
+		pull_btn.custom_minimum_size = Vector2(140, 44)
+		ThemeScript.apply_button_style(pull_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 2, 12, 6)
+		pull_btn.pressed.connect(func() -> void: _on_pull_archive_pressed(arch_id))
+		hbox.add_child(pull_btn)
+
+	if not found_any:
+		var empty_lbl := Label.new()
+		empty_lbl.text = "本季無抽調紀錄"
+		ThemeScript.apply_label_style(empty_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
+		_archive_list_box.add_child(empty_lbl)
+
+
+func _on_pull_archive_pressed(arch_id: String) -> void:
+	if _open_cards.has(arch_id):
+		_show_focus_view(_dossier_overlay)
+		var existing: PaperCardScript = _open_cards[arch_id]
+		existing.visible = true
+		existing.move_to_front()
+		_select_doc(arch_id)
+		_update_stamp_dock_visibility()
+		return
+	var res: Dictionary = session.pull_archive_doc(arch_id)
+	if not bool(res.get("ok", false)):
+		_show_toast("目前無法抽出舊檔")
+		return
+	_ensure_archive_card_on_desk(arch_id, true)
+	_show_focus_view(_dossier_overlay)
+	_update_stamp_dock_visibility()
+	_sync_all_visuals()
+
+
+func _refresh_phone_view() -> void:
+	var extensions: Dictionary = session.get_quarter_data().get("phone_extensions", {})
+	if not extensions.has(_phone_selected_ext):
+		_phone_selected_ext = "101"
+	var ext_data: Dictionary = extensions[_phone_selected_ext]
+	var art_id: String = str(ext_data.get("portrait_art_id", "PORTRAIT-01"))
+	var variant: String = "berg"
+	if _phone_selected_ext == "102":
+		variant = "martin"
+	elif _phone_selected_ext == "103":
+		variant = "dietrich"
+	_phone_portrait.set_portrait(art_id, variant)
+	var speaker_name: String = str(ext_data.get("speaker_name", ""))
+	_dialogue_speaker_lbl.text = speaker_name
+	_dialogue_role_lbl.text = str(ext_data.get("role_title", ""))
+
+	var st = session.get_state()
+	var call_key: String = "%d_%s_%s" % [st.quarter_index, st.phase, _phone_selected_ext]
+	var called_str: String = "本季已通話記錄" if st.phone_call_log.has(call_key) else "本季尚未撥通"
+	_narrative_contact_card_lbl.text = "所屬：%s\n線路：%s\n職稱：%s\n轉接註記：%s\n狀態：%s" % [
+		str(ext_data.get("dept_label", "")),
+		str(ext_data.get("line_note", "")),
+		str(ext_data.get("role_title", "")),
+		str(ext_data.get("routing_note", "")),
+		called_str,
+	]
+	var contact_note: String = str(session.call("get_phone_contact_note", _phone_selected_ext))
+	if _narrative_contact_note_lbl != null:
+		_narrative_contact_note_lbl.text = contact_note if not contact_note.is_empty() else "尚無本季批註"
+	var receipt_txt: String = str(session.call("get_phone_receipt", _phone_selected_ext))
+	if _phone_receipt_panel != null and _receipt_phone_lbl != null:
+		_phone_receipt_panel.visible = not receipt_txt.is_empty()
+		_receipt_phone_lbl.text = "行政回執：%s" % receipt_txt
+
+	var ind_ds: Dictionary = st.document_states.get("RFM-1938-IND-004", {})
+	_martin_audit_btn.visible = (_phone_selected_ext == "102")
+	_martin_audit_btn.disabled = bool(ind_ds.get("deputy_audited", false))
+	_martin_audit_btn.text = "抄件已入櫃" if _martin_audit_btn.disabled else "派馬丁協查"
+	if _martin_audit_btn.disabled:
+		_martin_audit_btn.add_theme_color_override("font_disabled_color", ThemeScript.INK_ON_DARK)
+
+	for child in _phone_memo_box.get_children():
+		child.queue_free()
+	if st.phone_memos.is_empty():
+		var empty_m := Label.new()
+		empty_m.text = "尚無通話紀錄"
+		ThemeScript.apply_label_style(empty_m, ThemeScript.FONT_META, ThemeScript.INK_MUTED)
+		_phone_memo_box.add_child(empty_m)
+	else:
+		for m in st.phone_memos:
+			var doc_m_lbl := Label.new()
+			doc_m_lbl.text = "%s　%s" % [str(m.get("clock_label", "")), str(m.get("text", ""))]
+			doc_m_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ThemeScript.apply_label_style(doc_m_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
+			_phone_memo_box.add_child(doc_m_lbl)
+
+	for child in _dialogue_history_box.get_children():
+		child.queue_free()
+	for child in _dialogue_choices_box.get_children():
+		child.queue_free()
+
+	var opening: String = str(ext_data.get("opening", ""))
+	_append_dialogue_line(speaker_name, opening, ThemeScript.INK_PRIMARY)
+
+	if st.phone_call_log.has(call_key):
+		var log_entry: Dictionary = st.phone_call_log[call_key]
+		var chosen_id: String = str(log_entry.get("choice_id", ""))
+		var chosen_text: String = ""
+		for c in ext_data.get("choices", []):
+			if str(c.get("choice_id", "")) == chosen_id:
+				chosen_text = str(c.get("label", ""))
+				break
+		if not chosen_text.is_empty():
+			_append_dialogue_line("我", chosen_text, ThemeScript.STAMP_REDUCE)
+		var single_reply: String = str(log_entry.get("response", ""))
+		if not single_reply.is_empty():
+			_append_dialogue_line(speaker_name, single_reply, ThemeScript.INK_PRIMARY)
+		if _phone_selected_ext == "102":
+			var late_line_called: String = str(st.flags.get("MARTIN_LATE_DISPATCH_REPLY", ""))
+			if not late_line_called.is_empty():
+				_append_dialogue_line(speaker_name, late_line_called, ThemeScript.RED_PENCIL_LINE)
+		return
+
+	if _phone_selected_ext == "102":
+		var late_line: String = str(st.flags.get("MARTIN_LATE_DISPATCH_REPLY", ""))
+		if not late_line.is_empty():
+			_append_dialogue_line(speaker_name, late_line, ThemeScript.RED_PENCIL_LINE)
+
+	for c in ext_data.get("choices", []):
+		var cid: String = str(c.get("choice_id", ""))
+		var clbl: String = str(c.get("label", ""))
+		var dialogue_choice_btn := Button.new()
+		dialogue_choice_btn.name = "PhoneChoiceBtn_" + cid
+		dialogue_choice_btn.text = clbl
+		dialogue_choice_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		dialogue_choice_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_button_style(dialogue_choice_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_BODY_MIN, 1, 14, 10, ThemeScript.BRASS_PRIMARY)
+		dialogue_choice_btn.pressed.connect(func() -> void: _on_phone_choice_pressed(_phone_selected_ext, cid))
+		_dialogue_choices_box.add_child(dialogue_choice_btn)
+
+
+func _append_dialogue_line(speaker: String, body: String, col: Color) -> void:
+	if body.is_empty():
+		return
+	var dialogue_lbl := Label.new()
+	dialogue_lbl.text = "%s：%s" % [speaker, body]
+	dialogue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(dialogue_lbl, ThemeScript.FONT_BODY, col)
+	_dialogue_history_box.add_child(dialogue_lbl)
+
+
+func _on_phone_choice_pressed(ext_id: String, choice_id: String) -> void:
+	var res: Dictionary = session.call_phone(ext_id, choice_id)
+	if not bool(res.get("ok", false)):
+		_show_toast("本階段已通話")
+		return
+	var delivered_id: String = str(res.get("delivered_archive_id", ""))
+	if not delivered_id.is_empty():
+		_ensure_archive_card_on_desk(delivered_id, false)
+		_show_toast("基準表已送至審閱區")
+	if _phone_memo_prop != null:
+		_phone_memo_prop.set_unread_highlight(true)
+	_refresh_phone_view()
+	_sync_all_visuals()
+
+
+func _on_martin_audit_pressed() -> void:
+	var res: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
+	if bool(res.get("ok", false)):
+		_show_toast("協查抄件已入工業櫃")
+		if _phone_memo_prop != null:
+			_phone_memo_prop.set_unread_highlight(true)
+		_refresh_phone_view()
+		_refresh_archive_drawer()
+		_sync_all_visuals()
+	else:
+		_show_toast("本案已派過協查")
+
+
+func _on_morning_paper_closed() -> void:
+	if session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
+		session.complete_morning_paper()
+		_show_focus_view(_budget_overlay)
+		_sync_all_visuals()
+	else:
+		close_focus()
+
+
+func _update_budget_readout() -> void:
+	var total: float = 0.0
+	var war_v: float = 0.0
+	var ind_v: float = 0.0
+	var civil_v: float = 0.0
+	var res_v: float = 0.0
+	for key in _budget_sliders.keys():
+		var sl: HSlider = _budget_sliders[key]
+		total += sl.value
+		(_budget_val_labels[key] as Label).text = "%.0f%%" % sl.value
+		if key == "WAR":
+			war_v = sl.value
+		elif key == "IND":
+			ind_v = sl.value
+		elif key == "CIVIL":
+			civil_v = sl.value
+		elif key == "RESERVE":
+			res_v = sl.value
+
+	var st = session.get_state()
+	var est_ind_tons: float = st.heavy_ind_cap * (ind_v / 100.0)
+	var civil_factor: float = (civil_v / 100.0) / float(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS["CIVIL"])
+	var est_civil_alloc: float = min(st.civil_goods, st.civil_goods * civil_factor)
+	var est_ration: float = EconomyScript.calc_ration_rate(est_civil_alloc, st.civil_need_base, st.season_key)
+	var est_fam_exp: float = EconomyScript.calc_family_expense_rm(st.family_size_coeff, st.season_key, est_ration, st.last_inflation_index)
+
+	if _budget_effect_labels.has("WAR"):
+		(_budget_effect_labels["WAR"] as Label).text = "軍工配額比重 %.0f%%" % war_v
+	if _budget_effect_labels.has("IND"):
+		(_budget_effect_labels["IND"] as Label).text = "重工產能 %.0f 萬噸" % est_ind_tons
+	if _budget_effect_labels.has("CIVIL"):
+		(_budget_effect_labels["CIVIL"] as Label).text = "配給 %.1f%%　家計 %.0f 馬克" % [est_ration * 100.0, est_fam_exp]
+	if _budget_effect_labels.has("RESERVE"):
+		(_budget_effect_labels["RESERVE"] as Label).text = "戰略緩衝 %.0f%%" % res_v
+
+	var balanced: bool = abs(total - 100.0) <= SimConst.BUDGET_SUM_TOLERANCE_PCT
+	if _budget_hint_lbl != null:
+		if balanced:
+			_budget_hint_lbl.text = "合計 %.0f%%　可以簽發" % total
+			ThemeScript.apply_label_style(_budget_hint_lbl, ThemeScript.FONT_MONO, ThemeScript.STAMP_APPROVE)
+		else:
+			var diff: float = 100.0 - total
+			_budget_hint_lbl.text = "合計 %.0f%%　尚差 %+.0f%%" % [total, diff]
+			ThemeScript.apply_label_style(_budget_hint_lbl, ThemeScript.FONT_MONO, ThemeScript.RED_PENCIL_LINE)
+	if _budget_submit_btn != null:
+		_budget_submit_btn.disabled = not balanced
+
+
+func _on_budget_fill_remaining() -> void:
+	var other: float = 0.0
+	for key in _budget_sliders.keys():
+		if key != "RESERVE":
+			other += (_budget_sliders[key] as HSlider).value
+	var target: float = clamp(100.0 - other, 0.0, 80.0)
+	(_budget_sliders["RESERVE"] as HSlider).value = target
+	_update_budget_readout()
+
+
+func _on_budget_reset_defaults() -> void:
+	for key in _budget_sliders.keys():
+		var def_v: float = float(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS.get(key, 0.25)) * 100.0
+		(_budget_sliders[key] as HSlider).value = def_v
+	_update_budget_readout()
+
+
+func _on_budget_submitted() -> void:
+	var ratios: Dictionary = {}
+	for key in _budget_sliders.keys():
+		ratios[key] = (_budget_sliders[key] as HSlider).value / 100.0
+	var res: Dictionary = session.submit_budget_allocation(ratios)
+	if bool(res.get("ok", false)):
+		_show_focus_view(_filing_overlay)
+		_sync_all_visuals()
+	else:
+		_show_toast("四項合計須為 100%")
+
+
+func _on_filing_completed() -> void:
+	var res: Dictionary = session.complete_morning_filing()
+	if bool(res.get("ok", false)):
+		var st = session.get_state()
+		if st.quarter_index == 1 and not bool(st.flags.get("Q1_HANDOVER_INTRO_SHOWN", false)):
+			session.mark_handover_intro_shown()
+			_show_focus_view(_handover_intro_overlay)
+		else:
+			close_focus()
+			_show_toast("公文已送入收件木盤")
+	_sync_all_visuals()
+
+
+func _on_stop_1800_pressed() -> void:
+	var res: Dictionary = session.stop_at_1800()
+	if bool(res.get("ok", false)):
+		_ledger_overlay.reset_inputs()
+		_ledger_overlay.open_for_session(session, "settle")
+		_show_focus_view(_ledger_overlay)
+		_sync_all_visuals()
+
+
+func _on_overtime_pressed() -> void:
+	var res: Dictionary = session.continue_overtime()
+	if bool(res.get("ok", false)):
+		close_focus()
+		_show_toast("已留守加班")
+		_sync_all_visuals()
+
+
+func _on_apply_poison_requested(issue_debt_b: float, defer_amount_b: float, req_civil_tons: float) -> void:
+	var res: Dictionary = session.apply_settlement_poison(issue_debt_b, defer_amount_b, req_civil_tons)
+	if not bool(res.get("ok", false)):
+		_show_toast("調節額度超出上限")
+		return
+	_ledger_overlay.reset_inputs()
+	_ledger_overlay.refresh_from_session(session)
+	_show_toast("已寫入帝國總務帳簿")
+	_sync_all_visuals()
+
+
+func _on_finalize_ledger_requested() -> void:
+	var res: Dictionary = session.finalize_ledger_settlement()
+	if not bool(res.get("ok", false)):
+		_show_toast("明帳尚有赤字")
+		return
+	if session.get_state().phase == SimConst.PHASE_BERLIN_NIGHT:
+		_berlin_night_overlay.show_night_choices(session)
+		_show_focus_view(_berlin_night_overlay)
+	else:
+		_berlin_night_overlay.show_quarter_receipt(session)
+		_show_focus_view(_berlin_night_overlay)
+	_sync_all_visuals()
+
+
+func _on_night_choice_selected(choice_id: String) -> void:
+	var res: Dictionary = session.choose_berlin_night(choice_id)
+	if bool(res.get("ok", false)):
+		_berlin_night_overlay.show_night_story(session, res.get("choice", {}))
+		_sync_all_visuals()
+
+
+func _on_restart_quarter() -> void:
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card):
+			card.queue_free()
+	_open_cards.clear()
+	_selected_doc_id = ""
+	_last_desk_doc_id = ""
+	_pending_stamp_target_doc = ""
+	if _phone_memo_prop != null:
+		_phone_memo_prop.set_unread_highlight(false)
+	_red_pencil_overlay.clear_evidence_links()
+	session = SessionScript.new()
+	set_camera_view(false, true)
+	close_focus()
+	_sync_all_visuals()
+	_show_focus_view(_morning_paper_overlay)
+
+
+func _on_save_slot_requested(slot_id: int) -> void:
+	var res: Dictionary = SaveManagerScript.save_slot(slot_id, session.save_state_dict())
+	if bool(res.get("ok", false)):
+		_save_load_overlay.refresh_slots()
+		_show_toast("已歸檔至檔案槽 %d" % slot_id)
+	else:
+		_show_toast("存檔失敗")
+
+
+func _on_load_slot_requested(slot_id: int) -> void:
+	var res: Dictionary = SaveManagerScript.load_slot(slot_id)
+	if not bool(res.get("ok", false)):
+		_show_toast("讀取失敗")
+		return
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card):
+			card.queue_free()
+	_open_cards.clear()
+	_selected_doc_id = ""
+	_last_desk_doc_id = ""
+	_pending_stamp_target_doc = ""
+	if _phone_memo_prop != null:
+		_phone_memo_prop.set_unread_highlight(false)
+	_red_pencil_overlay.clear_evidence_links()
+	session.load_state_dict(res.get("state", {}))
+	_save_opened_from_sys = false
+	_save_load_overlay.visible = false
+	_sys_menu_open = false
+	_system_menu_overlay.visible = false
+	close_focus()
+	_sync_all_visuals()
+	_show_toast("已讀取檔案槽 %d" % slot_id)
+
+
+func _on_delete_slot_requested(slot_id: int) -> void:
+	var res: Dictionary = SaveManagerScript.delete_slot(slot_id)
+	if bool(res.get("ok", false)):
+		_save_load_overlay.refresh_slots()
+		_show_toast("已清除檔案槽 %d" % slot_id)
+
+
+func _sync_all_visuals() -> void:
+	var st = session.get_state()
+	var mins: int = st.clock_minutes
+	var clock_str: String = session.get_clock_label()
+	if _head_up_backdrop != null:
+		_head_up_backdrop.set_environment(mins, st.last_ration_rate)
+	if _desk_backdrop != null:
+		_desk_backdrop.set_clock_minutes(mins)
+	if _clock_prop != null:
+		_clock_prop.set_clock_minutes(mins, clock_str)
+	if _pocket_watch_prop != null:
+		_pocket_watch_prop.set_clock_minutes(mins, clock_str)
+		_pocket_watch_prop.set_highlight_cue(mins >= SimConst.WORKDAY_END_MIN and st.phase == SimConst.PHASE_DESK_REVIEW)
+	if _notice_board_prop != null:
+		_notice_board_prop.set_notices(_collect_notices())
+	if _phone_memo_prop != null:
+		_phone_memo_prop.set_memo_count(st.phone_memos.size())
+
+	var pending_ids: Array[String] = []
+	var stamped_ids: Array[String] = []
+	for doc_entry in session.get_quarter_data().get("desk_documents", []):
+		var doc_id: String = str(doc_entry.get("doc_id", ""))
+		var ds: Dictionary = st.document_states.get(doc_id, {})
+		if str(ds.get("status", "PENDING")) == "STAMPED":
+			stamped_ids.append(doc_id)
+		else:
+			pending_ids.append(doc_id)
+	if _pending_tray_prop != null:
+		_pending_tray_prop.set_documents(pending_ids)
+		_pending_tray_prop.set_highlight_cue(st.phase == SimConst.PHASE_DESK_REVIEW and not pending_ids.is_empty())
+	if _stamped_tray_prop != null:
+		_stamped_tray_prop.set_documents(stamped_ids)
+	if _paper_prop != null:
+		_paper_prop.set_highlight_cue(st.phase == SimConst.PHASE_MORNING_PAPER)
+	if _ledger_prop != null:
+		_ledger_prop.set_highlight_cue(st.phase == SimConst.PHASE_LEDGER_SETTLEMENT or (st.phase == SimConst.PHASE_DESK_REVIEW and pending_ids.is_empty()))
 
 
 func _show_toast(msg: String) -> void:
-	_toast_label.text = msg
+	if _toast_panel == null or _toast_lbl == null:
+		return
+	_toast_lbl.text = msg
 	_toast_panel.visible = true
 	_toast_panel.modulate.a = 1.0
 	if _toast_tween != null and _toast_tween.is_valid():
@@ -1109,528 +2884,145 @@ func _show_toast(msg: String) -> void:
 	_toast_tween = create_tween()
 	_toast_tween.set_trans(Tween.TRANS_CUBIC)
 	_toast_tween.set_ease(Tween.EASE_OUT)
-	_toast_tween.tween_interval(2.6)
-	_toast_tween.tween_property(_toast_panel, "modulate:a", 0.0, 0.35)
+	_toast_tween.tween_interval(1.8)
+	_toast_tween.tween_property(_toast_panel, "modulate:a", 0.0, 0.45)
 	_toast_tween.tween_callback(func() -> void: _toast_panel.visible = false)
 
 
-func _set_view_instant(desk: bool) -> void:
-	if _view_tween != null and _view_tween.is_valid():
-		_view_tween.kill()
-	_in_desk_view = desk
-	_world_host.position.y = -float(ThemeScript.VIEWPORT_HEIGHT) if desk else 0.0
-
-
-func _switch_to_head_up() -> void:
-	_animate_view(false)
-
-
-func _switch_to_desk() -> void:
-	_animate_view(true)
-
-
-func _animate_view(desk: bool) -> void:
-	if _in_desk_view == desk:
-		return
-	_in_desk_view = desk
-	var target_y: float = -float(ThemeScript.VIEWPORT_HEIGHT) if desk else 0.0
-	if _view_tween != null and _view_tween.is_valid():
-		_view_tween.kill()
-	_view_tween = create_tween()
-	_view_tween.set_trans(Tween.TRANS_QUART)
-	_view_tween.set_ease(Tween.EASE_OUT)
-	_view_tween.tween_property(_world_host, "position:y", target_y, ThemeScript.VIEW_TRANS_DURATION)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	var focus_owner: Control = get_viewport().gui_get_focus_owner()
-	if focus_owner is LineEdit or focus_owner is TextEdit or focus_owner is SpinBox:
-		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		var ke := event as InputEventKey
-		if ke.keycode == KEY_W or ke.keycode == KEY_UP:
-			_switch_to_head_up()
-		elif ke.keycode == KEY_S or ke.keycode == KEY_DOWN:
-			_switch_to_desk()
-		elif ke.keycode == KEY_SPACE:
-			_animate_view(not _in_desk_view)
-
-
-func _show_initial_phase_overlay() -> void:
-	var phase: String = session.get_state().phase
-	_morning_paper_overlay.visible = (phase == SimConst.PHASE_MORNING_PAPER)
-	_budget_alloc_overlay.visible = (phase == SimConst.PHASE_BUDGET_ALLOC)
-	_morning_filing_overlay.visible = (phase == SimConst.PHASE_MORNING_FILING)
-	_settlement_overlay.visible = (phase == SimConst.PHASE_LEDGER_SETTLEMENT)
-
-
-func _sync_all_ui() -> void:
-	var clock_str: String = session.get_clock_label()
-	_clock_wall_label.text = clock_str
-	_clock_desk_label.text = "懷錶　%s" % clock_str
-	_update_window_sky()
-
-	var doc_text: String = _selected_doc_id if not _selected_doc_id.is_empty() else "無"
-	_desk_active_doc_label.text = "選定公文　%s" % doc_text
-	_stamp_tray_active_label.text = "選定公文　%s" % doc_text
-
-	_refresh_call_memo()
-	_refresh_phone_overlay()
-
-	var s := session.get_state()
-	if s.phase == SimConst.PHASE_LEDGER_SETTLEMENT:
-		_settlement_cash_label.text = "當前國庫現金餘額　%.1f 億馬克" % s.cash_rm
-		_settlement_overlay.visible = true
-
-	var ds: Dictionary = s.document_states.get(_selected_doc_id, {})
-	var has_ev: bool = bool(ds.get("evidence_found", false))
-	_reduce_apply_evidence_btn.visible = has_ev and _selected_doc_id == "RFM-1938-IND-004"
-
-	for sid in _stamp_buttons.keys():
-		var btn: Button = _stamp_buttons[sid]
-		btn.disabled = false
-
-
-func _update_window_sky() -> void:
-	var m: int = session.get_state().clock_minutes
-	if m < 150:
-		_window_sky_rect.color = ThemeScript.SKY_MORNING
-	elif m < 360:
-		_window_sky_rect.color = ThemeScript.SKY_NOON
-	elif m < 510:
-		_window_sky_rect.color = ThemeScript.SKY_AFTERNOON
-	else:
-		_window_sky_rect.color = ThemeScript.SKY_DUSK
-
-
-func _check_auto_1800_bell() -> void:
-	var s := session.get_state()
-	if s.phase == SimConst.PHASE_DESK_REVIEW and s.clock_minutes >= SimConst.WORKDAY_END_MIN and not s.overtime_used:
-		_on_open_end_of_day()
-
-
-func _on_fold_morning_paper() -> void:
-	if session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
-		session.complete_morning_paper()
-		_morning_paper_overlay.visible = false
-		_budget_alloc_overlay.visible = true
-		_sync_all_ui()
-		_show_toast("已折放《柏林晨報》，進入季度切餅令。")
-	else:
-		_morning_paper_overlay.visible = false
-
-
-func _on_reopen_morning_paper() -> void:
-	_morning_paper_overlay.visible = true
-
-
-func _on_alloc_spin_changed(_val: float) -> void:
-	var total: int = 0
-	for key in _alloc_spins.keys():
-		total += int((_alloc_spins[key] as SpinBox).value)
-	_alloc_sum_label.text = "目前合計　%d" % total
-
-
-func _on_submit_budget_alloc() -> void:
-	var total: float = 0.0
-	var ratios: Dictionary = {}
-	for key in _alloc_spins.keys():
-		var v: float = float((_alloc_spins[key] as SpinBox).value)
-		ratios[key] = v
-		total += v
-	if abs(total - 100.0) > 0.001:
-		_show_toast("四部門合計須為 100，請重新調整。")
-		return
-	var res: Dictionary = session.submit_budget_allocation(ratios)
-	if bool(res.get("ok", false)):
-		_budget_alloc_overlay.visible = false
-		_morning_filing_overlay.visible = true
-		_sync_all_ui()
-	else:
-		_show_toast("目前階段無法送出切餅令。")
-
-
-func _on_complete_morning_filing() -> void:
-	var res: Dictionary = session.complete_morning_filing()
-	if bool(res.get("ok", false)):
-		_morning_filing_overlay.visible = false
-		_sync_all_ui()
-		_show_toast("掛鐘抵達 11:30，Q1 兩份待審公文已攤開。")
-
-
-func _on_window_clicked() -> void:
-	var m: int = session.get_state().clock_minutes
-	if m < 150:
-		_wall_note_label.text = "早春的柏林街景清冷安靜，遠處煙囪升起穩定白煙。"
-	elif m < 450:
-		_wall_note_label.text = "日光轉亮，廣場上傳來電車鈴聲。財政部院內一切如常。"
-	else:
-		_wall_note_label.text = "天色漸暗，對街公署點亮黃銅燈罩，將近十八時下班線。"
-
-
-func _on_open_map_zoom() -> void:
-	_map_zoom_overlay.visible = true
-
-
-func _on_empty_drawer_clicked(label_text: String) -> void:
-	_wall_note_label.text = "%s。本季僅 IND 抽屜備有 1937 年度基準合約。" % label_text
-
-
-func _on_pull_archive_ind() -> void:
-	if _archive_pulled:
-		if _paper_cards.has("ARCHIVE_IND_1937_BASELINE"):
-			var existing: PaperCardScript = _paper_cards["ARCHIVE_IND_1937_BASELINE"]
-			existing.move_to_front()
-			_switch_to_desk()
-			_show_toast("1937 年度基準合約已在案頭。")
-		return
-	var res: Dictionary = session.pull_archive_doc("ARCHIVE_IND_1937_BASELINE")
-	if not bool(res.get("ok", false)):
-		_show_toast("須進入案頭審批窗口（11:30）後方可抽檔。")
-		return
-	_archive_pulled = true
-	var arch_data: Dictionary = res.get("archive_doc", {})
-	var card := PaperCardScript.new()
-	card.setup_archive_document(arch_data)
-	card.position = Vector2(360, 320)
-	card.doc_selected.connect(_on_doc_selected)
-	card.field_clicked.connect(_on_paper_field_clicked)
-	_desk_surface_area.add_child(card)
-	_desk_surface_area.move_child(_red_pencil_overlay, _desk_surface_area.get_child_count() - 1)
-	_paper_cards[card.doc_id] = card
-	card.set_red_pencil_mode(_red_pencil_mode)
-	_switch_to_desk()
-	_sync_all_ui()
-	_show_toast("已抽出 IND 1937 基準合約至案頭，耗時 %d 分。" % int(res.get("time_spent_min", 15)))
-	_check_auto_1800_bell()
-
-
-func _on_dispatch_deputy() -> void:
-	if _selected_doc_id.is_empty():
-		_show_toast("請先在案頭選取欲協查的公文。")
-		return
-	var res: Dictionary = session.dispatch_deputy_audit(_selected_doc_id)
-	if not bool(res.get("ok", false)):
-		_show_toast("目前階段無法指派副手協查。")
-		return
-	var late_note: String = "（已逾 16:30，副手須加班配合）" if bool(res.get("late_dispatch", false)) else ""
-	var msg: String = "已派馬丁協查 %s，耗時 %d 分%s。" % [_selected_doc_id, int(res.get("time_spent_min", 40)), late_note]
-	_wall_note_label.text = msg
-	_sync_all_ui()
-	_show_toast(msg)
-	_check_auto_1800_bell()
-
-
-func _on_doc_selected(doc_id: String) -> void:
-	if _paper_cards.has(doc_id):
-		var card: PaperCardScript = _paper_cards[doc_id]
-		if not card.is_archive:
-			_selected_doc_id = doc_id
-			session.read_document(doc_id)
-			_update_selected_card_frames()
-			_sync_all_ui()
-
-
-func _update_selected_card_frames() -> void:
-	for id in _paper_cards.keys():
-		var card: PaperCardScript = _paper_cards[id]
-		card.set_selected(id == _selected_doc_id and not card.is_archive)
-
-
-func _on_toggle_red_pencil() -> void:
-	_red_pencil_mode = not _red_pencil_mode
-	_pending_compare.clear()
-	_red_pencil_overlay.clear_pending()
-	for id in _paper_cards.keys():
-		(_paper_cards[id] as PaperCardScript).set_red_pencil_mode(_red_pencil_mode)
-	if _red_pencil_mode:
-		_red_pencil_btn.text = "紅鉛筆比對中（點兩格核對）"
-		ThemeScript.apply_button_style(_red_pencil_btn, ThemeScript.RED_PENCIL_LINE, ThemeScript.RED_PENCIL_LINE.lightened(0.08), ThemeScript.INK_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 2, 10, 8, ThemeScript.INK_PRIMARY)
-		_show_toast("請依序點選兩份紙張上的可核對欄位。")
-	else:
-		_red_pencil_btn.text = "啟用紅鉛筆比對（30 分）"
-		ThemeScript.apply_button_style(_red_pencil_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_LEDGER, ThemeScript.RED_PENCIL_LINE, ThemeScript.RED_PENCIL_LINE, ThemeScript.FONT_META, 2, 10, 8, ThemeScript.RED_PENCIL_LINE)
-
-
-func _on_paper_field_clicked(doc_id: String, field_key: String, global_rect: Rect2) -> void:
-	if not _red_pencil_mode:
-		return
-	if session.get_state().phase != SimConst.PHASE_DESK_REVIEW:
-		_show_toast("尚未進入案頭審批窗口。")
-		return
-	if _pending_compare.is_empty():
-		_pending_compare = {
-			"doc_id": doc_id,
-			"field_key": field_key,
-			"rect": global_rect,
-		}
-		_red_pencil_overlay.set_pending_rect(global_rect)
-		return
-
-	var first_doc: String = str(_pending_compare["doc_id"])
-	var first_field: String = str(_pending_compare["field_key"])
-	var first_rect: Rect2 = _pending_compare["rect"]
-	_pending_compare.clear()
-	_red_pencil_overlay.clear_pending()
-
-	var target_doc: String = first_doc
-	var target_field: String = first_field
-	var ref_doc: String = doc_id
-	var ref_field: String = field_key
-	var first_card: PaperCardScript = _paper_cards.get(first_doc, null)
-	if first_card != null and first_card.is_archive:
-		target_doc = doc_id
-		target_field = field_key
-		ref_doc = first_doc
-		ref_field = first_field
-
-	var res: Dictionary = session.red_pencil_compare(target_doc, target_field, ref_doc, ref_field)
-	if not bool(res.get("ok", false)):
-		_show_toast("紅鉛筆比對無法執行。")
-		return
-	var found: bool = bool(res.get("found_flaw", false))
-	if found:
-		_red_pencil_overlay.add_evidence_link(first_rect, global_rect)
-		if _paper_cards.has(target_doc):
-			(_paper_cards[target_doc] as PaperCardScript).show_evidence_summary(str(res.get("summary", "")))
-		_show_toast("查實矛盾並蓋出紅筆實證，扣 30 分。")
-	else:
-		_red_pencil_overlay.show_miss_marker(global_rect.get_center())
-		_show_toast("未發現矛盾，照常扣除 30 分。")
-	_sync_all_ui()
-	_check_auto_1800_bell()
-
-
-func _on_stamp_pressed(stamp_type: String) -> void:
-	if _selected_doc_id.is_empty():
-		_show_toast("請先點選待審公文。")
-		return
-	if session.get_state().phase != SimConst.PHASE_DESK_REVIEW:
-		_show_toast("尚未進入案頭審批窗口。")
-		return
-	var btn: Button = _stamp_buttons.get(stamp_type, null)
-	if btn != null:
-		var origin_y: float = btn.position.y
-		var tw := create_tween()
-		tw.set_trans(Tween.TRANS_CUBIC)
-		tw.set_ease(Tween.EASE_OUT)
-		tw.tween_property(btn, "position:y", origin_y + ThemeScript.PRESS_OFFSET_Y, ThemeScript.STAMP_PRESS_DURATION * 0.5)
-		tw.tween_property(btn, "position:y", origin_y, ThemeScript.STAMP_PRESS_DURATION * 0.5)
-
-	if stamp_type == SimConst.STAMP_REDUCE:
-		_reduce_panel_open = true
-		var ds: Dictionary = session.get_state().document_states.get(_selected_doc_id, {})
-		var has_ev: bool = bool(ds.get("evidence_found", false))
-		_reduce_apply_evidence_btn.visible = has_ev and _selected_doc_id == "RFM-1938-IND-004"
-		_reduce_input.text = "6" if _reduce_apply_evidence_btn.visible else "0"
-		_reduce_panel.visible = true
-		return
-
-	_execute_stamp(_selected_doc_id, stamp_type, {})
-
-
-func _on_fill_evidence_reduce() -> void:
-	_reduce_input.text = "6"
-
-
-func _on_confirm_reduce_stamp() -> void:
-	var val: float = float(_reduce_input.text.strip_edges())
-	_reduce_panel.visible = false
-	_reduce_panel_open = false
-	_execute_stamp(_selected_doc_id, SimConst.STAMP_REDUCE, {"reduce_amount_b": val})
-
-
-func _execute_stamp(doc_id: String, stamp_type: String, payload: Dictionary) -> void:
-	var res: Dictionary = session.apply_stamp(doc_id, stamp_type, payload)
-	if not bool(res.get("ok", false)):
-		var err: String = str(res.get("error", ""))
-		if err == "already_stamped":
-			_show_toast("此份公文已落章歸檔。")
-		elif err == "invalid_reduce_amount":
-			_show_toast("核減金額超出公文請款範圍。")
-		else:
-			_show_toast("目前無法落章。")
-		return
-	if _paper_cards.has(doc_id):
-		(_paper_cards[doc_id] as PaperCardScript).show_stamp_imprint(
-			stamp_type,
-			float(res.get("allocated_b", 0.0)),
-			float(res.get("reduced_b", 0.0))
-		)
-	_show_toast("已於 %s 落章，扣 %d 分。" % [doc_id, int(res.get("time_spent_min", 60))])
-	_sync_all_ui()
-	_check_auto_1800_bell()
-
-
-func _on_open_phone() -> void:
-	_refresh_phone_overlay()
-	_phone_overlay.visible = true
-
-
-func _refresh_phone_overlay() -> void:
-	if _phone_ext_list_box == null:
-		return
-	for child in _phone_ext_list_box.get_children():
-		child.queue_free()
-	for child in _phone_choices_box.get_children():
-		child.queue_free()
-
-	var extensions: Dictionary = session.get_quarter_data().get("phone_extensions", {})
-	var keys: Array = extensions.keys()
-	keys.sort()
-	for ext_id in keys:
-		var ed: Dictionary = extensions[ext_id]
-		var btn := Button.new()
-		btn.name = "ExtCard_" + str(ext_id)
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.text = "分機 %s\n%s\n%s" % [str(ext_id), str(ed.get("speaker_name", "")), str(ed.get("role_title", ""))]
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.custom_minimum_size = Vector2(0, 96)
-		var active: bool = (str(ext_id) == _selected_ext_id)
-		ThemeScript.apply_button_style(
-			btn,
-			ThemeScript.PAPER_LEDGER if active else ThemeScript.PAPER_DOC,
-			ThemeScript.PAPER_LEDGER,
-			ThemeScript.BRASS_PRIMARY if active else ThemeScript.PAPER_BORDER,
-			ThemeScript.INK_PRIMARY,
-			ThemeScript.FONT_META,
-			2 if active else 1,
-			12,
-			8
-		)
-		btn.pressed.connect(func() -> void: _selected_ext_id = str(ext_id); _refresh_phone_overlay())
-		_phone_ext_list_box.add_child(btn)
-
-	if not extensions.has(_selected_ext_id):
-		return
-	var cur: Dictionary = extensions[_selected_ext_id]
-	_phone_detail_title.text = "分機 %s　%s" % [_selected_ext_id, str(cur.get("speaker_name", ""))]
-	_phone_detail_role.text = str(cur.get("role_title", ""))
-
-	var s := session.get_state()
-	var call_key: String = "%d_%s_%s" % [s.quarter_index, s.phase, _selected_ext_id]
-	if s.phone_call_log.has(call_key):
-		var log_entry: Dictionary = s.phone_call_log[call_key]
-		_phone_detail_body.text = "已通話紀錄（本階段不可重撥洗選項）：\n\n%s" % str(log_entry.get("response", ""))
-		return
-
-	_phone_detail_body.text = "請選擇通話議題。撥通後將扣除 30 分掛鐘工時，掛斷即定案。"
-	for c in cur.get("choices", []):
-		var cid: String = str(c.get("choice_id", ""))
-		var c_btn := Button.new()
-		c_btn.name = "PhoneChoice_" + cid
-		c_btn.text = str(c.get("label", ""))
-		ThemeScript.apply_button_style(c_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 1, 14, 10)
-		c_btn.pressed.connect(_on_call_phone_choice.bind(_selected_ext_id, cid))
-		_phone_choices_box.add_child(c_btn)
-
-
-func _on_call_phone_choice(ext_id: String, choice_id: String) -> void:
-	var res: Dictionary = session.call_phone(ext_id, choice_id)
-	if not bool(res.get("ok", false)):
-		var err: String = str(res.get("error", ""))
-		if err == "invalid_phase":
-			_show_toast("須進入案頭審批窗口（11:30）後方可撥號。")
-		else:
-			_show_toast("此分機本階段已通話，不可重複撥打。")
-		return
-	_show_toast("已與分機 %s 通話完畢，扣 30 分。" % ext_id)
-	_sync_all_ui()
-	_check_auto_1800_bell()
-
-
-func _refresh_call_memo() -> void:
-	var log_dict: Dictionary = session.get_state().phone_call_log
-	if log_dict.is_empty():
-		_call_memo_label.text = "本季尚未通話。"
-		return
-	var lines: Array[String] = []
-	for key in log_dict.keys():
-		var entry: Dictionary = log_dict[key]
-		lines.append("分機 %s：%s" % [str(entry.get("ext_id", "")), str(entry.get("response", ""))])
-	_call_memo_label.text = "\n\n".join(lines)
-
-
-func _on_open_end_of_day() -> void:
-	var s := session.get_state()
-	var pending: int = 0
-	for doc_id in s.document_states.keys():
-		if str((s.document_states[doc_id] as Dictionary).get("status", "PENDING")) != "STAMPED":
-			pending += 1
-	_end_day_status_label.text = "當前掛鐘　%s\n案頭尚有 %d 份未批公文。準時停筆將由副手依 18:00 通則交接，並轉入季末《帝國總務帳簿》平帳。" % [session.get_clock_label(), pending]
-	_end_of_day_overlay.visible = true
-
-
-func _on_stop_at_1800() -> void:
-	var res: Dictionary = session.stop_at_1800()
-	_end_of_day_overlay.visible = false
-	if bool(res.get("ok", false)):
-		_sync_all_ui()
-		_settlement_overlay.visible = true
-	else:
-		_show_toast("目前階段無法執行十八時停筆。")
-
-
-func _on_continue_overtime() -> void:
-	var res: Dictionary = session.continue_overtime()
-	_end_of_day_overlay.visible = false
-	if bool(res.get("ok", false)):
-		_sync_all_ui()
-		_show_toast("已選擇留守加班，本季《柏林之夜》已鎖定。")
-	else:
-		_show_toast("目前階段無法選擇留守加班。")
-
-
-func _check_capture_arg() -> void:
-	var capture_dir: String = ""
+func _parse_capture_arg() -> String:
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--capture-stage2="):
-			capture_dir = arg.trim_prefix("--capture-stage2=")
-	if capture_dir.is_empty():
-		return
-	call_deferred("_run_visual_captures", capture_dir)
+		if arg.begins_with("--capture-stage36="):
+			return arg.substr("--capture-stage36=".length())
+		if arg.begins_with("--capture-stage35="):
+			return arg.substr("--capture-stage35=".length())
+	return ""
 
 
-func _run_visual_captures(capture_dir: String) -> void:
-	DirAccess.make_dir_recursive_absolute(capture_dir)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_save_capture(capture_dir, "01_morning_paper.png")
+func _wait_frames(count: int) -> void:
+	for _i in range(count):
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
 
-	_on_fold_morning_paper()
-	_on_submit_budget_alloc()
-	_on_complete_morning_filing()
-	_set_view_instant(false)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_save_capture(capture_dir, "02_head_up_office.png")
 
-	_on_pull_archive_ind()
-	_set_view_instant(true)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_on_toggle_red_pencil()
-	if _paper_cards.has("RFM-1938-IND-004") and _paper_cards.has("ARCHIVE_IND_1937_BASELINE"):
-		var r1: Rect2 = (_paper_cards["RFM-1938-IND-004"] as PaperCardScript).get_field_global_rect("cracking_pipe_unit_price")
-		var r2: Rect2 = (_paper_cards["ARCHIVE_IND_1937_BASELINE"] as PaperCardScript).get_field_global_rect("cracking_pipe_unit_price")
-		_on_paper_field_clicked("RFM-1938-IND-004", "cracking_pipe_unit_price", r1)
-		_on_paper_field_clicked("ARCHIVE_IND_1937_BASELINE", "cracking_pipe_unit_price", r2)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_save_capture(capture_dir, "03_desk_red_pencil_stamps.png")
+func _save_shot(dir_path: String, file_name: String) -> void:
+	await _wait_frames(3)
+	var img: Image = get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png(dir_path.path_join(file_name))
 
-	_on_open_phone()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_save_capture(capture_dir, "04_phone_contacts.png")
+
+func _snap_focus_opaque(target: CanvasItem) -> void:
+	if _focus_tween != null and _focus_tween.is_valid():
+		_focus_tween.kill()
+	target.modulate.a = 1.0
+
+
+func _run_visual_capture(target_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(target_dir)
+
+	_show_focus_view(_morning_paper_overlay)
+	_snap_focus_opaque(_morning_paper_overlay)
+	await _save_shot(target_dir, "03_morning_paper.png")
+
+	session.complete_morning_paper()
+	_show_focus_view(_budget_overlay)
+	_snap_focus_opaque(_budget_overlay)
+	await _save_shot(target_dir, "04_budget_alloc.png")
+
+	session.submit_budget_allocation(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS)
+	session.complete_morning_filing()
+	close_focus()
+	set_camera_view(true, true)
+	_sync_all_visuals()
+	await _save_shot(target_dir, "01_head_up_view.png")
+
+	set_camera_view(false, true)
+	_sync_all_visuals()
+	await _save_shot(target_dir, "02_desk_view.png")
+
+	open_ledger_book("handover")
+	_snap_focus_opaque(_ledger_overlay)
+	await _save_shot(target_dir, "05_ledger_handover.png")
+
+	open_ledger_book("books")
+	_snap_focus_opaque(_ledger_overlay)
+	await _save_shot(target_dir, "06_ledger_four_books.png")
+
+	open_family_photo(true)
+	_snap_focus_opaque(_family_photo_overlay)
+	await _save_shot(target_dir, "07_family_photo_back.png")
+
+	_phone_selected_ext = "102"
+	session.call_phone("102", "ASK_PREDECESSOR")
+	session.dispatch_deputy_audit("RFM-1938-IND-004")
+	open_phone_dialogue()
+	_snap_focus_opaque(_phone_overlay)
+	_sync_all_visuals()
+	await _save_shot(target_dir, "10_phone_and_contact_card.png")
+
+	_refresh_drawer_detail()
+	_show_focus_view(_desk_drawer_overlay)
+	_snap_focus_opaque(_desk_drawer_overlay)
+	await _save_shot(target_dir, "11_desk_drawer.png")
+
+	open_desk_document("RFM-1938-IND-004")
+	_ensure_archive_card_on_desk("RFM-1937-IND-001", false)
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var ind_card: PaperCardScript = _open_cards.get("RFM-1938-IND-004", null)
+	var arch_card: PaperCardScript = _open_cards.get("RFM-1937-IND-001", null)
+	if ind_card != null and arch_card != null:
+		ind_card.position = Vector2(90, 42)
+		arch_card.position = Vector2(760, 48)
+		await _wait_frames(3)
+		var cmp_res: Dictionary = session.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+		if bool(cmp_res.get("found_flaw", false)):
+			ind_card.show_evidence_summary(str(cmp_res.get("summary", "")))
+			await _wait_frames(2)
+			_red_pencil_overlay.add_bound_evidence_link(ind_card, "cracking_pipe_unit_price", arch_card, "cracking_pipe_unit_price")
+	_sync_all_visuals()
+	await _save_shot(target_dir, "09_dossier_review_stamps.png")
+
+	open_desk_document("RFM-1938-BER-002")
+	_ensure_archive_card_on_desk("RFM-1938-IND-004-A", true)
+	var ber_card: PaperCardScript = _open_cards.get("RFM-1938-BER-002", null)
+	var note_card: PaperCardScript = _open_cards.get("RFM-1938-IND-004-A", null)
+	if ind_card != null and ber_card != null and note_card != null:
+		ind_card.position = Vector2(180, 46)
+		ber_card.position = Vector2(460, 110)
+		note_card.position = Vector2(820, 160)
+		ber_card.move_to_front()
+		_select_doc("RFM-1938-BER-002")
+	await _wait_frames(3)
+	await _save_shot(target_dir, "14_overlapping_cards.png")
+	collapse_paper_card("RFM-1938-IND-004-A")
+
+	session.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	open_notice_board()
+	_snap_focus_opaque(_notice_board_overlay)
+	_sync_all_visuals()
+	await _save_shot(target_dir, "08_notice_board.png")
+
+	session.stop_at_1800()
+	_ledger_overlay.reset_inputs()
+	_ledger_overlay.open_for_session(session, "settle")
+	_show_focus_view(_ledger_overlay)
+	_snap_focus_opaque(_ledger_overlay)
+	_sync_all_visuals()
+	await _save_shot(target_dir, "12_ledger_settlement.png")
+
+	session.apply_settlement_poison(18.0, 0.0, 0.0)
+	session.finalize_ledger_settlement()
+	_berlin_night_overlay.show_night_choices(session)
+	_show_focus_view(_berlin_night_overlay)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_sync_all_visuals()
+	await _save_shot(target_dir, "13_berlin_night.png")
 
 	get_tree().quit(0)
-
-
-func _save_capture(capture_dir: String, filename: String) -> void:
-	var vp_tex: ViewportTexture = get_viewport().get_texture()
-	if vp_tex == null:
-		return
-	var img: Image = vp_tex.get_image()
-	if img != null:
-		img.save_png(capture_dir.path_join(filename))

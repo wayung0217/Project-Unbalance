@@ -19,6 +19,21 @@ const DESK_WINDOW_START_MIN: int = 150
 const DESK_WINDOW_DURATION_MIN: int = 390
 const WORKDAY_END_MIN: int = 540
 const DEPUTY_OVERTIME_THRESHOLD_MIN: int = 450
+const BUDGET_SUM_TOLERANCE_RATIO: float = 0.0001
+const BUDGET_SUM_TOLERANCE_PCT: float = 0.01
+const PHONE_101_TREASURY_BANK_S_DELTA: float = 0.15
+const PHONE_101_PROGRESS_IND_S_DELTA: float = 0.10
+const PHONE_101_PROGRESS_BANK_W_DELTA: float = 0.10
+const PHONE_103_REPORT_AUDITOR_S_DELTA: float = 0.15
+const TRUST_CHAR_BERG: String = "berg"
+const TRUST_CHAR_MARTIN: String = "martin"
+const TRUST_CHAR_DIETRICH: String = "dietrich"
+const TRUST_DELTA_PHONE: int = 1
+const TRUST_DELTA_KICKBACK_EXPOSED: int = 2
+const IND_DELAY_PUSH_W_DELTA: float = 0.25
+const KICKBACK_EXPOSED_AUDITOR_S_DELTA: float = 0.4
+const DEPUTY_AUDIT_COPY_DOC_ID: String = "RFM-1938-IND-004-A"
+const Q1_BASELINE_ARCHIVE_DOC_ID: String = "RFM-1937-IND-001"
 
 # 案頭動作耗時（分鐘整數）
 const TIME_READ_DOCUMENT_MIN: int = 0
@@ -201,4 +216,14 @@ const METADATA: Dictionary = {
 	"OVERTIME_ESTRANGEMENT_DELTA": {"purpose": "單次加班家庭疏離增量", "unit": "點", "source": "待定"},
 	"DEPUTY_STRAIN_DELTA": {"purpose": "16:30 後派協查怨懟增量", "unit": "點", "source": "待定"},
 	"DEPUTY_LIABILITY_DELTA": {"purpose": "18:00 代簽浮報把柄增量", "unit": "點", "source": "待定"},
+	"BUDGET_SUM_TOLERANCE_RATIO": {"purpose": "切餅令比例合計誤差容忍上限", "unit": "比率", "source": "已定（Stage 3.6）"},
+	"BUDGET_SUM_TOLERANCE_PCT": {"purpose": "切餅令百分比合計誤差容忍上限", "unit": "百分點", "source": "已定（Stage 3.6）"},
+	"PHONE_101_TREASURY_BANK_S_DELTA": {"purpose": "分機 101 確認歸零紅線增補銀行庇護", "unit": "庇護點", "source": "待定"},
+	"PHONE_101_PROGRESS_IND_S_DELTA": {"purpose": "分機 101 順應擴產回報增補實業庇護", "unit": "庇護點", "source": "待定"},
+	"PHONE_101_PROGRESS_BANK_W_DELTA": {"purpose": "分機 101 順應擴產回報增補銀行戒心", "unit": "戒心點", "source": "待定"},
+	"PHONE_103_REPORT_AUDITOR_S_DELTA": {"purpose": "分機 103 主動報備抽樣增補審計庇護", "unit": "庇護點", "source": "待定"},
+	"TRUST_DELTA_PHONE": {"purpose": "電話選項提升個人信任增量", "unit": "信任點", "source": "已定（Stage 3.8）"},
+	"TRUST_DELTA_KICKBACK_EXPOSED": {"purpose": "憑密查揭發抽成並移送查辦提升審計院信任增量", "unit": "信任點", "source": "待定（Stage 3.8）"},
+	"IND_DELAY_PUSH_W_DELTA": {"purpose": "壓下四年計畫署急件造成工業部戒心增量", "unit": "戒心點", "source": "待定（Stage 3.8）"},
+	"KICKBACK_EXPOSED_AUDITOR_S_DELTA": {"purpose": "揭發空殼代理行後增補審計庇護", "unit": "庇護點", "source": "待定（Stage 3.8）"},
 }

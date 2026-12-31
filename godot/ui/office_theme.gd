@@ -3,12 +3,18 @@ extends RefCounted
 
 const BG_WALNUT_DARK := Color("#2B1F19")
 const BG_WALNUT_MID := Color("#3D2C22")
+const BG_WALNUT_LIGHT := Color("#4E392C")
 const BG_DESK_BLOTTER := Color("#24332C")
+const BG_DESK_BLOTTER_EDGE := Color("#1D2923")
 const BG_WALL_PANEL := Color("#332B24")
+const BG_WALL_PLASTER := Color("#473C31")
+const BG_WALL_SHADOW := Color("#261F19")
 const PAPER_DOC := Color("#EFE6D5")
 const PAPER_NEWSPAPER := Color("#E5DEC9")
 const PAPER_LEDGER := Color("#EAE0C8")
 const PAPER_NOTE_YELLOW := Color("#EFE0A8")
+const FOLDER_KRAFT := Color("#C9B08A")
+const FOLDER_KRAFT_DARK := Color("#A88E68")
 const CARBON_LIGHT := Color("#D8DEE3")
 const PAPER_BORDER := Color("#B8AA92")
 const INK_PRIMARY := Color("#231F1D")
@@ -18,27 +24,35 @@ const INK_ON_DARK := Color("#EAE2D3")
 const BRASS_PRIMARY := Color("#A88B53")
 const BRASS_HOVER := Color("#C4A76B")
 const BRASS_SHADOW := Color("#6E5A35")
+const BAKELITE_DARK := Color("#201D1B")
+const BAKELITE_MID := Color("#34302C")
+const BAKELITE_HIGHLIGHT := Color("#4B453F")
 const STAMP_APPROVE := Color("#26533D")
 const STAMP_REDUCE := Color("#35516B")
 const STAMP_REJECT := Color("#8C2D28")
 const STAMP_PROSECUTE := Color("#4A2B4F")
 const PEN_GREY_INK := Color("#4D555B")
 const RED_PENCIL_LINE := Color("#B2322A")
+const MAP_LAND := Color("#D9CBB0")
+const MAP_NEIGHBOR := Color("#C8BBA0")
+const MAP_WATER := Color("#7F929A")
+const MAP_RAIL := Color("#5A4636")
+const GLASS_FROST := Color("#8B8E82")
 
 const SKY_MORNING := Color("#C9D2D8")
 const SKY_NOON := Color("#D5D9D2")
 const SKY_AFTERNOON := Color("#CFC0A8")
 const SKY_DUSK := Color("#7B6A5E")
-const OVERLAY_SCRIM := Color(0.168, 0.122, 0.098, 0.72)
+const OVERLAY_SCRIM := Color(0.145, 0.110, 0.088, 0.78)
+const SHADOW_SOFT := Color(0.09, 0.06, 0.04, 0.42)
+const SHADOW_DEEP := Color(0.06, 0.04, 0.03, 0.62)
 
 const VIEWPORT_WIDTH: int = 1920
 const VIEWPORT_HEIGHT: int = 1080
-const WORLD_HEIGHT: int = 2160
 const SAFE_MARGIN: int = 32
 const MIN_GRAB_MARGIN: int = 120
 const RED_LINE_WIDTH: float = 3.0
 const PRESS_OFFSET_Y: float = 2.0
-const GUIDE_BAR_HEIGHT: int = 34
 
 const FONT_HEADLINE: int = 34
 const FONT_SUBHEAD: int = 24
@@ -49,9 +63,10 @@ const FONT_BODY: int = 18
 const FONT_BODY_MIN: int = 17
 const FONT_META: int = 15
 
-const VIEW_TRANS_DURATION: float = 0.36
-const PAPER_TRANS_DURATION: float = 0.30
+const VIEW_TRANS_DURATION: float = 0.32
+const PAPER_TRANS_DURATION: float = 0.28
 const STAMP_PRESS_DURATION: float = 0.12
+const DOCK_SLIDE_DURATION: float = 0.30
 
 
 static func make_box(
@@ -108,6 +123,40 @@ static func apply_button_style(
 	btn.add_theme_stylebox_override("disabled", make_box(normal_bg, border_color, 1, pad_h, pad_v))
 
 
+static func apply_slider_style(slider: HSlider, fill_color: Color = BRASS_PRIMARY) -> void:
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.custom_minimum_size = Vector2(180, 28)
+	var track := make_box(BG_WALNUT_DARK, BRASS_SHADOW, 1, 0, 5)
+	var grab := make_box(fill_color, INK_PRIMARY, 1, 0, 0)
+	var grab_area := make_box(fill_color, BRASS_SHADOW, 1, 0, 5)
+	var grab_area_hi := make_box(fill_color.lightened(0.15), BRASS_HOVER, 1, 0, 5)
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", grab_area)
+	slider.add_theme_stylebox_override("grabber_area_highlight", grab_area_hi)
+	var tex_normal := _make_grabber_texture(fill_color, BRASS_HOVER)
+	var tex_hi := _make_grabber_texture(fill_color.lightened(0.18), INK_ON_DARK)
+	slider.add_theme_icon_override("grabber", tex_normal)
+	slider.add_theme_icon_override("grabber_highlight", tex_hi)
+	slider.add_theme_icon_override("grabber_disabled", _make_grabber_texture(INK_MUTED, PAPER_BORDER))
+	grab.bg_color = fill_color
+
+
+static func _make_grabber_texture(fill: Color, border: Color) -> ImageTexture:
+	var w: int = 16
+	var h: int = 28
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(fill)
+	for x in range(w):
+		img.set_pixel(x, 0, border)
+		img.set_pixel(x, h - 1, border)
+	for y in range(h):
+		img.set_pixel(0, y, border)
+		img.set_pixel(w - 1, y, border)
+	for y in range(6, h - 6):
+		img.set_pixel(int(w * 0.5), y, INK_PRIMARY)
+	return ImageTexture.create_from_image(img)
+
+
 static func create_double_frame(
 	bg_color: Color,
 	outer_color: Color,
@@ -124,15 +173,19 @@ static func create_double_frame(
 	return [outer, inner]
 
 
+static func sky_color_for_minutes(clock_minutes: int) -> Color:
+	var t: float = clamp(float(clock_minutes) / 540.0, 0.0, 1.0)
+	if t < 0.35:
+		return SKY_MORNING.lerp(SKY_NOON, t / 0.35)
+	if t < 0.72:
+		return SKY_NOON.lerp(SKY_AFTERNOON, (t - 0.35) / 0.37)
+	return SKY_AFTERNOON.lerp(SKY_DUSK, (t - 0.72) / 0.28)
+
+
 static func build_base_theme() -> Theme:
 	var theme := Theme.new()
 	theme.set_font_size("font_size", "Label", FONT_BODY)
 	theme.set_font_size("font_size", "Button", FONT_BODY)
-	theme.set_font_size("font_size", "LineEdit", FONT_MONO)
 	theme.set_color("font_color", "Label", INK_PRIMARY)
-	theme.set_color("font_color", "LineEdit", INK_PRIMARY)
-	theme.set_color("caret_color", "LineEdit", INK_PRIMARY)
-	theme.set_stylebox("normal", "LineEdit", make_box(PAPER_DOC, PAPER_BORDER, 1, 8, 4))
-	theme.set_stylebox("focus", "LineEdit", make_box(PAPER_DOC, BRASS_PRIMARY, 2, 8, 4))
 	theme.set_stylebox("panel", "PanelContainer", make_box(PAPER_DOC, PAPER_BORDER, 1, 0, 0))
 	return theme
