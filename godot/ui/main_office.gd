@@ -11,6 +11,7 @@ const RedPencilOverlayScript = preload("res://ui/red_pencil_overlay.gd")
 const LedgerViewScript = preload("res://ui/ledger_settlement_view.gd")
 const BerlinNightViewScript = preload("res://ui/berlin_night_view.gd")
 const PrologueViewScript = preload("res://ui/prologue_view.gd")
+const MartinBriefingViewScript = preload("res://ui/martin_briefing_view.gd")
 const SaveLoadPanelScript = preload("res://ui/save_load_panel.gd")
 
 var session: SessionScript
@@ -54,6 +55,7 @@ const REVIEW_DESK_BASE_POS := Vector2(28.0, 92.0)
 
 var _morning_paper_overlay: ColorRect
 var _prologue_overlay: PrologueViewScript
+var _martin_briefing_overlay: MartinBriefingViewScript
 var _budget_overlay: ColorRect
 var _filing_overlay: ColorRect
 var _handover_intro_overlay: ColorRect
@@ -157,6 +159,8 @@ func _ready() -> void:
 		call_deferred("_run_visual_capture", capture_dir)
 	elif session.get_state().quarter_index == 1 and session.get_state().phase == SimConst.PHASE_MORNING_PAPER and not session.get_state().prologue_seen:
 		call_deferred("_auto_open_prologue")
+	elif session.get_state().quarter_index == 1 and session.get_state().phase == SimConst.PHASE_MORNING_PAPER and not session.get_state().onboarding_briefing_done:
+		call_deferred("_open_handover_intro_for_onboarding")
 	elif session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
 		call_deferred("_auto_open_morning_paper")
 
@@ -176,10 +180,39 @@ func _auto_open_prologue() -> void:
 		_prologue_overlay.start_prologue(pages, pro_title)
 
 
+func _open_handover_intro_for_onboarding() -> void:
+	session.mark_handover_intro_shown()
+	_show_focus_view(_handover_intro_overlay)
+
+
+func _open_martin_briefing() -> void:
+	var lines: Array = session.get_martin_budget_briefing()
+	_focus_layer.visible = true
+	_focus_open = true
+	_update_guide_bars()
+	for child in _focus_layer.get_children():
+		if child is CanvasItem:
+			(child as CanvasItem).visible = (child == _martin_briefing_overlay)
+	_martin_briefing_overlay.start_briefing(lines)
+
+
 func _on_prologue_finished() -> void:
 	session.mark_prologue_seen()
-	if session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
+	var st = session.get_state()
+	if st.quarter_index == 1 and st.phase == SimConst.PHASE_MORNING_PAPER and not st.onboarding_briefing_done:
+		_open_handover_intro_for_onboarding()
+	elif st.phase == SimConst.PHASE_MORNING_PAPER:
 		_show_focus_view(_morning_paper_overlay)
+	else:
+		close_focus()
+
+
+func _on_martin_briefing_finished() -> void:
+	session.mark_onboarding_briefing_done()
+	if session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
+		session.complete_morning_paper()
+		_show_focus_view(_budget_overlay)
+		_sync_all_visuals()
 	else:
 		close_focus()
 
@@ -436,6 +469,9 @@ func _build_focus_layer() -> void:
 	_prologue_overlay = PrologueViewScript.new()
 	_prologue_overlay.prologue_finished.connect(_on_prologue_finished)
 	_focus_layer.add_child(_prologue_overlay)
+	_martin_briefing_overlay = MartinBriefingViewScript.new()
+	_martin_briefing_overlay.briefing_finished.connect(_on_martin_briefing_finished)
+	_focus_layer.add_child(_martin_briefing_overlay)
 	_build_budget_overlay()
 	_build_filing_overlay()
 	_build_handover_intro_overlay()
@@ -908,8 +944,12 @@ func _build_handover_intro_overlay() -> void:
 	accept_btn.custom_minimum_size = Vector2(180, 50)
 	ThemeScript.apply_button_style(accept_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 18, 10)
 	accept_btn.pressed.connect(func() -> void:
-		close_focus()
-		_show_toast("公文已送入收件木盤")
+		var st = session.get_state()
+		if st.quarter_index == 1 and st.phase == SimConst.PHASE_MORNING_PAPER and not st.onboarding_briefing_done:
+			_open_martin_briefing()
+		else:
+			close_focus()
+			_show_toast("公文已送入收件木盤")
 	)
 	btn_row.add_child(accept_btn)
 
@@ -2860,6 +2900,7 @@ func _on_restart_quarter() -> void:
 	_red_pencil_overlay.clear_evidence_links()
 	session = SessionScript.new()
 	session.mark_prologue_seen()
+	session.mark_onboarding_briefing_done()
 	set_camera_view(false, true)
 	close_focus()
 	_sync_all_visuals()
@@ -3005,6 +3046,16 @@ func _run_visual_capture(target_dir: String) -> void:
 	_snap_focus_opaque(_morning_paper_overlay)
 	await _save_shot(target_dir, "03_morning_paper.png")
 
+	var briefing_lines: Array = session.get_martin_budget_briefing()
+	_show_focus_view(_martin_briefing_overlay)
+	_martin_briefing_overlay.start_briefing(briefing_lines)
+	_snap_focus_opaque(_martin_briefing_overlay)
+	_martin_briefing_overlay.snap_opaque()
+	_martin_briefing_overlay.advance_line()
+	_martin_briefing_overlay.snap_opaque()
+	await _save_shot(target_dir, "19_martin_briefing.png")
+	session.mark_onboarding_briefing_done()
+
 	session.complete_morning_paper()
 	_show_focus_view(_budget_overlay)
 	_snap_focus_opaque(_budget_overlay)
@@ -3135,5 +3186,17 @@ func _run_visual_capture(target_dir: String) -> void:
 	_berlin_night_overlay.snap_opaque()
 	await _wait_frames(2)
 	await _save_shot(target_dir, "17_quarter_receipt.png")
+
+	session.get_state().mark_ledger_falsified()
+	var home_grey_data: Dictionary = session.get_night_choice_data("HOME_DINNER")
+	_berlin_night_overlay.show_night_dialogue(session, home_grey_data)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "20_dinner_grey_georg.png")
 
 	get_tree().quit(0)

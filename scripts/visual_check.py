@@ -30,6 +30,8 @@ EXPECTED_CAPTURES = [
     "16_berlin_night_dialogue_r3.png",
     "17_quarter_receipt.png",
     "18_berlin_night_cafe.png",
+    "19_martin_briefing.png",
+    "20_dinner_grey_georg.png",
 ]
 
 

@@ -89,6 +89,14 @@ func mark_prologue_seen() -> void:
 	state.prologue_seen = true
 
 
+func get_martin_budget_briefing() -> Array:
+	return (quarter_data.get("martin_budget_briefing", []) as Array).duplicate(true)
+
+
+func mark_onboarding_briefing_done() -> void:
+	state.onboarding_briefing_done = true
+
+
 func get_budget_hints_data() -> Dictionary:
 	return (quarter_data.get("budget_hints", {}) as Dictionary).duplicate(true)
 

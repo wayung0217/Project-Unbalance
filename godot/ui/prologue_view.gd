@@ -98,11 +98,11 @@ func _build_ui() -> void:
 
 	_narrative_body_lbl = Label.new()
 	_narrative_body_lbl.name = "narrative_prologue_body"
-	_narrative_body_lbl.position = Vector2(16.0, 88.0)
-	_narrative_body_lbl.size = Vector2(996.0, 180.0)
+	_narrative_body_lbl.position = Vector2(36.0, 96.0)
+	_narrative_body_lbl.size = Vector2(956.0, 172.0)
 	_narrative_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_narrative_body_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_narrative_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_narrative_body_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_narrative_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_narrative_body_lbl.add_theme_constant_override("line_spacing", 14)
 	_narrative_body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ThemeScript.apply_label_style(_narrative_body_lbl, 27, ThemeScript.INK_ON_DARK)

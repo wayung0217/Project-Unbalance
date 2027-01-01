@@ -12,7 +12,7 @@
         "speaker_role": "音樂教師",
         "portrait_art_id": "PORTRAIT-KLARA",
         "portrait_variant": "klara",
-        "text": "門口的煤氣燈我替你留著。今天烤了豬肩肉，慶祝你正式搬進總主計長室——格奧爾格聽說消息，傍晚也拎了兩瓶啤酒過來，正和盧卡斯在客廳地板上拼那節發條火車呢。"
+        "text": "門口的煤氣燈我替你留著。今天烤了豬肩肉，慶祝你搬進總主計長室——我哥格奧爾格聽說消息，也拎了兩瓶啤酒過來，剛陪盧卡斯拼完發條火車。"
       },
       "round1_dynamic": {
         "if_ind_cut_or_prosecute": {
@@ -29,13 +29,22 @@
           "portrait_variant": "georg",
           "text": "咱們廠裡訂單排到夏天本來是好事，可今天商工總會放風，說四年計畫署剛拿到一大筆鋼構撥款，民用薄鐵皮的報價立馬又跳了兩分。"
         },
-        "if_grey_pen_used": {
-          "speaker_name": "克拉拉",
-          "speaker_role": "音樂教師",
-          "portrait_art_id": "PORTRAIT-KLARA",
-          "portrait_variant": "klara",
-          "text": "先去洗洗手吧。你虎口上沾了一道灰藍色的墨水印，擦不掉嗎？第一天坐那張椅子，就得熬到天黑才平帳？"
-        }
+        "if_grey_pen_used": [
+          {
+            "speaker_name": "克拉拉",
+            "speaker_role": "音樂教師",
+            "portrait_art_id": "PORTRAIT-KLARA",
+            "portrait_variant": "klara",
+            "text": "先去洗洗手吧。你虎口上沾了一道灰藍色的墨水印，擦不掉嗎？第一天坐那張椅子，就得熬到天黑才平帳？"
+          },
+          {
+            "speaker_name": "格奧爾格",
+            "speaker_role": "五金廠主",
+            "portrait_art_id": "PORTRAIT-GEORG",
+            "portrait_variant": "georg",
+            "text": "我說妹夫，剛上任頭一天就忙成這樣？咱們威丁區五金廠今年訂單排到夏天本來挺好，可商工總會都在傳今年薄鐵皮會越來越緊。"
+          }
+        ]
       },
       "round2_options": [
         {

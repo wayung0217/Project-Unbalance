@@ -199,6 +199,8 @@ func _build_rpg_stage() -> void:
 	_dialogue_text_lbl.position = Vector2(0.0, 18.0)
 	_dialogue_text_lbl.size = Vector2(1596.0, 162.0)
 	_dialogue_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dialogue_text_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_dialogue_text_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_dialogue_text_lbl.add_theme_constant_override("line_spacing", 10)
 	_dialogue_text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ThemeScript.apply_label_style(_dialogue_text_lbl, 24, ThemeScript.INK_ON_DARK)
@@ -623,20 +625,31 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 		var opt_label: String = str(opt_dict.get("label", ""))
 		var choice_opt_btn := Button.new()
 		choice_opt_btn.name = "NightOptionBtn_" + opt_id
-		choice_opt_btn.text = opt_label
-		choice_opt_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		choice_opt_btn.text = "▸ " + opt_label
+		choice_opt_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		choice_opt_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		choice_opt_btn.custom_minimum_size = Vector2(0, 52)
+		choice_opt_btn.custom_minimum_size = Vector2(0, 56)
+		choice_opt_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var opt_hover_bg: Color = ThemeScript.PAPER_LEDGER.lightened(0.08)
 		ThemeScript.apply_button_style(
 			choice_opt_btn,
-			RPG_OPTION_BG,
-			RPG_OPTION_HOVER,
-			ThemeScript.BRASS_PRIMARY,
-			ThemeScript.INK_ON_DARK,
+			ThemeScript.PAPER_LEDGER,
+			opt_hover_bg,
+			ThemeScript.BRASS_HOVER,
+			ThemeScript.INK_PRIMARY,
 			ThemeScript.FONT_BODY,
 			2,
-			24,
-			10
+			26,
+			12,
+			ThemeScript.BRASS_HOVER
+		)
+		choice_opt_btn.add_theme_stylebox_override(
+			"hover",
+			ThemeScript.make_box(opt_hover_bg, ThemeScript.BRASS_HOVER, 4, 26, 12)
+		)
+		choice_opt_btn.add_theme_stylebox_override(
+			"pressed",
+			ThemeScript.make_box(ThemeScript.PAPER_LEDGER.darkened(0.06), ThemeScript.BRASS_HOVER, 4, 26, 14)
 		)
 		choice_opt_btn.pressed.connect(func() -> void: _on_round2_option_pressed(_active_choice_id, opt_id))
 		_dialogue_choices_box.add_child(choice_opt_btn)
@@ -647,9 +660,13 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 		_script_queue.append(opening)
 	var branch_key: String = session.get_night_daytime_branch_key()
 	var dynamic_map: Dictionary = choice_data.get("round1_dynamic", {})
-	var dynamic_line: Dictionary = dynamic_map.get(branch_key, {})
-	if not dynamic_line.is_empty():
-		_script_queue.append(dynamic_line)
+	var dynamic_entry: Variant = dynamic_map.get(branch_key, null)
+	if dynamic_entry is Array:
+		for dyn_item in dynamic_entry:
+			if dyn_item is Dictionary and not (dyn_item as Dictionary).is_empty():
+				_script_queue.append(dyn_item as Dictionary)
+	elif dynamic_entry is Dictionary and not (dynamic_entry as Dictionary).is_empty():
+		_script_queue.append(dynamic_entry as Dictionary)
 
 	_current_portrait_variant = ""
 	_script_index = 0
