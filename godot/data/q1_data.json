@@ -20,6 +20,7 @@
     "evidence_field_a": "cracking_pipe_unit_price",
     "evidence_field_b": "cracking_pipe_unit_price",
     "evidence_summary": "對照馬丁現場密查便條 RFM-1938-IND-004-A，魯爾二廠實際入廠鋼管每噸 1000 馬克，差額每噸 180 馬克流向萊茵工業運輸社，160 份分包合計抽水 6 億馬克。",
+    "deputy_audit_conclusion": "馬丁外勤實查：入廠鋼管實價每噸 1000 馬克，差額 6 億流向林德納連襟設的萊茵工業運輸社——貪腐鐵證已附卷，可直接核減或移送立案。",
     "kickback_flag_id": "flag_ind_kickback_exposed",
     "kickback_trust_delta": 2,
     "kickback_auditor_s_delta": 0.4,

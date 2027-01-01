@@ -283,10 +283,66 @@ func submit_five_dept_budget(dept_pcts: Dictionary) -> Dictionary:
 	return res
 
 
+func _format_amount_b(val: float) -> String:
+	return ("%.0f 億" % val) if abs(val - round(val)) < 0.001 else ("%.1f 億" % val)
+
+
+func _archive_current_quarter_stamped_docs() -> void:
+	var existing_ids: Dictionary = {}
+	for raw_past in state.archived_past_documents:
+		if raw_past is Dictionary:
+			existing_ids[str((raw_past as Dictionary).get("doc_id", ""))] = true
+	for doc_id in _doc_index.keys():
+		if existing_ids.has(doc_id):
+			continue
+		var ds: Dictionary = state.document_states.get(doc_id, {})
+		if str(ds.get("status", "PENDING")) != "STAMPED":
+			continue
+		var doc: Dictionary = _doc_index[doc_id]
+		var stamp_type: String = str(ds.get("stamp_type", ""))
+		var allocated_b: float = float(ds.get("allocated_b", 0.0))
+		var decision_text: String = "已批覆 %s 馬克" % _format_amount_b(allocated_b)
+		if stamp_type == SimConst.STAMP_APPROVE:
+			decision_text = "全額核准 %s 馬克" % _format_amount_b(allocated_b)
+		elif stamp_type == SimConst.STAMP_REDUCE:
+			decision_text = "核減實撥 %s 馬克" % _format_amount_b(allocated_b)
+		elif stamp_type == SimConst.STAMP_REJECT:
+			decision_text = "駁回未撥款"
+		elif stamp_type == SimConst.STAMP_PROSECUTE:
+			decision_text = "移送審計院查辦"
+		elif stamp_type == SimConst.STAMP_GREY_PEN:
+			decision_text = "灰筆轉列存查"
+		var arch_fields: Dictionary = (doc.get("fields", {}) as Dictionary).duplicate(true)
+		arch_fields["archived_decision"] = {
+			"label": "批覆紀錄",
+			"value": stamp_type,
+			"value_text": decision_text,
+		}
+		var short_t: String = str(doc.get("short_title", ""))
+		var q_badge: String = "第 %d 季已批歸檔" % state.quarter_index
+		state.archived_past_documents.append({
+			"doc_id": doc_id,
+			"department_id": str(doc.get("department_id", "FIN")),
+			"doc_kind": "PAST_STAMPED_DOC",
+			"archived_quarter": state.quarter_index,
+			"title": short_t if not short_t.is_empty() else str(doc.get("title", "")),
+			"category_label": q_badge,
+			"intake_badge": q_badge,
+			"fields": arch_fields,
+		})
+		existing_ids[doc_id] = true
+
+
 func _reset_doc_and_archive_state() -> void:
 	state.archive_docs.clear()
 	for arch_id in _archive_index.keys():
-		state.archive_docs.append(arch_id)
+		if not state.archive_docs.has(arch_id):
+			state.archive_docs.append(arch_id)
+	for raw_past in state.archived_past_documents:
+		if raw_past is Dictionary:
+			var past_id: String = str((raw_past as Dictionary).get("doc_id", ""))
+			if not past_id.is_empty() and not state.archive_docs.has(past_id):
+				state.archive_docs.append(past_id)
 	state.phone_call_log.clear()
 	state.phone_memos.clear()
 	state.pulled_archive_docs.clear()
@@ -301,6 +357,7 @@ func _reset_doc_and_archive_state() -> void:
 			"evidence_found": false,
 			"evidence_summary": "",
 			"evidence_ref_ids": [],
+			"deputy_audit_conclusion": "",
 			"verified_clean": false,
 			"verified_clean_summary": "",
 			"baseline_checked": false,
@@ -363,6 +420,7 @@ func advance_to_next_quarter() -> Dictionary:
 		return {"ok": false, "error": "no_next_quarter"}
 	var next_q: int = state.quarter_index + 1
 	var next_path: String = SimConst.get_quarter_data_path(next_q)
+	_archive_current_quarter_stamped_docs()
 	var load_res: Dictionary = load_quarter_data(next_path)
 	if not bool(load_res.get("ok", false)):
 		return load_res
@@ -470,15 +528,33 @@ func get_archive_doc_data(doc_id: String) -> Dictionary:
 		return (_archive_index[doc_id] as Dictionary).duplicate(true)
 	if state.dynamic_archive_docs.has(doc_id):
 		return (state.dynamic_archive_docs[doc_id] as Dictionary).duplicate(true)
+	for raw_past in state.archived_past_documents:
+		if raw_past is Dictionary and str((raw_past as Dictionary).get("doc_id", "")) == doc_id:
+			return (raw_past as Dictionary).duplicate(true)
 	return {}
 
 
 func get_all_archive_docs() -> Array:
 	var result: Array = []
+	var seen: Dictionary = {}
 	for arch in quarter_data.get("archive_docs", []):
-		result.append((arch as Dictionary).duplicate(true))
+		var d: Dictionary = (arch as Dictionary).duplicate(true)
+		var aid: String = str(d.get("doc_id", ""))
+		if not seen.has(aid):
+			seen[aid] = true
+			result.append(d)
 	for doc_id in state.dynamic_archive_docs.keys():
-		result.append((state.dynamic_archive_docs[doc_id] as Dictionary).duplicate(true))
+		var did: String = str(doc_id)
+		if not seen.has(did):
+			seen[did] = true
+			result.append((state.dynamic_archive_docs[doc_id] as Dictionary).duplicate(true))
+	for raw_past in state.archived_past_documents:
+		if raw_past is Dictionary:
+			var pd: Dictionary = (raw_past as Dictionary).duplicate(true)
+			var pid: String = str(pd.get("doc_id", ""))
+			if not seen.has(pid):
+				seen[pid] = true
+				result.append(pd)
 	return result
 
 
@@ -797,6 +873,7 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 	var reply_followup: String = str(matched_choice.get("reply_followup", ""))
 	var reply: String = reply_followup if not reply_followup.is_empty() else str(responses.get(stage, ""))
 	var delivered_archive_id: String = ""
+	var deputy_audit_conclusion: String = ""
 	var time_spent_min: int = SimConst.TIME_PHONE_CALL_MIN
 	var late_dispatch: bool = false
 	var late_reply: String = ""
@@ -817,6 +894,7 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 		late_dispatch = bool(audit_res.get("late_dispatch", false))
 		late_reply = str(audit_res.get("late_reply", ""))
 		delivered_archive_id = str(audit_res.get("created_archive_id", ""))
+		deputy_audit_conclusion = str(audit_res.get("deputy_audit_conclusion", ""))
 		phone_note = str(state.flags.get("PHONE_NOTE_102", ""))
 		phone_receipt = str(state.flags.get("PHONE_RECEIPT_102", ""))
 	else:
@@ -909,6 +987,7 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 		"late_reply": late_reply,
 		"delivered_archive_id": delivered_archive_id,
 		"created_archive_id": delivered_archive_id,
+		"deputy_audit_conclusion": deputy_audit_conclusion,
 		"contact_note": phone_note,
 		"receipt": phone_receipt,
 		"time_spent_min": time_spent_min,
@@ -970,6 +1049,15 @@ func _execute_deputy_audit(doc_id: String, late_reply_override: String = "") -> 
 			state.flags["PHONE_RECEIPT_102"] = norm_fmt % created_archive_id
 		var memo_txt: String = str(audit_cfg.get("memo_text", "馬丁帶回密查便條 %s。" % created_archive_id))
 		_append_phone_memo("102", memo_txt)
+	var conclusion: String = str(audit_cfg.get("deputy_audit_conclusion", audit_cfg.get("evidence_summary", "")))
+	doc_state["deputy_audit_conclusion"] = conclusion
+	doc_state["evidence_found"] = true
+	doc_state["evidence_summary"] = str(audit_cfg.get("evidence_summary", conclusion))
+	var ref_ids: Array = doc_state.get("evidence_ref_ids", [])
+	if not created_archive_id.is_empty() and not ref_ids.has(created_archive_id):
+		ref_ids.append(created_archive_id)
+	doc_state["evidence_ref_ids"] = ref_ids
+	state.document_states[doc_id] = doc_state
 	return {
 		"ok": true,
 		"error": "",
@@ -978,6 +1066,7 @@ func _execute_deputy_audit(doc_id: String, late_reply_override: String = "") -> 
 		"late_dispatch": is_late,
 		"late_reply": late_reply,
 		"created_archive_id": created_archive_id,
+		"deputy_audit_conclusion": conclusion,
 	}
 
 

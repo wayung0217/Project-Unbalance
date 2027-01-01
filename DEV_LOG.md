@@ -136,3 +136,9 @@
 - 升級 `PaperCard`：`StandardFormTable` 外框 `2px`、緊湊印刷表格列（左欄 `106px` `#E6DBC2`＋`1px` 分隔線）並維持 `DESK_CARD_SIZE` `590×680`；新增物價公報結算通則深色字條與三欄表（`品項`、`官方核定牌價`、`本季市面實價`），並維持 `ARCHIVE_CARD_SIZE` `510×540` 以相容既有遮擋層級測試；新增獨立綠色 `VerifiedCleanStrip`（`show_verified_clean`）與紅筆實證列互不遮擋。
 - 重構 `main_office.gd` 檔案櫃為單一寬版「本季可查底冊」清單（移除 5 個空部會分頁），依類型顯示 `物價公報`／`馬丁密查`／`部會基準` 徽章並標示 `已在案頭`／`抽出底冊`；接入紅筆雙向回饋（合規顯示綠色「核價相符・無浮報」且不畫紅叉，失手提示「兩欄無直接對應，請換欄比對」），並於重新開卡與 `_sync_all_visuals()` 還原 `verified_clean` 狀態。
 - 更新舊版 `ArchiveDrawerBtn_*` 斷言並新增 3 組 Stage 8.2 測試（`69/69` 全綠）；通過 `lint_redlines.py`（0 violations）與 `1920×1080`／`1280×720` 雙解析度目視驗證（含 `09`、`24`、`29` 及新增 `55_stage8_2_archive_cabinet.png`、`56_stage8_2_q1_price_gazette.png`），同步更新 `docs/TEST_GUIDE.md`、`docs/REPO_MAP.md` 與 `DEV_LOG.md`。
+
+## Stage 8.2.5：Q1–Q2 審計閉環修正（馬丁便條去 Slop、移送即時回執、外勤直出結論、分部門檔案櫃與跨季歸檔）
+- 依定稿逐字更新 Q1–Q2 四份案頭公文 `plain_consequence`、分機 102 對話文案（釐清官價表核減與外勤金流實證定位，並補上 Q2 新進底冊自然過渡）、`RFM-1937-RAL-002` `intake_badge`（「本季收發處新歸檔」），並於 `q1_data.json` 與 `q2_data.json` 增補 `deputy_audit_conclusion`；Q3–Q6 JSON 原封不動。
+- 擴充 `GameState` 與 `GameSession`：`_execute_deputy_audit` 查畢直接將 `deputy_audit_conclusion`、`evidence_found = true` 與密查文號自動附卷（免重劃紅線、手動比對仍冪等，並透過 `call_phone` 一併回傳）；新增 `archived_past_documents` 並完整序列化，跨季時自動將已批公文以 `PAST_STAMPED_DOC` 保留原批覆紀錄歸入對應部門檔案櫃。
+- 升級 `PaperCard` 與 `main_office.gd`：新增深暖紙底 `DeputyAuditStrip`（左側 `4px` 深紅豎條）於外勤回報後直接掛載結論；新增 `ProsecuteReceiptOverlay`（依五類移送結果切換暗紅／琥珀黃／深藍火漆／深灰頂條與即時後果正文，按「收執歸檔」關閉）及 `移送查辦` 懸停提示條；重構檔案櫃為「預設總覽＋左側 7 顆分部門抽屜附份數（全形空格加份數、無括號數字）＋暖銅色新歸檔標籤」。
+- 更新 `stage45_prosecute_three_tier_feedback`、`stage65_q1_to_q4_buttons_and_layout_sweep`、`stage8_2_unified_archive_cabinet_ui` 以對齊 Stage 8.2.5 規則，並新增 3 組專項測試（`72/72` 全綠）；通過 `lint_redlines.py`（0 violations）與 `1920×1080`／`1280×720` 雙解析度截圖目視驗證（含 `21`、`30`、`55`、`56` 及新增 `57`、`58`、`59`），同步更新 `docs/TEST_GUIDE.md`、`docs/REPO_MAP.md` 與 `DEV_LOG.md`。

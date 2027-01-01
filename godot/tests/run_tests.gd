@@ -82,6 +82,9 @@ func _initialize() -> void:
 	_run_test("stage8_2_q1_price_gazette_and_standard_fields", _test_stage8_2_q1_price_gazette_and_standard_fields)
 	_run_test("stage8_2_q2_compliant_check_and_no_spoiler", _test_stage8_2_q2_compliant_check_and_no_spoiler)
 	_run_test("stage8_2_unified_archive_cabinet_ui", _test_stage8_2_unified_archive_cabinet_ui)
+	_run_test("stage8_2_5_martin_direct_conclusion_and_prosecute", _test_stage8_2_5_martin_direct_conclusion_and_prosecute)
+	_run_test("stage8_2_5_cross_quarter_archived_past_docs", _test_stage8_2_5_cross_quarter_archived_past_docs)
+	_run_test("stage8_2_5_prosecute_receipt_and_dept_archive_ui", _test_stage8_2_5_prosecute_receipt_and_dept_archive_ui)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1551,10 +1554,9 @@ func _test_stage45_prosecute_three_tier_feedback() -> void:
 
 	var s_base := SessionScript.new()
 	_enter_q1_desk_review(s_base)
-	s_base.call_phone("102", "DISPATCH_RUHR_AUDIT")
 	s_base.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
 	var r_base: Dictionary = s_base.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
-	_assert_eq(str(r_base.get("prosecute_outcome", "")), "BASELINE_DISPUTE", "tier2 outcome BASELINE_DISPUTE even if Martin dispatched without linking IND-004-A")
+	_assert_eq(str(r_base.get("prosecute_outcome", "")), "BASELINE_DISPUTE", "tier2 outcome BASELINE_DISPUTE with baseline table only")
 	_assert_eq(
 		str(r_base.get("prosecute_note", "")),
 		"已附核價比對移送審計院複核，林德納稱屬年度原料調價爭議",
@@ -2348,8 +2350,8 @@ func _test_stage65_q1_to_q4_buttons_and_layout_sweep() -> void:
 	_assert_true(instance.find_child("ArchiveCabinetOverlay", true, false) != null, "ArchiveCabinetOverlay exists")
 	_assert_true(instance.find_child("PullArchiveBtn_RFM-1938-PRC-Q1", true, false) != null, "PullArchiveBtn_RFM-1938-PRC-Q1 listed directly in Q1 archive")
 	_assert_true(instance.find_child("PullArchiveBtn_RFM-1937-IND-001", true, false) != null, "PullArchiveBtn_RFM-1937-IND-001 listed directly in Q1 archive")
-	for dept in ["IND", "RAL", "BER", "WAR", "FIN"]:
-		_assert_true(instance.find_child("ArchiveDrawerBtn_" + dept, true, false) == null, "legacy empty ArchiveDrawerBtn_%s removed" % dept)
+	for dept in ["ALL", "PRC", "IND", "RAL", "BER", "WAR", "FIN"]:
+		_assert_true(instance.find_child("ArchiveDrawerBtn_" + dept, true, false) is Button, "ArchiveDrawerBtn_%s exists" % dept)
 
 	sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
 	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
@@ -3254,8 +3256,22 @@ func _test_stage8_2_unified_archive_cabinet_ui() -> void:
 	_enter_q1_desk_review(sess)
 	instance.call("open_archive_cabinet")
 
-	for dept in ["IND", "RAL", "BER", "WAR", "FIN"]:
-		_assert_true(instance.find_child("ArchiveDrawerBtn_" + dept, true, false) == null, "no empty dept tab " + dept)
+	_assert_eq(str(instance.get("_archive_selected_dept")), "ALL", "archive cabinet defaults to ALL")
+	var expected_drawer_texts: Dictionary = {
+		"ALL": "全部底冊　2 份",
+		"PRC": "物價公報　1 份",
+		"IND": "IND 工業　1 份",
+		"RAL": "RAL 鐵路　0 份",
+		"BER": "BER 市政　0 份",
+		"WAR": "WAR 軍務　0 份",
+		"FIN": "FIN 財政　0 份",
+	}
+	for dept in ["ALL", "PRC", "IND", "RAL", "BER", "WAR", "FIN"]:
+		var db: Button = instance.find_child("ArchiveDrawerBtn_" + dept, true, false) as Button
+		_assert_true(db != null, "drawer button exists: " + dept)
+		if db != null:
+			_assert_eq(db.text, str(expected_drawer_texts[dept]), "drawer count label exact for " + dept)
+			_assert_false(db.text.contains("(") or db.text.contains("（"), "no parenthesized count in " + dept)
 	var prc_btn: Button = instance.find_child("PullArchiveBtn_RFM-1938-PRC-Q1", true, false) as Button
 	var ind_btn: Button = instance.find_child("PullArchiveBtn_RFM-1937-IND-001", true, false) as Button
 	_assert_true(prc_btn != null, "PullArchiveBtn_RFM-1938-PRC-Q1 rendered")
@@ -3280,5 +3296,127 @@ func _test_stage8_2_unified_archive_cabinet_ui() -> void:
 	instance.call("_on_card_field_clicked", "RFM-1938-PRC-Q1", "hospital_repair_rate", Rect2())
 	var clean_strip: Control = ber_card.find_child("VerifiedCleanStrip", true, false) as Control if ber_card != null else null
 	_assert_true(clean_strip != null and clean_strip.visible, "VerifiedCleanStrip visible after compliant compare")
+
+	instance.queue_free()
+
+
+func _test_stage8_2_5_martin_direct_conclusion_and_prosecute() -> void:
+	var sess := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(sess)
+	var disp_res: Dictionary = sess.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	_assert_true(bool(disp_res.get("ok", false)), "Q1 DISPATCH_RUHR_AUDIT ok")
+	var conc: String = str(disp_res.get("deputy_audit_conclusion", ""))
+	_assert_true(conc.contains("萊茵工業運輸社"), "dispatch returns deputy_audit_conclusion")
+	var ds: Dictionary = sess.get_state().document_states.get("RFM-1938-IND-004", {})
+	_assert_true(bool(ds.get("evidence_found", false)), "dispatch auto-sets evidence_found true")
+	_assert_eq(str(ds.get("deputy_audit_conclusion", "")), conc, "doc_state saves deputy_audit_conclusion")
+	_assert_true((ds.get("evidence_ref_ids", []) as Array).has("RFM-1938-IND-004-A"), "doc_state auto-attaches IND-004-A ref")
+
+	var cmp_idem: Dictionary = sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp_idem.get("found_flaw", false)), "manual red pencil compare remains idempotent")
+	var refs_after: Array = (sess.get_state().document_states["RFM-1938-IND-004"] as Dictionary).get("evidence_ref_ids", [])
+	_assert_eq(refs_after.count("RFM-1938-IND-004-A"), 1, "IND-004-A ref is not duplicated")
+
+	var sess_direct := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(sess_direct)
+	sess_direct.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	var pros_res: Dictionary = sess_direct.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(pros_res.get("prosecute_outcome", "")), "KICKBACK_EXPOSED", "direct prosecute triggers KICKBACK_EXPOSED without manual red line")
+	_assert_true(bool(sess_direct.get_state().flags.get("flag_ind_kickback_exposed", false)), "direct prosecute sets flag_ind_kickback_exposed")
+
+
+func _test_stage8_2_5_cross_quarter_archived_past_docs() -> void:
+	var sess := _complete_q1_for_q2(false, false)
+	var adv: Dictionary = sess.advance_to_next_quarter()
+	_assert_true(bool(adv.get("ok", false)), "advance Q1 to Q2 ok")
+	var st := sess.get_state()
+	_assert_eq(st.archived_past_documents.size(), 2, "Q1 both stamped docs archived into Q2")
+	var past_ids: Array = []
+	for raw_p in st.archived_past_documents:
+		var pd: Dictionary = raw_p as Dictionary
+		_assert_eq(str(pd.get("doc_kind", "")), "PAST_STAMPED_DOC", "archived doc_kind is PAST_STAMPED_DOC")
+		_assert_eq(int(pd.get("archived_quarter", 0)), 1, "archived_quarter is 1")
+		_assert_eq(str(pd.get("intake_badge", "")), "第 1 季已批歸檔", "archived intake_badge exact")
+		var dec: Dictionary = (pd.get("fields", {}) as Dictionary).get("archived_decision", {})
+		_assert_eq(str(dec.get("label", "")), "批覆紀錄", "archived_decision label present")
+		_assert_false(str(dec.get("value_text", "")).is_empty(), "archived_decision text non-empty")
+		past_ids.append(str(pd.get("doc_id", "")))
+	_assert_true(past_ids.has("RFM-1938-IND-004"), "IND-004 archived")
+	_assert_true(past_ids.has("RFM-1938-BER-002"), "BER-002 archived")
+
+	var all_arch: Array = sess.get_all_archive_docs()
+	var ral_base: Dictionary = {}
+	for raw_a in all_arch:
+		var ad: Dictionary = raw_a as Dictionary
+		if str(ad.get("doc_id", "")) == "RFM-1937-RAL-002":
+			ral_base = ad
+	_assert_eq(str(ral_base.get("intake_badge", "")), "本季收發處新歸檔", "RFM-1937-RAL-002 has intake_badge")
+	_assert_true(st.archive_docs.has("RFM-1938-IND-004") and st.archive_docs.has("RFM-1938-BER-002"), "past docs registered in archive_docs")
+
+	var ind_past: Dictionary = sess.get_archive_doc_data("RFM-1938-IND-004")
+	_assert_true(str((ind_past.get("fields", {}) as Dictionary).get("archived_decision", {}).get("value_text", "")).contains("28 億"), "IND-004 archived decision retains 28 億")
+
+	var saved_json: String = JSON.stringify(sess.save_state_dict())
+	var reloaded := SessionScript.new()
+	reloaded.load_state_dict(JSON.parse_string(saved_json) as Dictionary)
+	_assert_eq(reloaded.get_state().archived_past_documents.size(), 2, "archived_past_documents survives save/load")
+	_assert_eq(str(reloaded.get_archive_doc_data("RFM-1938-BER-002").get("department_id", "")), "BER", "reloaded BER-002 keeps dept BER")
+
+
+func _test_stage8_2_5_prosecute_receipt_and_dept_archive_ui() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+
+	sess.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_sync_all_visuals")
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var dep_strip: Control = ind_card.find_child("DeputyAuditStrip", true, false) as Control
+	var dep_lbl: Label = ind_card.find_child("narrative_deputy_audit_conclusion", true, false) as Label
+	_assert_true(dep_strip != null and dep_strip.visible, "DeputyAuditStrip visible after Martin dispatch")
+	_assert_true(dep_lbl != null and dep_lbl.text.contains("萊茵工業運輸社"), "DeputyAuditStrip shows conclusion")
+
+	instance.call("_execute_stamp", "RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	var receipt_ov: Control = instance.find_child("ProsecuteReceiptOverlay", true, false) as Control
+	var receipt_title: Label = instance.find_child("receipt_prosecute_title", true, false) as Label
+	var receipt_conseq: Label = instance.find_child("receipt_prosecute_consequence", true, false) as Label
+	var close_btn: Button = instance.find_child("CloseProsecuteReceiptBtn", true, false) as Button
+	_assert_true(receipt_ov != null and receipt_ov.visible, "ProsecuteReceiptOverlay pops immediately on prosecute")
+	_assert_eq(receipt_title.text, "帝國審計院正式立案查辦通報", "receipt title matches KICKBACK_EXPOSED")
+	_assert_true(receipt_conseq.text.contains("正式立案查辦"), "receipt consequence describes KICKBACK_EXPOSED")
+	_assert_true(close_btn != null and close_btn.text == "收執歸檔", "CloseProsecuteReceiptBtn labeled 收執歸檔")
+	close_btn.pressed.emit()
+	_assert_false(receipt_ov.visible, "CloseProsecuteReceiptBtn dismisses overlay")
+
+	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(sess, "HOME_DINNER", "WARN_GEORG_STEEL")
+	instance.call("_on_advance_next_quarter")
+	_advance_quarter_quick(sess)
+	instance.call("open_archive_cabinet")
+
+	var all_btn: Button = instance.find_child("ArchiveDrawerBtn_ALL", true, false) as Button
+	var prc_btn: Button = instance.find_child("ArchiveDrawerBtn_PRC", true, false) as Button
+	var ind_btn: Button = instance.find_child("ArchiveDrawerBtn_IND", true, false) as Button
+	var ral_btn: Button = instance.find_child("ArchiveDrawerBtn_RAL", true, false) as Button
+	var ber_btn: Button = instance.find_child("ArchiveDrawerBtn_BER", true, false) as Button
+	_assert_eq(all_btn.text, "全部底冊　4 份", "Q2 archive ALL count is 4")
+	_assert_eq(prc_btn.text, "物價公報　1 份", "Q2 archive PRC count is 1")
+	_assert_eq(ind_btn.text, "IND 工業　1 份", "Q2 archive IND count is 1")
+	_assert_eq(ral_btn.text, "RAL 鐵路　1 份", "Q2 archive RAL count is 1")
+	_assert_eq(ber_btn.text, "BER 市政　1 份", "Q2 archive BER count is 1")
+
+	ral_btn.pressed.emit()
+	_assert_true(instance.find_child("PullArchiveBtn_RFM-1937-RAL-002", true, false) != null, "RAL filter shows RAL-002")
+	_assert_true(instance.find_child("PullArchiveBtn_RFM-1938-IND-004", true, false) == null, "RAL filter hides IND-004")
+	var ral_badge: Label = instance.find_child("narrative_intake_badge_RFM-1937-RAL-002", true, false) as Label
+	_assert_true(ral_badge != null and ral_badge.text == "本季收發處新歸檔", "RAL-002 row renders intake badge")
+
+	ind_btn.pressed.emit()
+	_assert_true(instance.find_child("PullArchiveBtn_RFM-1938-IND-004", true, false) != null, "IND filter shows archived Q1 IND-004")
+	var ind_badge: Label = instance.find_child("narrative_intake_badge_RFM-1938-IND-004", true, false) as Label
+	_assert_true(ind_badge != null and ind_badge.text == "第 1 季已批歸檔", "IND-004 row renders quarter archive badge")
 
 	instance.queue_free()

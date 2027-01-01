@@ -20,6 +20,7 @@
     "evidence_field_a": "special_cars_misc",
     "evidence_field_b": "misclassified_detail",
     "evidence_summary": "對照 RFM-1938-RAL-011-A 機務處內部抄件，鐵路局將 1.5 億馬克首長公務專列裝潢與沿線行館修繕費混入戰備機車頭科目報銷，核減後本案應撥 16.5 億馬克。",
+    "deputy_audit_conclusion": "馬丁外勤實查：1.5 億整備費實為各部會首長公務專列紅木裝潢與沿線行館修繕——混報鐵證已附卷，可直接核減或移送立案。",
     "kickback_flag_id": "flag_q2_ral_kickback_exposed",
     "kickback_trust_delta": 1,
     "kickback_auditor_s_delta": 0.4,

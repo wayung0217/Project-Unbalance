@@ -50,7 +50,7 @@
       "line_note": "分機 102　同層直撥",
       "portrait_art_id": "PORTRAIT-02",
       "portrait_path": "res://assets/portraits/martin.png",
-      "opening": "長官，鐵路局跟陸軍的承辦人都在樓下大廳抽菸等批文。這季的帳看著齊整，您要我先替您盯哪一頭？",
+      "opening": "長官，收發處一早把本季物價公報和鐵路局去年的機車頭基準表歸進檔案櫃了。鐵路局跟陸軍的承辦人都在樓下大廳等批文，您要我先替您查哪一頭？",
       "choices": [
         {
           "choice_id": "ASK_ARMY_MOVE",
@@ -75,7 +75,7 @@
         {
           "choice_id": "DISPATCH_RAIL_AUDIT",
           "label": "去一趟鐵路局機務處，查清楚那 1.5 億整備費到底花在機車頭上，還是花在首長專列上。",
-          "reply_followup": "明白，我認識機務處的老書記，這就帶通行證去把原始明細抄回來，直接送進您案頭。",
+          "reply_followup": "明白，我認識機務處的老書記，這就去把原始明細抄回來，查明後直接附在鐵路局公文底下。",
           "reply_followup_late": "這會兒已經過了四點半……行，我先趕去機務處抄單，小女兒晚上的門診我打電話請太太自己帶去吧。"
         }
       ],

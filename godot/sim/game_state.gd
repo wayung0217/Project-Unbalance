@@ -71,6 +71,7 @@ var dynamic_archive_docs: Dictionary = {}
 var on_1800_default_log: Array = []
 var flags: Dictionary = {}
 var archive_docs: Array = []
+var archived_past_documents: Array = []
 
 
 func _init() -> void:
@@ -181,6 +182,7 @@ func to_dict() -> Dictionary:
 		"on_1800_default_log": on_1800_default_log.duplicate(true),
 		"flags": flags.duplicate(true),
 		"archive_docs": archive_docs.duplicate(true),
+		"archived_past_documents": archived_past_documents.duplicate(true),
 	}
 
 
@@ -284,4 +286,5 @@ static func from_dict(data: Dictionary) -> RefCounted:
 		s.on_1800_default_log.append(def_entry)
 	s.flags = (data.get("flags", {}) as Dictionary).duplicate(true)
 	s.archive_docs = (data.get("archive_docs", []) as Array).duplicate(true)
+	s.archived_past_documents = (data.get("archived_past_documents", []) as Array).duplicate(true)
 	return s

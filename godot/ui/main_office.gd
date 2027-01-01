@@ -125,7 +125,17 @@ var _budget_dept_baselines: Dictionary = {}
 var _budget_hint_lbl: Label
 var _budget_submit_btn: Button
 
+var _archive_drawer_box: VBoxContainer
 var _archive_list_box: VBoxContainer
+var _archive_selected_dept: String = "ALL"
+var _prosecute_receipt_overlay: ColorRect
+var _prosecute_receipt_stamp_bar: PanelContainer
+var _receipt_prosecute_title_lbl: Label
+var _receipt_prosecute_conseq_lbl: Label
+var _receipt_prosecute_body_lbl: Label
+var _prosecute_receipt_close_btn: Button
+var _stamp_hover_hint_panel: PanelContainer
+var _narrative_stamp_hint_lbl: Label
 
 var _phone_portrait: PropsScript.PortraitSilhouette
 var _dialogue_speaker_lbl: Label
@@ -178,6 +188,7 @@ func _ready() -> void:
 	_build_world_host()
 	_build_guide_bars()
 	_build_focus_layer()
+	_build_prosecute_receipt_overlay()
 	_build_tutorial_coach()
 	_build_system_menu_overlay()
 	_build_toast()
@@ -1490,6 +1501,22 @@ func _build_dossier_review_overlay() -> void:
 	_stamp_drag_ghost = PropsScript.StampDragGhost.new()
 	_dossier_overlay.add_child(_stamp_drag_ghost)
 
+	_stamp_hover_hint_panel = PanelContainer.new()
+	_stamp_hover_hint_panel.name = "StampHoverHintBar"
+	_stamp_hover_hint_panel.visible = false
+	_stamp_hover_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stamp_hover_hint_panel.position = Vector2(560, 892)
+	_stamp_hover_hint_panel.custom_minimum_size = Vector2(800, 38)
+	_stamp_hover_hint_panel.z_index = 36
+	_stamp_hover_hint_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D2119"), ThemeScript.BRASS_PRIMARY, 2, 16, 6))
+	_narrative_stamp_hint_lbl = Label.new()
+	_narrative_stamp_hint_lbl.name = "narrative_stamp_hover_hint"
+	_narrative_stamp_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_narrative_stamp_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(_narrative_stamp_hint_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
+	_stamp_hover_hint_panel.add_child(_narrative_stamp_hint_lbl)
+	_dossier_overlay.add_child(_stamp_hover_hint_panel)
+
 	_build_stamp_popover()
 
 
@@ -1582,7 +1609,7 @@ func _build_archive_cabinet_overlay() -> void:
 		28,
 		24
 	)
-	frame[0].custom_minimum_size = Vector2(1020, 580)
+	frame[0].custom_minimum_size = Vector2(1140, 580)
 	center.add_child(frame[0])
 
 	var vbox := VBoxContainer.new()
@@ -1593,7 +1620,7 @@ func _build_archive_cabinet_overlay() -> void:
 	vbox.add_child(top_row)
 
 	var title := Label.new()
-	title.text = "檔案櫃・本季可查底冊"
+	title.text = "檔案櫃・分部門底冊"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_ON_DARK)
 	top_row.add_child(title)
@@ -1606,15 +1633,27 @@ func _build_archive_cabinet_overlay() -> void:
 
 	var narrative_archive_subtitle := Label.new()
 	narrative_archive_subtitle.name = "narrative_archive_subtitle"
-	narrative_archive_subtitle.text = "物價公報、部會舊規與馬丁抄件均列於此，抽出即可與公文紅筆比對"
+	narrative_archive_subtitle.text = "預設列出全部可查底冊；左側抽屜可依部門篩選，抽出即可比對"
 	ThemeScript.apply_label_style(narrative_archive_subtitle, ThemeScript.FONT_BODY_MIN, ThemeScript.BRASS_HOVER)
 	vbox.add_child(narrative_archive_subtitle)
+
+	var split := HBoxContainer.new()
+	split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 16)
+	vbox.add_child(split)
+
+	_archive_drawer_box = VBoxContainer.new()
+	_archive_drawer_box.name = "ArchiveDrawerBox"
+	_archive_drawer_box.custom_minimum_size = Vector2(216, 0)
+	_archive_drawer_box.add_theme_constant_override("separation", 8)
+	split.add_child(_archive_drawer_box)
 
 	var list_panel := PanelContainer.new()
 	list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.CARBON_LIGHT, ThemeScript.INK_SECONDARY, 2, 18, 16))
-	vbox.add_child(list_panel)
+	split.add_child(list_panel)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1625,6 +1664,123 @@ func _build_archive_cabinet_overlay() -> void:
 	_archive_list_box.add_theme_constant_override("separation", 12)
 	scroll.add_child(_archive_list_box)
 	_refresh_archive_drawer()
+
+
+func _build_prosecute_receipt_overlay() -> void:
+	_prosecute_receipt_overlay = ColorRect.new()
+	_prosecute_receipt_overlay.name = "ProsecuteReceiptOverlay"
+	_prosecute_receipt_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_prosecute_receipt_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_prosecute_receipt_overlay.visible = false
+	_prosecute_receipt_overlay.z_index = 70
+	add_child(_prosecute_receipt_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_prosecute_receipt_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_LEDGER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		32,
+		24
+	)
+	frame[0].custom_minimum_size = Vector2(760, 0)
+	center.add_child(frame[0])
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	frame[1].add_child(vbox)
+
+	_prosecute_receipt_stamp_bar = PanelContainer.new()
+	_prosecute_receipt_stamp_bar.name = "ProsecuteReceiptStampBar"
+	_prosecute_receipt_stamp_bar.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#1F3B5C"), ThemeScript.BRASS_PRIMARY, 2, 18, 10))
+	vbox.add_child(_prosecute_receipt_stamp_bar)
+
+	_receipt_prosecute_title_lbl = Label.new()
+	_receipt_prosecute_title_lbl.name = "receipt_prosecute_title"
+	_receipt_prosecute_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_receipt_prosecute_title_lbl, ThemeScript.FONT_HEADER, ThemeScript.INK_ON_DARK, false, true)
+	_prosecute_receipt_stamp_bar.add_child(_receipt_prosecute_title_lbl)
+
+	var conseq_panel := PanelContainer.new()
+	conseq_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#E5D8BE"), ThemeScript.BRASS_SHADOW, 2, 18, 12))
+	vbox.add_child(conseq_panel)
+
+	var conseq_v := VBoxContainer.new()
+	conseq_v.add_theme_constant_override("separation", 6)
+	conseq_panel.add_child(conseq_v)
+
+	var conseq_hdr := Label.new()
+	conseq_hdr.text = "本案即時後果"
+	ThemeScript.apply_label_style(conseq_hdr, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY, false, true)
+	conseq_v.add_child(conseq_hdr)
+
+	_receipt_prosecute_conseq_lbl = Label.new()
+	_receipt_prosecute_conseq_lbl.name = "receipt_prosecute_consequence"
+	_receipt_prosecute_conseq_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(_receipt_prosecute_conseq_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY, false, true)
+	conseq_v.add_child(_receipt_prosecute_conseq_lbl)
+
+	var body_rule := ColorRect.new()
+	body_rule.color = ThemeScript.PAPER_BORDER
+	body_rule.custom_minimum_size = Vector2(0, 2)
+	vbox.add_child(body_rule)
+
+	_receipt_prosecute_body_lbl = Label.new()
+	_receipt_prosecute_body_lbl.name = "receipt_prosecute_body"
+	_receipt_prosecute_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_receipt_prosecute_body_lbl.add_theme_constant_override("line_spacing", 6)
+	ThemeScript.apply_label_style(_receipt_prosecute_body_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
+	vbox.add_child(_receipt_prosecute_body_lbl)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_END
+	vbox.add_child(btn_row)
+
+	_prosecute_receipt_close_btn = Button.new()
+	_prosecute_receipt_close_btn.name = "CloseProsecuteReceiptBtn"
+	_prosecute_receipt_close_btn.text = "收執歸檔"
+	_prosecute_receipt_close_btn.custom_minimum_size = Vector2(180, 48)
+	ThemeScript.apply_button_style(_prosecute_receipt_close_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 18, 8)
+	_prosecute_receipt_close_btn.pressed.connect(func() -> void: _prosecute_receipt_overlay.visible = false)
+	btn_row.add_child(_prosecute_receipt_close_btn)
+
+
+func _show_prosecute_receipt(_doc_id: String, outcome: String, note_text: String) -> void:
+	if _prosecute_receipt_overlay == null:
+		return
+	var bar_color := Color("#1F3B5C")
+	var title_txt := "帝國審計院調卷複核回執"
+	var conseq_txt := "撥款 0 億馬克　審計院收卷留底。"
+	match outcome:
+		"UNPROVEN":
+			bar_color = ThemeScript.STAMP_REJECT
+			title_txt = "帝國審計院退件警誡單"
+			conseq_txt = "撥款 0 億馬克　審計院記失職一次，呈報部會對財政部敵意上升。"
+		"BASELINE_DISPUTE":
+			bar_color = Color("#9C6D1F")
+			title_txt = "帝國審計院調卷複核回執"
+			conseq_txt = "撥款 0 億馬克　審計院收卷留底並提供微幅庇護，惟尚缺金流鐵證，未正式立案。"
+		"BASELINE_NO_OVERCHARGE":
+			bar_color = Color("#9C6D1F")
+			title_txt = "帝國審計院退回補證覆函"
+			conseq_txt = "維持原撥款額　單價與官價相符，審計院退回要求補具他項實證。"
+		"KICKBACK_EXPOSED":
+			bar_color = Color("#1F3B5C")
+			title_txt = "帝國審計院正式立案查辦通報"
+			conseq_txt = "撥款 0 億馬克　審計院正式立案查辦、大幅提升審計院庇護與迪特里希信任，呈報派系將展開報復。"
+		"SEAL_EXEMPTION_BLOCKED":
+			bar_color = ThemeScript.PEN_GREY_INK
+			title_txt = "特別治安機密免附退回單"
+			conseq_txt = "撥款 0 億馬克　單據加蓋特別治安機密免附令，審計院依法無權調閱。"
+	_prosecute_receipt_stamp_bar.add_theme_stylebox_override("panel", ThemeScript.make_box(bar_color, ThemeScript.BRASS_PRIMARY, 2, 18, 10))
+	_receipt_prosecute_title_lbl.text = title_txt
+	_receipt_prosecute_conseq_lbl.text = conseq_txt
+	_receipt_prosecute_body_lbl.text = note_text
+	_prosecute_receipt_overlay.visible = true
 
 
 func _build_phone_overlay() -> void:
@@ -2647,6 +2803,9 @@ func open_desk_document(doc_id: String) -> void:
 		card.show_verified_clean(str(ds.get("verified_clean_summary", "")))
 	if bool(ds.get("evidence_found", false)) or bool(ds.get("seal_exemption_checked", false)):
 		card.show_evidence_summary(str(ds.get("evidence_summary", "")))
+	var dep_conc: String = str(ds.get("deputy_audit_conclusion", ""))
+	if not dep_conc.is_empty():
+		card.show_deputy_audit_conclusion(dep_conc)
 	if str(ds.get("status", "PENDING")) == "STAMPED":
 		card.show_stamp_imprint(str(ds.get("stamp_type", "")), float(ds.get("allocated_b", 0.0)), float(ds.get("reduced_b", 0.0)))
 		var p_note: String = str(ds.get("prosecute_note", ""))
@@ -2684,6 +2843,7 @@ func _ensure_archive_card_on_desk(arch_id: String, bring_to_front: bool = true) 
 
 
 func open_archive_cabinet() -> void:
+	_archive_selected_dept = "ALL"
 	_refresh_archive_drawer()
 	_show_focus_view(_archive_overlay)
 
@@ -2757,6 +2917,8 @@ func _on_ledger_close_requested() -> void:
 func close_focus() -> void:
 	_ledger_return_to_review = false
 	_stamp_popover.visible = false
+	if _prosecute_receipt_overlay != null:
+		_prosecute_receipt_overlay.visible = false
 	_preview_stamp_id = ""
 	_set_red_pencil_mode(false)
 	for child in _focus_layer.get_children():
@@ -3094,6 +3256,7 @@ func _execute_stamp(doc_id: String, stamp_type: String, payload: Dictionary) -> 
 		_red_pencil_overlay.remove_links_for_doc(doc_id)
 	if stamp_type == SimConst.STAMP_PROSECUTE:
 		var outcome: String = str(res.get("prosecute_outcome", ""))
+		_show_prosecute_receipt(doc_id, outcome, str(res.get("prosecute_note", "")))
 		if outcome == "UNPROVEN":
 			_show_toast("無證移送遭審計院退回")
 		elif outcome == "SEAL_EXEMPTION_BLOCKED":
@@ -3162,6 +3325,12 @@ func _trigger_stamp_impact() -> void:
 	_shake_tween.tween_property(_review_desk_area, "position", REVIEW_DESK_BASE_POS, 0.04)
 
 
+func _get_archive_bucket(arch: Dictionary) -> String:
+	if str(arch.get("doc_kind", "")) == "PRICE_GAZETTE":
+		return "PRC"
+	return str(arch.get("department_id", "FIN"))
+
+
 func _refresh_archive_drawer() -> void:
 	if _archive_list_box == null:
 		return
@@ -3170,15 +3339,68 @@ func _refresh_archive_drawer() -> void:
 		child.queue_free()
 
 	var all_docs: Array = session.get_all_archive_docs()
-	if all_docs.is_empty():
+	var bucket_counts: Dictionary = {
+		"ALL": all_docs.size(),
+		"PRC": 0,
+		"IND": 0,
+		"RAL": 0,
+		"BER": 0,
+		"WAR": 0,
+		"FIN": 0,
+	}
+	for raw_cnt in all_docs:
+		var bk: String = _get_archive_bucket(raw_cnt as Dictionary)
+		bucket_counts[bk] = int(bucket_counts.get(bk, 0)) + 1
+
+	if _archive_drawer_box != null:
+		for d_child in _archive_drawer_box.get_children():
+			_archive_drawer_box.remove_child(d_child)
+			d_child.queue_free()
+		var drawer_specs: Array[Array] = [
+			["ALL", "全部底冊"],
+			["PRC", "物價公報"],
+			["IND", "IND 工業"],
+			["RAL", "RAL 鐵路"],
+			["BER", "BER 市政"],
+			["WAR", "WAR 軍務"],
+			["FIN", "FIN 財政"],
+		]
+		for spec in drawer_specs:
+			var code: String = str(spec[0])
+			var base_lbl: String = str(spec[1])
+			var cnt: int = int(bucket_counts.get(code, 0))
+			var is_sel: bool = (_archive_selected_dept == code)
+			var d_btn := Button.new()
+			d_btn.name = "ArchiveDrawerBtn_" + code
+			d_btn.text = "%s　%d 份" % [base_lbl, cnt]
+			d_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			d_btn.custom_minimum_size = Vector2(208, 44)
+			var bg_col: Color = Color("#4F3B28") if is_sel else (ThemeScript.BG_WALNUT_DARK if cnt > 0 else Color("#261D17"))
+			var hov_col: Color = Color("#5C4630") if is_sel else ThemeScript.BG_WALNUT_MID
+			var bd_col: Color = ThemeScript.BRASS_HOVER if is_sel else (ThemeScript.BRASS_SHADOW if cnt > 0 else Color("#4A3F34"))
+			var tx_col: Color = ThemeScript.INK_ON_DARK if (is_sel or cnt > 0) else ThemeScript.INK_MUTED
+			ThemeScript.apply_button_style(d_btn, bg_col, hov_col, bd_col, tx_col, ThemeScript.FONT_META, 2, 14, 6)
+			d_btn.pressed.connect(func() -> void:
+				_archive_selected_dept = code
+				_refresh_archive_drawer()
+			)
+			_archive_drawer_box.add_child(d_btn)
+
+	var filtered_docs: Array = []
+	for raw_d in all_docs:
+		var arch_d: Dictionary = raw_d as Dictionary
+		if _archive_selected_dept == "ALL" or _get_archive_bucket(arch_d) == _archive_selected_dept:
+			filtered_docs.append(arch_d)
+
+	if filtered_docs.is_empty():
 		var empty_lbl := Label.new()
-		empty_lbl.text = "本季尚無可查底冊"
+		empty_lbl.text = "本季尚無可查底冊" if all_docs.is_empty() else "此部門尚無歸檔底冊"
 		ThemeScript.apply_label_style(empty_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
 		_archive_list_box.add_child(empty_lbl)
 		return
 
 	var st = session.get_state()
-	for raw_arch in all_docs:
+	for raw_arch in filtered_docs:
 		var arch: Dictionary = raw_arch as Dictionary
 		var arch_id: String = str(arch.get("doc_id", ""))
 		var doc_kind: String = str(arch.get("doc_kind", ""))
@@ -3189,6 +3411,10 @@ func _refresh_archive_drawer() -> void:
 			badge_text = "物價公報"
 			badge_bg = ThemeScript.BRASS_SHADOW
 			badge_bd = ThemeScript.BRASS_PRIMARY
+		elif doc_kind == "PAST_STAMPED_DOC":
+			badge_text = "已批歸檔"
+			badge_bg = Color("#465C50")
+			badge_bd = Color("#2C3B33")
 		elif arch_id.ends_with("-A"):
 			badge_text = "馬丁密查"
 			badge_bg = ThemeScript.RED_PENCIL_LINE
@@ -3222,10 +3448,26 @@ func _refresh_archive_drawer() -> void:
 		col.add_theme_constant_override("separation", 2)
 		hbox.add_child(col)
 
+		var meta_row := HBoxContainer.new()
+		meta_row.add_theme_constant_override("separation", 10)
+		col.add_child(meta_row)
+
 		var doc_id_lbl := Label.new()
 		doc_id_lbl.text = arch_id
 		ThemeScript.apply_label_style(doc_id_lbl, ThemeScript.FONT_MONO, ThemeScript.INK_SECONDARY)
-		col.add_child(doc_id_lbl)
+		meta_row.add_child(doc_id_lbl)
+
+		var intake_txt: String = str(arch.get("intake_badge", ""))
+		if not intake_txt.is_empty():
+			var intake_pill := PanelContainer.new()
+			intake_pill.name = "IntakeBadge_" + arch_id
+			intake_pill.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#8B5A2B"), Color("#C48A47"), 2, 8, 1))
+			var narrative_intake_lbl := Label.new()
+			narrative_intake_lbl.name = "narrative_intake_badge_" + arch_id
+			narrative_intake_lbl.text = intake_txt
+			ThemeScript.apply_label_style(narrative_intake_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK, false, true)
+			intake_pill.add_child(narrative_intake_lbl)
+			meta_row.add_child(intake_pill)
 
 		var doc_name_lbl := Label.new()
 		doc_name_lbl.text = str(arch.get("title", ""))
@@ -3735,6 +3977,9 @@ func _sync_all_visuals() -> void:
 			card_obj.show_verified_clean(str(cds.get("verified_clean_summary", "")))
 		if bool(cds.get("evidence_found", false)) or bool(cds.get("seal_exemption_checked", false)):
 			card_obj.show_evidence_summary(str(cds.get("evidence_summary", "")))
+		var c_dep_conc: String = str(cds.get("deputy_audit_conclusion", ""))
+		if not c_dep_conc.is_empty():
+			card_obj.show_deputy_audit_conclusion(c_dep_conc)
 	_refresh_desk_treasury_strip()
 	_evaluate_tutorial_coach()
 
@@ -3807,6 +4052,12 @@ func _refresh_desk_treasury_strip() -> void:
 	else:
 		_treasury_preview_lbl.text = ""
 		_treasury_preview_lbl.visible = false
+	if _stamp_hover_hint_panel != null and _narrative_stamp_hint_lbl != null:
+		if _preview_stamp_id == SimConst.STAMP_PROSECUTE:
+			_narrative_stamp_hint_lbl.text = "停撥並告上審計院：附鐵證可立案換庇護，無證移送記失職"
+			_stamp_hover_hint_panel.visible = true
+		else:
+			_stamp_hover_hint_panel.visible = false
 
 
 func _show_toast(msg: String) -> void:
@@ -4570,5 +4821,59 @@ func _run_visual_capture(target_dir: String) -> void:
 	_hide_transient_banners()
 	await _wait_frames(3)
 	await _save_shot(target_dir, "56_stage8_2_q1_price_gazette.png")
+
+	var s825_sess := SessionScript.new(SimConst.Q1_DATA_PATH)
+	s825_sess.mark_prologue_seen()
+	s825_sess.mark_onboarding_briefing_done()
+	s825_sess.mark_tutorial_completed()
+	s825_sess.complete_morning_paper()
+	s825_sess.submit_five_dept_budget({"WAR": 30, "IND": 25, "RAL": 10, "CIV": 25, "BER": 10})
+	s825_sess.complete_morning_filing()
+	session = s825_sess
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	for id in _open_cards.keys():
+		var c825: PaperCardScript = _open_cards[id]
+		if is_instance_valid(c825):
+			c825.queue_free()
+	_open_cards.clear()
+	_red_pencil_overlay.clear_evidence_links()
+	_refresh_quarter_ui()
+	session.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	open_desk_document("RFM-1938-IND-004")
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var ind825: PaperCardScript = _open_cards.get("RFM-1938-IND-004", null)
+	if ind825 != null:
+		ind825.position = Vector2(96, 26)
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "57_stage8_2_5_martin_direct_conclusion.png")
+
+	_execute_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "58_stage8_2_5_prosecute_receipt.png")
+	if _prosecute_receipt_overlay != null:
+		_prosecute_receipt_overlay.visible = false
+
+	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	session.apply_settlement_poison(0.0, 0.0, 0.0)
+	session.finalize_ledger_settlement()
+	session.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+	_on_advance_next_quarter()
+	session.complete_morning_paper()
+	session.submit_five_dept_budget({"WAR": 32, "IND": 24, "RAL": 14, "CIV": 20, "BER": 10})
+	session.complete_morning_filing()
+	open_archive_cabinet()
+	_snap_focus_opaque(_archive_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "59_stage8_2_5_q2_dept_archive.png")
 
 	get_tree().quit(0)

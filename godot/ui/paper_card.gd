@@ -17,6 +17,7 @@ const AMOUNT_HERO_BG := Color("#E5D8BE")
 const CONSEQUENCE_BG := Color("#EDE3CA")
 const FORM_LABEL_BG := Color("#E6DBC2")
 const VERIFIED_CLEAN_BG := Color("#DDE7DF")
+const DEPUTY_AUDIT_BG := Color("#EFE1CC")
 const GAZETTE_RULE_BG := Color("#2C343A")
 const GAZETTE_HEADER_BG := Color("#B8C3CD")
 const DRAG_THRESHOLD_PX := 6.0
@@ -44,6 +45,8 @@ var _stamp_tween: Tween
 var _doc_evidence_lbl: Label
 var _doc_clean_panel: PanelContainer
 var _doc_clean_lbl: Label
+var _deputy_audit_panel: PanelContainer
+var _narrative_deputy_audit_lbl: Label
 var _prosecute_note_lbl: Label
 var _clip_badge: PanelContainer
 var _clip_lbl: Label
@@ -541,6 +544,40 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 	ThemeScript.apply_label_style(_doc_evidence_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE)
 	vbox.add_child(_doc_evidence_lbl)
 
+	_deputy_audit_panel = PanelContainer.new()
+	_deputy_audit_panel.name = "DeputyAuditStrip"
+	_deputy_audit_panel.visible = false
+	_deputy_audit_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	_deputy_audit_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(DEPUTY_AUDIT_BG, ThemeScript.BRASS_SHADOW, 2, 0, 0))
+	var dep_row := HBoxContainer.new()
+	dep_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	dep_row.add_theme_constant_override("separation", 0)
+	_deputy_audit_panel.add_child(dep_row)
+
+	var dep_bar := ColorRect.new()
+	dep_bar.color = ThemeScript.RED_PENCIL_LINE
+	dep_bar.custom_minimum_size = Vector2(4.0, 0.0)
+	dep_bar.mouse_filter = Control.MOUSE_FILTER_PASS
+	dep_row.add_child(dep_bar)
+
+	var dep_pad := MarginContainer.new()
+	dep_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dep_pad.mouse_filter = Control.MOUSE_FILTER_PASS
+	dep_pad.add_theme_constant_override("margin_left", 12)
+	dep_pad.add_theme_constant_override("margin_right", 12)
+	dep_pad.add_theme_constant_override("margin_top", 8)
+	dep_pad.add_theme_constant_override("margin_bottom", 8)
+	dep_row.add_child(dep_pad)
+
+	_narrative_deputy_audit_lbl = Label.new()
+	_narrative_deputy_audit_lbl.name = "narrative_deputy_audit_conclusion"
+	_narrative_deputy_audit_lbl.visible = false
+	_narrative_deputy_audit_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_deputy_audit_lbl.custom_minimum_size = Vector2(510.0, 0.0)
+	ThemeScript.apply_label_style(_narrative_deputy_audit_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY, false, true)
+	dep_pad.add_child(_narrative_deputy_audit_lbl)
+	vbox.add_child(_deputy_audit_panel)
+
 	var plain_conseq: String = str(doc_data.get("plain_consequence", ""))
 	if not plain_conseq.is_empty():
 		var conseq_panel := PanelContainer.new()
@@ -957,6 +994,19 @@ func show_verified_clean(summary: String) -> void:
 	_doc_clean_lbl.text = "核價相符・無浮報　%s" % summary
 	_doc_clean_lbl.visible = true
 	_doc_clean_panel.visible = true
+
+
+func show_deputy_audit_conclusion(conclusion_text: String) -> void:
+	if _deputy_audit_panel == null or _narrative_deputy_audit_lbl == null:
+		return
+	if conclusion_text.is_empty():
+		_deputy_audit_panel.visible = false
+		_narrative_deputy_audit_lbl.visible = false
+		return
+	_narrative_deputy_audit_lbl.text = conclusion_text
+	_narrative_deputy_audit_lbl.visible = true
+	_deputy_audit_panel.visible = true
+	call_deferred("_enforce_card_size")
 
 
 func show_prosecute_note(note_text: String, is_unproven: bool) -> void:
