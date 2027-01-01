@@ -43,6 +43,11 @@ var _desk_drawer_prop: PropsScript.DeskDrawerProp
 var _toast_panel: PanelContainer
 var _toast_lbl: Label
 var _toast_tween: Tween
+var _clock_feedback_panel: PanelContainer
+var _clock_feedback_icon: PropsScript.MiniClockBadgeIcon
+var _clock_feedback_lbl: Label
+var _clock_feedback_tween: Tween
+var _last_synced_clock_minutes: int = 0
 var _focus_tween: Tween
 var _dock_tween: Tween
 var _camera_tween: Tween
@@ -110,7 +115,6 @@ var _receipt_phone_lbl: Label
 var _narrative_contact_card_lbl: Label
 var _narrative_contact_note_lbl: Label
 var _phone_memo_box: VBoxContainer
-var _martin_audit_btn: Button
 var _phone_selected_ext: String = "101"
 
 var _notice_list_box: VBoxContainer
@@ -151,8 +155,10 @@ func _ready() -> void:
 	_build_focus_layer()
 	_build_system_menu_overlay()
 	_build_toast()
+	_build_clock_feedback_banner()
 	_init_stamp_audio()
 	set_camera_view(false, true)
+	_last_synced_clock_minutes = session.get_state().clock_minutes
 	_sync_all_visuals()
 	var capture_dir: String = _parse_capture_arg()
 	if not capture_dir.is_empty():
@@ -402,6 +408,33 @@ func _build_toast() -> void:
 	ThemeScript.apply_label_style(_toast_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_ON_DARK)
 	_toast_panel.add_child(_toast_lbl)
 	add_child(_toast_panel)
+
+
+func _build_clock_feedback_banner() -> void:
+	_clock_feedback_panel = PanelContainer.new()
+	_clock_feedback_panel.name = "ClockAdvanceBanner"
+	_clock_feedback_panel.visible = false
+	_clock_feedback_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clock_feedback_panel.position = Vector2(1388.0, 28.0)
+	_clock_feedback_panel.custom_minimum_size = Vector2(280.0, 44.0)
+	_clock_feedback_panel.z_index = 96
+	_clock_feedback_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeScript.make_box(Color("#5C3D26"), ThemeScript.BRASS_HOVER, 2, 14, 6)
+	)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 10)
+	_clock_feedback_panel.add_child(row)
+	_clock_feedback_icon = PropsScript.MiniClockBadgeIcon.new()
+	row.add_child(_clock_feedback_icon)
+	_clock_feedback_lbl = Label.new()
+	_clock_feedback_lbl.name = "toast_clock_delta_lbl"
+	_clock_feedback_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clock_feedback_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_clock_feedback_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_ON_DARK, false, true)
+	row.add_child(_clock_feedback_lbl)
+	add_child(_clock_feedback_panel)
 
 
 func set_camera_view(head_up: bool, instant: bool = false) -> void:
@@ -946,7 +979,7 @@ func _build_handover_intro_overlay() -> void:
 	accept_btn.pressed.connect(func() -> void:
 		var st = session.get_state()
 		if st.quarter_index == 1 and st.phase == SimConst.PHASE_MORNING_PAPER and not st.onboarding_briefing_done:
-			_open_martin_briefing()
+			_show_focus_view(_morning_paper_overlay)
 		else:
 			close_focus()
 			_show_toast("公文已送入收件木盤")
@@ -1330,15 +1363,6 @@ func _build_phone_overlay() -> void:
 			_refresh_phone_view()
 		)
 		ext_col.add_child(e_btn)
-
-	_martin_audit_btn = Button.new()
-	_martin_audit_btn.name = "DispatchMartinAuditBtn"
-	_martin_audit_btn.text = "派馬丁協查"
-	_martin_audit_btn.custom_minimum_size = Vector2(0, 44)
-	_martin_audit_btn.visible = false
-	ThemeScript.apply_button_style(_martin_audit_btn, ThemeScript.STAMP_REDUCE, ThemeScript.STAMP_REDUCE.lightened(0.1), ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 12, 6)
-	_martin_audit_btn.pressed.connect(_on_martin_audit_pressed)
-	left_col.add_child(_martin_audit_btn)
 
 	var mid_col := VBoxContainer.new()
 	mid_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1921,6 +1945,14 @@ func _collect_notices() -> Array:
 			"title": "帝國銀行貼現緊縮紅邊照會",
 			"body": "鑒於表外特別承兌票據總額已逾 120 億馬克基準，目前結餘為 %.1f 億馬克，貼現視窗即日起收緊審查，請貴室審慎評估黑市物價壓力。" % st.off_balance_debt,
 		})
+	var fb: Dictionary = session.get_prosecute_feedback_data()
+	if bool(st.flags.get("UNPROVEN_PROSECUTE_ANY", false)):
+		items.append({
+			"short_label": str(fb.get("unproven_notice_short", "退件警誡")),
+			"tone": "red",
+			"title": str(fb.get("unproven_notice_title", "無證移送退件警誡單")),
+			"body": str(fb.get("unproven_notice_body", "")),
+		})
 	if st.audit_cracks > 0.0:
 		items.append({
 			"short_label": "審計紅印",
@@ -1936,15 +1968,20 @@ func _collect_notices() -> Array:
 			"body": "林德納處長來電表示：魯爾二廠鋼構批次核減 6 億馬克已造成分包商停工抗議，請總主計長於下一季重審時給予明確交待。",
 		})
 	elif bool(st.flags.get("PROSECUTED_RFM-1938-IND-004", false)):
-		var body_txt: String = "魯爾合成燃料二廠浮報採購案已由第二複核庭立案，相關派系已透過次長室多次查詢貴室承辦紀錄。"
 		if bool(st.flags.get("flag_ind_kickback_exposed", false)):
-			body_txt += "\n\n馬丁查獲之空殼代理行「萊茵工業運輸社」已同步列入追查清單，林德納派系反彈劇烈。"
-		items.append({
-			"short_label": "移送回執",
-			"tone": "telegram",
-			"title": "審計院立案移送急件回執",
-			"body": body_txt,
-		})
+			items.append({
+				"short_label": str(fb.get("kickback_notice_short", "立案查辦")),
+				"tone": "red",
+				"title": str(fb.get("kickback_notice_title", "萊茵工業運輸社立案查辦通報")),
+				"body": str(fb.get("kickback_notice_body", "")),
+			})
+		else:
+			items.append({
+				"short_label": str(fb.get("baseline_notice_short", "核價複核")),
+				"tone": "telegram",
+				"title": str(fb.get("baseline_notice_title", "魯爾鋼管核價爭議複核通報")),
+				"body": str(fb.get("baseline_notice_body", "")),
+			})
 	if bool(st.flags.get("Q1_BER_OVER_REDUCED", false)):
 		items.append({
 			"short_label": "市政呈函",
@@ -2030,6 +2067,9 @@ func open_desk_document(doc_id: String) -> void:
 		card.show_evidence_summary(str(ds.get("evidence_summary", "")))
 	if str(ds.get("status", "PENDING")) == "STAMPED":
 		card.show_stamp_imprint(str(ds.get("stamp_type", "")), float(ds.get("allocated_b", 0.0)), float(ds.get("reduced_b", 0.0)))
+		var p_note: String = str(ds.get("prosecute_note", ""))
+		if not p_note.is_empty():
+			card.show_prosecute_note(p_note, str(ds.get("prosecute_outcome", "")) == "UNPROVEN")
 	card.set_red_pencil_mode(_red_pencil_active)
 	_select_doc(doc_id)
 	_update_stamp_dock_visibility()
@@ -2445,10 +2485,22 @@ func _execute_stamp(doc_id: String, stamp_type: String, payload: Dictionary) -> 
 	if _open_cards.has(doc_id):
 		var card: PaperCardScript = _open_cards[doc_id]
 		card.show_stamp_imprint(stamp_type, float(res.get("allocated_b", 0.0)), float(res.get("reduced_b", 0.0)), true)
+		var p_note: String = str(res.get("prosecute_note", ""))
+		if not p_note.is_empty():
+			card.show_prosecute_note(p_note, str(res.get("prosecute_outcome", "")) == "UNPROVEN")
 	_trigger_stamp_impact()
 	if _red_pencil_overlay != null:
 		_red_pencil_overlay.remove_links_for_doc(doc_id)
-	_show_toast("已落章送入出件木盤")
+	if stamp_type == SimConst.STAMP_PROSECUTE:
+		var outcome: String = str(res.get("prosecute_outcome", ""))
+		if outcome == "UNPROVEN":
+			_show_toast("無證移送遭審計院退回")
+		elif outcome == "KICKBACK_EXPOSED":
+			_show_toast("已附鐵證立案查辦")
+		else:
+			_show_toast("已附比對表移送複核")
+	else:
+		_show_toast("已落章送入出件木盤")
 	_sync_all_visuals()
 	return res
 
@@ -2618,13 +2670,6 @@ func _refresh_phone_view() -> void:
 		_phone_receipt_panel.visible = not receipt_txt.is_empty()
 		_receipt_phone_lbl.text = "行政回執：%s" % receipt_txt
 
-	var ind_ds: Dictionary = st.document_states.get("RFM-1938-IND-004", {})
-	_martin_audit_btn.visible = (_phone_selected_ext == "102")
-	_martin_audit_btn.disabled = bool(ind_ds.get("deputy_audited", false))
-	_martin_audit_btn.text = "抄件已入櫃" if _martin_audit_btn.disabled else "派馬丁協查"
-	if _martin_audit_btn.disabled:
-		_martin_audit_btn.add_theme_color_override("font_disabled_color", ThemeScript.INK_ON_DARK)
-
 	for child in _phone_memo_box.get_children():
 		child.queue_free()
 	if st.phone_memos.is_empty():
@@ -2703,31 +2748,23 @@ func _on_phone_choice_pressed(ext_id: String, choice_id: String) -> void:
 	var delivered_id: String = str(res.get("delivered_archive_id", ""))
 	if not delivered_id.is_empty():
 		_ensure_archive_card_on_desk(delivered_id, false)
-		_show_toast("基準表已送至審閱區")
+		_refresh_archive_drawer()
+		_show_toast("密查便條已送達案頭")
 	if _phone_memo_prop != null:
 		_phone_memo_prop.set_unread_highlight(true)
 	_refresh_phone_view()
 	_sync_all_visuals()
 
 
-func _on_martin_audit_pressed() -> void:
-	var res: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
-	if bool(res.get("ok", false)):
-		_show_toast("協查抄件已入工業櫃")
-		if _phone_memo_prop != null:
-			_phone_memo_prop.set_unread_highlight(true)
-		_refresh_phone_view()
-		_refresh_archive_drawer()
-		_sync_all_visuals()
-	else:
-		_show_toast("本案已派過協查")
-
-
 func _on_morning_paper_closed() -> void:
-	if session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
-		session.complete_morning_paper()
-		_show_focus_view(_budget_overlay)
-		_sync_all_visuals()
+	var st = session.get_state()
+	if st.phase == SimConst.PHASE_MORNING_PAPER:
+		if st.quarter_index == 1 and not st.onboarding_briefing_done:
+			_open_martin_briefing()
+		else:
+			session.complete_morning_paper()
+			_show_focus_view(_budget_overlay)
+			_sync_all_visuals()
 	else:
 		close_focus()
 
@@ -2901,6 +2938,9 @@ func _on_restart_quarter() -> void:
 	session = SessionScript.new()
 	session.mark_prologue_seen()
 	session.mark_onboarding_briefing_done()
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	if _clock_feedback_panel != null:
+		_clock_feedback_panel.visible = false
 	set_camera_view(false, true)
 	close_focus()
 	_sync_all_visuals()
@@ -2933,6 +2973,9 @@ func _on_load_slot_requested(slot_id: int) -> void:
 		_phone_memo_prop.set_unread_highlight(false)
 	_red_pencil_overlay.clear_evidence_links()
 	session.load_state_dict(res.get("state", {}))
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	if _clock_feedback_panel != null:
+		_clock_feedback_panel.visible = false
 	_save_opened_from_sys = false
 	_save_load_overlay.visible = false
 	_sys_menu_open = false
@@ -2952,16 +2995,22 @@ func _on_delete_slot_requested(slot_id: int) -> void:
 func _sync_all_visuals() -> void:
 	var st = session.get_state()
 	var mins: int = st.clock_minutes
+	var prev_mins: int = _last_synced_clock_minutes
+	var delta_min: int = mins - prev_mins
+	var should_anim_clock: bool = delta_min > 0
+	_last_synced_clock_minutes = mins
 	var clock_str: String = session.get_clock_label()
 	if _head_up_backdrop != null:
 		_head_up_backdrop.set_environment(mins, st.last_ration_rate)
 	if _desk_backdrop != null:
 		_desk_backdrop.set_clock_minutes(mins)
 	if _clock_prop != null:
-		_clock_prop.set_clock_minutes(mins, clock_str)
+		_clock_prop.set_clock_minutes(mins, clock_str, should_anim_clock)
 	if _pocket_watch_prop != null:
-		_pocket_watch_prop.set_clock_minutes(mins, clock_str)
+		_pocket_watch_prop.set_clock_minutes(mins, clock_str, should_anim_clock)
 		_pocket_watch_prop.set_highlight_cue(mins >= SimConst.WORKDAY_END_MIN and st.phase == SimConst.PHASE_DESK_REVIEW)
+	if should_anim_clock:
+		_show_clock_advance_feedback(prev_mins, mins, delta_min)
 	if _notice_board_prop != null:
 		_notice_board_prop.set_notices(_collect_notices())
 	if _phone_memo_prop != null:
@@ -3001,6 +3050,27 @@ func _show_toast(msg: String) -> void:
 	_toast_tween.tween_interval(1.8)
 	_toast_tween.tween_property(_toast_panel, "modulate:a", 0.0, 0.45)
 	_toast_tween.tween_callback(func() -> void: _toast_panel.visible = false)
+
+
+func _show_clock_advance_feedback(from_min: int, to_min: int, delta_min: int) -> void:
+	if _clock_feedback_panel == null or _clock_feedback_lbl == null or delta_min <= 0:
+		return
+	var msg: String = SessionScript.format_clock_delta(delta_min)
+	if msg.is_empty():
+		return
+	_clock_feedback_lbl.text = msg
+	_clock_feedback_panel.visible = true
+	_clock_feedback_panel.modulate.a = 1.0
+	if _clock_feedback_icon != null:
+		_clock_feedback_icon.animate_minutes(from_min, to_min)
+	if _clock_feedback_tween != null and _clock_feedback_tween.is_valid():
+		_clock_feedback_tween.kill()
+	_clock_feedback_tween = create_tween()
+	_clock_feedback_tween.set_trans(Tween.TRANS_CUBIC)
+	_clock_feedback_tween.set_ease(Tween.EASE_OUT)
+	_clock_feedback_tween.tween_interval(1.35)
+	_clock_feedback_tween.tween_property(_clock_feedback_panel, "modulate:a", 0.0, 0.45)
+	_clock_feedback_tween.tween_callback(func() -> void: _clock_feedback_panel.visible = false)
 
 
 func _parse_capture_arg() -> String:
@@ -3053,6 +3123,8 @@ func _run_visual_capture(target_dir: String) -> void:
 	_martin_briefing_overlay.snap_opaque()
 	_martin_briefing_overlay.advance_line()
 	_martin_briefing_overlay.snap_opaque()
+	_martin_briefing_overlay.advance_line()
+	_martin_briefing_overlay.snap_opaque()
 	await _save_shot(target_dir, "19_martin_briefing.png")
 	session.mark_onboarding_briefing_done()
 
@@ -3085,12 +3157,12 @@ func _run_visual_capture(target_dir: String) -> void:
 	await _save_shot(target_dir, "07_family_photo_back.png")
 
 	_phone_selected_ext = "102"
-	session.call_phone("102", "ASK_PREDECESSOR")
-	session.dispatch_deputy_audit("RFM-1938-IND-004")
 	open_phone_dialogue()
 	_snap_focus_opaque(_phone_overlay)
 	_sync_all_visuals()
 	await _save_shot(target_dir, "10_phone_and_contact_card.png")
+	session.call_phone("102", SimConst.PHONE_102_DISPATCH_CHOICE_ID)
+	_sync_all_visuals()
 
 	_refresh_drawer_detail()
 	_show_focus_view(_desk_drawer_overlay)
@@ -3135,6 +3207,20 @@ func _run_visual_capture(target_dir: String) -> void:
 
 	session.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
 	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	if ind_card != null:
+		ind_card.show_stamp_imprint(SimConst.STAMP_REDUCE, 28.0, 6.0, false)
+	if ber_card != null:
+		ber_card.show_stamp_imprint(SimConst.STAMP_APPROVE, 6.0, 0.0, false)
+	open_dossier_review()
+	_snap_focus_opaque(_dossier_overlay)
+	if ind_card != null and ber_card != null:
+		ind_card.position = Vector2(96, 46)
+		ber_card.position = Vector2(740, 46)
+	_show_clock_advance_feedback(150, 210, 60)
+	if _clock_feedback_tween != null and _clock_feedback_tween.is_valid():
+		_clock_feedback_tween.kill()
+	_clock_feedback_panel.modulate.a = 1.0
+	await _save_shot(target_dir, "22_stamped_badges.png")
 	open_notice_board()
 	_snap_focus_opaque(_notice_board_overlay)
 	_sync_all_visuals()
@@ -3198,5 +3284,37 @@ func _run_visual_capture(target_dir: String) -> void:
 	_berlin_night_overlay.snap_opaque()
 	await _wait_frames(3)
 	await _save_shot(target_dir, "20_dinner_grey_georg.png")
+
+	var unprov_sess := SessionScript.new()
+	unprov_sess.complete_morning_paper()
+	unprov_sess.submit_budget_allocation(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS)
+	unprov_sess.complete_morning_filing()
+	session = unprov_sess
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	for id in _open_cards.keys():
+		var c_old: PaperCardScript = _open_cards[id]
+		if is_instance_valid(c_old):
+			c_old.queue_free()
+	_open_cards.clear()
+	_red_pencil_overlay.clear_evidence_links()
+	open_desk_document("RFM-1938-IND-004")
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	_execute_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	if _clock_feedback_tween != null and _clock_feedback_tween.is_valid():
+		_clock_feedback_tween.kill()
+	_clock_feedback_panel.modulate.a = 1.0
+	_clock_feedback_panel.visible = true
+	if _open_cards.has("RFM-1938-IND-004"):
+		(_open_cards["RFM-1938-IND-004"] as PaperCardScript).position = Vector2(96, 42)
+	await _save_shot(target_dir, "21_unproven_prosecute_and_clock.png")
+	_selected_notice_idx = 1
+	open_notice_board()
+	_snap_focus_opaque(_notice_board_overlay)
+	await _save_shot(target_dir, "23_notice_unproven_warning.png")
 
 	get_tree().quit(0)

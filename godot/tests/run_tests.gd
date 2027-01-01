@@ -45,6 +45,11 @@ func _initialize() -> void:
 	_run_test("stage43_anti_jitter_typewriter_alignment", _test_stage43_anti_jitter_typewriter_alignment)
 	_run_test("stage43_opening_flow_handover_then_martin_briefing", _test_stage43_opening_flow_handover_then_martin_briefing)
 	_run_test("stage43_berlin_night_options_and_georg_grey_pen", _test_stage43_berlin_night_options_and_georg_grey_pen)
+	_run_test("stage45_opening_flow_q1_vs_restart", _test_stage45_opening_flow_q1_vs_restart)
+	_run_test("stage45_stamp_status_badges", _test_stage45_stamp_status_badges)
+	_run_test("stage45_prosecute_three_tier_feedback", _test_stage45_prosecute_three_tier_feedback)
+	_run_test("stage45_phone_102_three_way_mutex", _test_stage45_phone_102_three_way_mutex)
+	_run_test("stage45_clock_advance_feedback_format_and_banner", _test_stage45_clock_advance_feedback_format_and_banner)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -654,23 +659,30 @@ func _test_phone_consequences_no_duplicate_and_deputy_copy() -> void:
 	_assert_true(bool(r102.get("ok", false)), "call 102 ok")
 	_assert_true(bool(st.flags.get("flag_martin_shared_predecessor_truth", false)), "102 sets flag_martin_shared_predecessor_truth")
 	_assert_eq(int(st.character_trust.get("martin", 0)), 1, "102 increases martin trust by 1")
+	var dep_blocked: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
+	_assert_false(bool(dep_blocked.get("ok", true)), "dispatch blocked after 102 ASK_PREDECESSOR")
 
-	var dep_res: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
-	_assert_true(bool(dep_res.get("ok", false)), "dispatch martin audit ok")
+	var s_audit := SessionScript.new()
+	_enter_q1_desk_review(s_audit)
+	var st_audit := s_audit.get_state()
+	var dep_res: Dictionary = s_audit.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	_assert_true(bool(dep_res.get("ok", false)), "102 DISPATCH_RUHR_AUDIT ok")
 	_assert_eq(str(dep_res.get("created_archive_id", "")), "RFM-1938-IND-004-A", "martin audit creates IND-004-A")
-	_assert_true(st.archive_docs.has("RFM-1938-IND-004-A"), "IND-004-A added to archive drawer")
-	var note_doc: Dictionary = session.get_archive_doc_data("RFM-1938-IND-004-A")
+	_assert_true(st_audit.archive_docs.has("RFM-1938-IND-004-A"), "IND-004-A added to archive drawer")
+	var note_doc: Dictionary = s_audit.get_archive_doc_data("RFM-1938-IND-004-A")
 	_assert_true(str(note_doc.get("title", "")).contains("抽成去向"), "IND-004-A is field kickback note")
 	_assert_true(str(note_doc.get("fields", {}).get("kickback_agent", {}).get("value_text", "")).contains("萊茵工業運輸社"), "IND-004-A mentions shell agent")
-	var cmp_copy: Dictionary = session.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
+	var cmp_copy: Dictionary = s_audit.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
 	_assert_true(bool(cmp_copy.get("found_flaw", false)), "red pencil matches martin audit copy IND-004-A")
-	var dep_dup: Dictionary = session.dispatch_deputy_audit("RFM-1938-IND-004")
+	var dep_dup: Dictionary = s_audit.dispatch_deputy_audit("RFM-1938-IND-004")
 	_assert_false(bool(dep_dup.get("ok", true)), "duplicate martin audit rejected")
+	var ask_blocked: Dictionary = s_audit.call_phone("102", "ASK_PREDECESSOR")
+	_assert_false(bool(ask_blocked.get("ok", true)), "ASK_PREDECESSOR blocked after DISPATCH_RUHR_AUDIT")
 
 	var r103: Dictionary = session.call_phone("103", "PROBE_AUDIT_STERN")
 	_assert_true(bool(r103.get("ok", false)), "call 103 stern ok")
 	_assert_true(bool(st.flags.get("flag_dietrich_hospital_deflected", false)), "103 sets flag_dietrich_hospital_deflected")
-	_assert_true(st.phone_memos.size() >= 4, "phone memos updated for 101, 102, audit, 103")
+	_assert_true(st.phone_memos.size() >= 3, "phone memos updated for 101, 102, 103")
 
 
 func _test_esc_system_menu_and_zero_min_ledger_browse() -> void:
@@ -923,21 +935,23 @@ func _test_stage38_phone_names_flags_and_kickback() -> void:
 	_assert_eq(int(s1.get_state().character_trust.get("martin", 0)), 1, "102B martin trust +1")
 	_assert_true(float(s1.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0)) > 0.0, "102B ind hostility increased")
 
-	s1.get_state().clock_minutes = SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN
-	var late_res: Dictionary = s1.dispatch_deputy_audit("RFM-1938-IND-004")
+	var s2 := SessionScript.new()
+	_enter_q1_desk_review(s2)
+	s2.get_state().clock_minutes = SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN
+	var late_res: Dictionary = s2.call_phone("102", "DISPATCH_RUHR_AUDIT")
 	_assert_true(bool(late_res.get("late_dispatch", false)), "dispatch after 16:30 flagged late")
-	_assert_eq(s1.get_state().hidden_deputy_strain, 1, "late dispatch increments hidden_deputy_strain")
-	_assert_true(bool(s1.get_state().flags.get("flag_martin_missed_clinic_q1", false)), "late dispatch sets flag_martin_missed_clinic_q1")
+	_assert_eq(s2.get_state().hidden_deputy_strain, 1, "late dispatch increments hidden_deputy_strain")
+	_assert_true(bool(s2.get_state().flags.get("flag_martin_missed_clinic_q1", false)), "late dispatch sets flag_martin_missed_clinic_q1")
 	_assert_true(str(late_res.get("late_reply", "")).contains("小女兒的藥"), "late dispatch returns verbatim reply")
 
-	var cmp: Dictionary = s1.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
+	var cmp: Dictionary = s2.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
 	_assert_true(bool(cmp.get("found_flaw", false)), "field note matches red pencil")
-	var pros: Dictionary = s1.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	var pros: Dictionary = s2.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
 	_assert_true(bool(pros.get("ok", false)), "prosecute IND-004 ok")
-	_assert_true(bool(s1.get_state().flags.get("flag_ind_kickback_exposed", false)), "kickback exposed flag set")
-	_assert_true(int(s1.get_state().character_trust.get("dietrich", 0)) >= 2, "dietrich trust boosted on kickback exposure")
+	_assert_true(bool(s2.get_state().flags.get("flag_ind_kickback_exposed", false)), "kickback exposed flag set")
+	_assert_true(int(s2.get_state().character_trust.get("dietrich", 0)) >= 2, "dietrich trust boosted on kickback exposure")
 
-	var saved: Dictionary = s1.save_state_dict()
+	var saved: Dictionary = s2.save_state_dict()
 	var json_str: String = JSON.stringify(saved)
 	var restored: StateScript = StateScript.from_dict(JSON.parse_string(json_str) as Dictionary)
 	_assert_eq(JSON.stringify(restored.to_dict()), json_str, "stage38 character_trust and flags serialize identically")
@@ -1287,7 +1301,7 @@ func _test_stage43_ssot_eight_narrative_files() -> void:
 	var qdata: Dictionary = sess.get_quarter_data()
 	_assert_true((qdata.get("personnel_resume", {}) as Dictionary).has("name_label"), "personnel_resume loaded from 07 JSON")
 	_assert_eq((qdata.get("drawer_items", []) as Array).size(), 2, "drawer_items loaded from 07 JSON")
-	_assert_eq(sess.get_martin_budget_briefing().size(), 2, "martin_budget_briefing has 2 verbatim lines")
+	_assert_eq(sess.get_martin_budget_briefing().size(), 3, "martin_budget_briefing has 3 verbatim lines")
 
 
 func _test_stage43_anti_jitter_typewriter_alignment() -> void:
@@ -1341,9 +1355,11 @@ func _test_stage43_opening_flow_handover_then_martin_briefing() -> void:
 
 	var pro_view: Control = instance.find_child("PrologueOverlay", true, false) as Control
 	var handover_view: Control = instance.find_child("HandoverIntroOverlay", true, false) as Control
+	var paper_view: Control = instance.find_child("MorningPaperOverlay", true, false) as Control
 	var martin_view: Control = instance.find_child("MartinBriefingOverlay", true, false) as Control
 	var budget_view: Control = instance.find_child("BudgetAllocOverlay", true, false) as Control
 	var accept_btn: Button = instance.find_child("AcceptHandoverBtn", true, false) as Button
+	var close_paper_btn: Button = instance.find_child("CloseMorningPaperBtn", true, false) as Button
 	var proceed_btn: Button = instance.find_child("MartinBriefingProceedBtn", true, false) as Button
 
 	instance.call("_auto_open_prologue")
@@ -1354,7 +1370,11 @@ func _test_stage43_opening_flow_handover_then_martin_briefing() -> void:
 	_assert_false(budget_view.visible, "after prologue does not jump straight to BudgetAllocOverlay")
 
 	accept_btn.pressed.emit()
-	_assert_true(martin_view.visible, "closing handover opens MartinBriefingOverlay")
+	_assert_true(paper_view.visible, "closing handover opens MorningPaperOverlay")
+	_assert_false(martin_view.visible, "closing handover shows morning paper before martin briefing")
+
+	close_paper_btn.pressed.emit()
+	_assert_true(martin_view.visible, "closing morning paper opens MartinBriefingOverlay")
 	var sp_lbl: Label = martin_view.find_child("dialogue_martin_speaker_lbl", true, false) as Label
 	var role_lbl: Label = martin_view.find_child("dialogue_martin_role_lbl", true, false) as Label
 	_assert_eq(sp_lbl.text, "馬丁", "martin briefing nameplate speaker")
@@ -1368,7 +1388,14 @@ func _test_stage43_opening_flow_handover_then_martin_briefing() -> void:
 	_assert_eq(int(martin_view.call("get_current_line_index")), 1, "martin briefing advances to line 1")
 	_assert_true(str(martin_view.call("get_current_line_text")).contains("軍備、重工、鐵路、民生和內政"), "martin briefing line 2 verbatim")
 	martin_view.call("snap_typewriter")
-	_assert_true(proceed_btn.visible, "proceed button visible after line 2 finishes")
+	_assert_false(proceed_btn.visible, "proceed button hidden on line 1")
+
+	martin_view.call("advance_line")
+	_assert_eq(int(martin_view.call("get_current_line_index")), 2, "martin briefing advances to line 2")
+	_assert_true(str(martin_view.call("get_current_line_text")).contains("下午六點"), "martin briefing line 3 mentions 18:00")
+	_assert_true(str(martin_view.call("get_current_line_text")).contains("封袋"), "martin briefing line 3 mentions sealing")
+	martin_view.call("snap_typewriter")
+	_assert_true(proceed_btn.visible, "proceed button visible after line 3 finishes")
 	_assert_eq(proceed_btn.text, "展開切餅表", "proceed button text matches CJK limit")
 
 	proceed_btn.pressed.emit()
@@ -1421,6 +1448,204 @@ func _test_stage43_berlin_night_options_and_georg_grey_pen() -> void:
 	_assert_true(str(night_view.call("get_current_line_text")).contains("薄鐵皮會越來越緊"), "Georg thin sheet metal line shown")
 	night_view.call("snap_typewriter")
 	_assert_eq(int(night_view.call("get_beat_stage")), 2, "round2 choices revealed only after Georg speaks")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage45_opening_flow_q1_vs_restart() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+
+	var pro_view: Control = instance.find_child("PrologueOverlay", true, false) as Control
+	var handover_view: Control = instance.find_child("HandoverIntroOverlay", true, false) as Control
+	var paper_view: Control = instance.find_child("MorningPaperOverlay", true, false) as Control
+	var martin_view: Control = instance.find_child("MartinBriefingOverlay", true, false) as Control
+	var budget_view: Control = instance.find_child("BudgetAllocOverlay", true, false) as Control
+	var close_paper_btn: Button = instance.find_child("CloseMorningPaperBtn", true, false) as Button
+
+	instance.call("_on_restart_quarter")
+	_assert_false(pro_view.visible, "restart skips prologue")
+	_assert_false(handover_view.visible, "restart skips handover")
+	_assert_false(martin_view.visible, "restart skips martin briefing")
+	_assert_true(paper_view.visible, "restart opens morning paper directly")
+
+	close_paper_btn.pressed.emit()
+	_assert_false(martin_view.visible, "restart skips martin briefing after paper")
+	_assert_true(budget_view.visible, "restart moves straight from paper to budget")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage45_stamp_status_badges() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	var card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	_assert_eq(str(card.call("get_status_badge_text")), "審批中", "pending doc badge shows 審批中")
+
+	var expected_badges: Array[Array] = [
+		[SimConst.STAMP_APPROVE, "已核准"],
+		[SimConst.STAMP_REDUCE, "已核減"],
+		[SimConst.STAMP_REJECT, "已駁回"],
+		[SimConst.STAMP_PROSECUTE, "已移送"],
+		[SimConst.STAMP_GREY_PEN, "已補登"],
+	]
+	for pair in expected_badges:
+		card.call("show_stamp_imprint", str(pair[0]), 28.0, 6.0, false)
+		_assert_eq(str(card.call("get_status_badge_text")), str(pair[1]), "badge text for " + str(pair[0]))
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage45_prosecute_three_tier_feedback() -> void:
+	var s_unprov := SessionScript.new()
+	_enter_q1_desk_review(s_unprov)
+	var r_unprov: Dictionary = s_unprov.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(r_unprov.get("prosecute_outcome", "")), "UNPROVEN", "tier1 outcome UNPROVEN")
+	_assert_eq(
+		str(r_unprov.get("prosecute_note", "")),
+		"審計院退件：未附紅筆憑證，移送不予受理，記失職一次",
+		"tier1 verbatim rejection note"
+	)
+	_assert_true(bool(s_unprov.get_state().flags.get("UNPROVEN_PROSECUTE_ANY", false)), "tier1 sets UNPROVEN_PROSECUTE_ANY")
+
+	var s_base := SessionScript.new()
+	_enter_q1_desk_review(s_base)
+	s_base.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	s_base.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	var r_base: Dictionary = s_base.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(r_base.get("prosecute_outcome", "")), "BASELINE_DISPUTE", "tier2 outcome BASELINE_DISPUTE even if Martin dispatched without linking IND-004-A")
+	_assert_eq(
+		str(r_base.get("prosecute_note", "")),
+		"已附核價比對移送審計院複核，林德納稱屬年度原料調價爭議",
+		"tier2 verbatim baseline dispute note"
+	)
+	_assert_false(bool(s_base.get_state().flags.get("flag_ind_kickback_exposed", false)), "tier2 does not expose kickback")
+
+	var s_kick := SessionScript.new()
+	_enter_q1_desk_review(s_kick)
+	s_kick.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	s_kick.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-IND-004-A", "cracking_pipe_unit_price")
+	var r_kick: Dictionary = s_kick.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(r_kick.get("prosecute_outcome", "")), "KICKBACK_EXPOSED", "tier3 outcome KICKBACK_EXPOSED")
+	_assert_eq(
+		str(r_kick.get("prosecute_note", "")),
+		"已附萊茵工業運輸社抽成鐵證移送審計院正式立案查辦",
+		"tier3 verbatim kickback note"
+	)
+	_assert_true(bool(s_kick.get_state().flags.get("flag_ind_kickback_exposed", false)), "tier3 sets flag_ind_kickback_exposed")
+	_assert_true(
+		float(s_kick.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0)) > float(s_base.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0)),
+		"tier3 pushes IND hostility higher than tier2"
+	)
+	_assert_true(int(s_kick.get_state().character_trust.get("dietrich", 0)) > int(s_base.get_state().character_trust.get("dietrich", 0)), "tier3 boosts dietrich trust")
+
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	instance.set("session", s_unprov)
+	var notices_u: Array = instance.call("_collect_notices")
+	var found_u: bool = false
+	for n in notices_u:
+		if str(n.get("title", "")) == "無證移送退件警誡單":
+			found_u = true
+	_assert_true(found_u, "notice board has unproven warning slip")
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	var u_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	_assert_true(str(u_card.call("get_prosecute_note_text")).contains("未附紅筆憑證"), "reopened unproven card displays red rejection note")
+
+	instance.set("session", s_base)
+	var notices_b: Array = instance.call("_collect_notices")
+	var found_b: bool = false
+	for n in notices_b:
+		if str(n.get("title", "")) == "魯爾鋼管核價爭議複核通報":
+			found_b = true
+	_assert_true(found_b, "notice board has baseline dispute notice")
+
+	instance.set("session", s_kick)
+	var notices_k: Array = instance.call("_collect_notices")
+	var found_k: bool = false
+	for n in notices_k:
+		if str(n.get("title", "")) == "萊茵工業運輸社立案查辦通報":
+			found_k = true
+	_assert_true(found_k, "notice board has kickback formal investigation notice")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage45_phone_102_three_way_mutex() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	_assert_true(instance.find_child("DispatchMartinAuditBtn", true, false) == null, "standalone DispatchMartinAuditBtn removed")
+
+	instance.set("_phone_selected_ext", "102")
+	instance.call("open_phone_dialogue")
+	for cid in ["ASK_PREDECESSOR", "HOLD_IND_COURIER", "DISPATCH_RUHR_AUDIT"]:
+		_assert_true(instance.find_child("PhoneChoiceBtn_" + cid, true, false) is Button, "102 choice button exists: " + cid)
+
+	root.remove_child(instance)
+	instance.free()
+
+	var s_chat := SessionScript.new()
+	_enter_q1_desk_review(s_chat)
+	var c_before: int = s_chat.get_state().clock_minutes
+	var r_ask: Dictionary = s_chat.call_phone("102", "ASK_PREDECESSOR")
+	_assert_true(bool(r_ask.get("ok", false)), "102 ASK_PREDECESSOR ok")
+	_assert_eq(int(r_ask.get("time_spent_min", -1)), 30, "102 chat costs 30 min")
+	_assert_eq(s_chat.get_state().clock_minutes - c_before, 30, "clock advanced 30 min on chat")
+	_assert_false(bool(s_chat.call_phone("102", "HOLD_IND_COURIER").get("ok", true)), "102 second choice blocked")
+	_assert_false(bool(s_chat.call_phone("102", "DISPATCH_RUHR_AUDIT").get("ok", true)), "102 dispatch blocked after chat")
+
+	var s_disp := SessionScript.new()
+	_enter_q1_desk_review(s_disp)
+	var d_before: int = s_disp.get_state().clock_minutes
+	var r_disp: Dictionary = s_disp.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	_assert_true(bool(r_disp.get("ok", false)), "102 DISPATCH_RUHR_AUDIT ok")
+	_assert_eq(int(r_disp.get("time_spent_min", -1)), 40, "102 dispatch costs 40 min")
+	_assert_eq(s_disp.get_state().clock_minutes - d_before, 40, "clock advanced 40 min on dispatch")
+	_assert_true(s_disp.get_state().archive_docs.has("RFM-1938-IND-004-A"), "dispatch puts IND-004-A in archive_docs")
+	_assert_true(s_disp.get_state().pulled_archive_docs.has("RFM-1938-IND-004-A"), "dispatch also queues IND-004-A onto desk")
+	_assert_false(bool(s_disp.call_phone("102", "ASK_PREDECESSOR").get("ok", true)), "102 chat blocked after dispatch")
+
+
+func _test_stage45_clock_advance_feedback_format_and_banner() -> void:
+	_assert_eq(SessionScript.format_clock_delta(0), "", "format 0 min empty")
+	_assert_eq(SessionScript.format_clock_delta(15), "時針撥過 15 分鐘", "format 15 min")
+	_assert_eq(SessionScript.format_clock_delta(30), "時針撥過 30 分鐘", "format 30 min")
+	_assert_eq(SessionScript.format_clock_delta(40), "時針撥過 40 分鐘", "format 40 min")
+	_assert_eq(SessionScript.format_clock_delta(60), "時針撥過 1 小時", "format 60 min")
+	_assert_eq(SessionScript.format_clock_delta(90), "時針撥過 1 小時 30 分", "format 90 min")
+	_assert_eq(SessionScript.format_clock_delta(115), "時針撥過 1 小時 55 分", "format 115 min")
+
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var banner: Control = instance.find_child("ClockAdvanceBanner", true, false) as Control
+	var lbl: Label = instance.find_child("toast_clock_delta_lbl", true, false) as Label
+	_assert_true(banner != null and lbl != null, "ClockAdvanceBanner and label exist")
+	_assert_false(banner.visible, "ClockAdvanceBanner hidden initially")
+
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.set("_last_synced_clock_minutes", sess.get_state().clock_minutes)
+	sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	instance.call("_sync_all_visuals")
+	_assert_true(banner.visible, "ClockAdvanceBanner shows on delta > 0")
+	_assert_eq(lbl.text, "時針撥過 30 分鐘", "ClockAdvanceBanner displays formatted delta")
+
+	instance.call("_on_restart_quarter")
+	_assert_false(banner.visible, "ClockAdvanceBanner hidden after restart")
 
 	root.remove_child(instance)
 	instance.free()

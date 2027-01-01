@@ -1,4 +1,18 @@
 {
+  "prosecute_feedback": {
+    "unproven_doc_note": "審計院退件：未附紅筆憑證，移送不予受理，記失職一次",
+    "unproven_notice_short": "退件警誡",
+    "unproven_notice_title": "無證移送退件警誡單",
+    "unproven_notice_body": "帝國審計院第二複核庭海因里希・迪特里希簽發：本案因缺乏紅筆比對憑證，遭第二複核庭退回不予受理，記失職一次。請於再行移送前務必備妥實證底單。",
+    "baseline_doc_note": "已附核價比對移送審計院複核，林德納稱屬年度原料調價爭議",
+    "baseline_notice_short": "核價複核",
+    "baseline_notice_title": "魯爾鋼管核價爭議複核通報",
+    "baseline_notice_body": "帝國審計院第二複核庭通報：魯爾區合成燃料二廠鋼管採購案已附核價基準表移送複核，林德納稱屬年度原料調價爭議，本庭尚在調卷核對中。",
+    "kickback_doc_note": "已附萊茵工業運輸社抽成鐵證移送審計院正式立案查辦",
+    "kickback_notice_short": "立案查辦",
+    "kickback_notice_title": "萊茵工業運輸社立案查辦通報",
+    "kickback_notice_body": "帝國審計院第二複核庭通報：憑馬丁現場密查便條揭發萊茵工業運輸社抽成鐵證，本案已正式立案查辦，林德納派系反彈劇烈，請貴室留心後續施壓。"
+  },
   "deputy_audit_copy_doc": {
     "doc_id": "RFM-1938-IND-004-A",
     "department_id": "IND",

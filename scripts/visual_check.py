@@ -32,6 +32,9 @@ EXPECTED_CAPTURES = [
     "18_berlin_night_cafe.png",
     "19_martin_briefing.png",
     "20_dinner_grey_georg.png",
+    "21_unproven_prosecute_and_clock.png",
+    "22_stamped_badges.png",
+    "23_notice_unproven_warning.png",
 ]
 
 
