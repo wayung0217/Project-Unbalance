@@ -46,6 +46,7 @@ var family_estrangement: int = 0
 var family_size_coeff: float = SimConst.DEFAULT_FAMILY_SIZE_COEFF
 
 var has_deputy_index_tabs: bool = true
+var prologue_seen: bool = false
 var overtime_used: bool = false
 var night_locked_by_overtime: bool = false
 var night_choice_id: String = ""
@@ -157,6 +158,7 @@ func to_dict() -> Dictionary:
 		"family_estrangement": family_estrangement,
 		"family_size_coeff": family_size_coeff,
 		"has_deputy_index_tabs": has_deputy_index_tabs,
+		"prologue_seen": prologue_seen,
 		"overtime_used": overtime_used,
 		"night_locked_by_overtime": night_locked_by_overtime,
 		"night_choice_id": night_choice_id,
@@ -242,6 +244,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	s.family_estrangement = int(data.get("family_estrangement", 0))
 	s.family_size_coeff = float(data.get("family_size_coeff", SimConst.DEFAULT_FAMILY_SIZE_COEFF))
 	s.has_deputy_index_tabs = bool(data.get("has_deputy_index_tabs", true))
+	var legacy_progressed: bool = (s.phase != SimConst.PHASE_MORNING_PAPER) or (s.clock_minutes > 0)
+	s.prologue_seen = bool(data.get("prologue_seen", legacy_progressed))
 	s.overtime_used = bool(data.get("overtime_used", false))
 	s.night_locked_by_overtime = bool(data.get("night_locked_by_overtime", false))
 	s.night_choice_id = str(data.get("night_choice_id", ""))

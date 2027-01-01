@@ -11,6 +11,7 @@ GODOT_DIR = ROOT / "godot"
 OUT_DIR = GODOT_DIR / ".visual_check"
 DEFAULT_RESOLUTIONS = "1920x1080,1280x720"
 EXPECTED_CAPTURES = [
+    "00_prologue.png",
     "01_head_up_view.png",
     "02_desk_view.png",
     "03_morning_paper.png",

@@ -32,6 +32,7 @@ const STAMP_REDUCE := Color("#35516B")
 const STAMP_REJECT := Color("#8C2D28")
 const STAMP_PROSECUTE := Color("#4A2B4F")
 const PEN_GREY_INK := Color("#4D555B")
+const PENCIL_HINT := Color("#594D41")
 const RED_PENCIL_LINE := Color("#B2322A")
 const MAP_LAND := Color("#D9CBB0")
 const MAP_NEIGHBOR := Color("#C8BBA0")
@@ -68,21 +69,85 @@ const PAPER_TRANS_DURATION: float = 0.28
 const STAMP_PRESS_DURATION: float = 0.12
 const DOCK_SLIDE_DURATION: float = 0.30
 
+const SERIF_FONT_PATH: String = "res://assets/fonts/NotoSerifTC-VF.ttf"
+const TYPEWRITER_FONT_PATH: String = "res://assets/fonts/SpecialElite-Regular.ttf"
+const OPENTYPE_TAG_WGHT: int = 2003265652
+
+static var _cached_serif_regular: Font = null
+static var _cached_serif_bold: Font = null
+static var _cached_typewriter: Font = null
+
+
+static func _load_font_file(path: String) -> FontFile:
+	if ResourceLoader.exists(path):
+		var res: Resource = ResourceLoader.load(path)
+		if res is FontFile:
+			return res as FontFile
+	if FileAccess.file_exists(path):
+		var ff := FontFile.new()
+		if ff.load_dynamic_font(path) == OK:
+			return ff
+	return null
+
+
+static func get_serif_font() -> Font:
+	if _cached_serif_regular != null:
+		return _cached_serif_regular
+	var base: FontFile = _load_font_file(SERIF_FONT_PATH)
+	if base != null:
+		var fv := FontVariation.new()
+		fv.base_font = base
+		fv.variation_opentype = {OPENTYPE_TAG_WGHT: 450}
+		_cached_serif_regular = fv
+		return _cached_serif_regular
+	_cached_serif_regular = ThemeDB.fallback_font
+	return _cached_serif_regular
+
+
+static func get_serif_bold_font() -> Font:
+	if _cached_serif_bold != null:
+		return _cached_serif_bold
+	var base: FontFile = _load_font_file(SERIF_FONT_PATH)
+	if base != null:
+		var fv := FontVariation.new()
+		fv.base_font = base
+		fv.variation_opentype = {OPENTYPE_TAG_WGHT: 700}
+		_cached_serif_bold = fv
+		return _cached_serif_bold
+	_cached_serif_bold = ThemeDB.fallback_font
+	return _cached_serif_bold
+
+
+static func get_typewriter_font() -> Font:
+	if _cached_typewriter != null:
+		return _cached_typewriter
+	var base: FontFile = _load_font_file(TYPEWRITER_FONT_PATH)
+	var cjk_fallback: Font = get_serif_font()
+	if base != null:
+		var fv := FontVariation.new()
+		fv.base_font = base
+		fv.fallbacks = [cjk_fallback]
+		_cached_typewriter = fv
+		return _cached_typewriter
+	_cached_typewriter = cjk_fallback
+	return _cached_typewriter
+
 
 static func make_box(
 	bg_color: Color,
 	border_color: Color,
-	border_width: int = 1,
+	border_width: int = 2,
 	margin_h: int = 0,
 	margin_v: int = 0
 ) -> StyleBoxFlat:
+	var eff_bw: int = 0 if border_width <= 0 else max(border_width, 2)
 	var box := StyleBoxFlat.new()
 	box.bg_color = bg_color
 	box.border_color = border_color
-	box.border_width_left = border_width
-	box.border_width_top = border_width
-	box.border_width_right = border_width
-	box.border_width_bottom = border_width
+	box.border_width_left = eff_bw
+	box.border_width_top = eff_bw
+	box.border_width_right = eff_bw
+	box.border_width_bottom = eff_bw
 	box.corner_radius_top_left = 0
 	box.corner_radius_top_right = 0
 	box.corner_radius_bottom_right = 0
@@ -94,9 +159,15 @@ static func make_box(
 	return box
 
 
-static func apply_label_style(label: Label, font_size: int, color: Color) -> void:
+static func apply_label_style(label: Label, font_size: int, color: Color, force_typewriter: bool = false, force_bold: bool = false) -> void:
 	label.add_theme_font_size_override("font_size", max(font_size, FONT_META))
 	label.add_theme_color_override("font_color", color)
+	if force_typewriter or font_size == FONT_MONO:
+		label.add_theme_font_override("font", get_typewriter_font())
+	elif force_bold or font_size >= FONT_SUBHEAD:
+		label.add_theme_font_override("font", get_serif_bold_font())
+	else:
+		label.add_theme_font_override("font", get_serif_font())
 
 
 static func apply_button_style(
@@ -111,25 +182,30 @@ static func apply_button_style(
 	pad_v: int = 8,
 	hover_border: Color = BRASS_HOVER
 ) -> void:
+	var eff_bw: int = max(border_width, 2)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", max(font_size, FONT_META))
+	if font_size >= FONT_SUBHEAD:
+		btn.add_theme_font_override("font", get_serif_bold_font())
+	else:
+		btn.add_theme_font_override("font", get_serif_font())
 	btn.add_theme_color_override("font_color", text_color)
 	btn.add_theme_color_override("font_hover_color", text_color)
 	btn.add_theme_color_override("font_pressed_color", text_color)
 	btn.add_theme_color_override("font_disabled_color", INK_MUTED)
-	btn.add_theme_stylebox_override("normal", make_box(normal_bg, border_color, border_width, pad_h, pad_v))
-	btn.add_theme_stylebox_override("hover", make_box(hover_bg, hover_border, border_width, pad_h, pad_v))
-	btn.add_theme_stylebox_override("pressed", make_box(hover_bg.darkened(0.12), border_color, border_width, pad_h, pad_v + int(PRESS_OFFSET_Y)))
-	btn.add_theme_stylebox_override("disabled", make_box(normal_bg, border_color, 1, pad_h, pad_v))
+	btn.add_theme_stylebox_override("normal", make_box(normal_bg, border_color, eff_bw, pad_h, pad_v))
+	btn.add_theme_stylebox_override("hover", make_box(hover_bg, hover_border, eff_bw, pad_h, pad_v))
+	btn.add_theme_stylebox_override("pressed", make_box(hover_bg.darkened(0.12), border_color, eff_bw, pad_h, pad_v + int(PRESS_OFFSET_Y)))
+	btn.add_theme_stylebox_override("disabled", make_box(normal_bg, border_color, 2, pad_h, pad_v))
 
 
 static func apply_slider_style(slider: HSlider, fill_color: Color = BRASS_PRIMARY) -> void:
 	slider.focus_mode = Control.FOCUS_NONE
 	slider.custom_minimum_size = Vector2(180, 28)
-	var track := make_box(BG_WALNUT_DARK, BRASS_SHADOW, 1, 0, 5)
-	var grab := make_box(fill_color, INK_PRIMARY, 1, 0, 0)
-	var grab_area := make_box(fill_color, BRASS_SHADOW, 1, 0, 5)
-	var grab_area_hi := make_box(fill_color.lightened(0.15), BRASS_HOVER, 1, 0, 5)
+	var track := make_box(BG_WALNUT_DARK, BRASS_SHADOW, 2, 0, 5)
+	var grab := make_box(fill_color, INK_PRIMARY, 2, 0, 0)
+	var grab_area := make_box(fill_color, BRASS_SHADOW, 2, 0, 5)
+	var grab_area_hi := make_box(fill_color.lightened(0.15), BRASS_HOVER, 2, 0, 5)
 	slider.add_theme_stylebox_override("slider", track)
 	slider.add_theme_stylebox_override("grabber_area", grab_area)
 	slider.add_theme_stylebox_override("grabber_area_highlight", grab_area_hi)
@@ -166,9 +242,9 @@ static func create_double_frame(
 	inner_pad_v: int = 10
 ) -> Array[PanelContainer]:
 	var outer := PanelContainer.new()
-	outer.add_theme_stylebox_override("panel", make_box(bg_color, outer_color, 2, outer_pad, outer_pad))
+	outer.add_theme_stylebox_override("panel", make_box(bg_color, outer_color, 3, outer_pad, outer_pad))
 	var inner := PanelContainer.new()
-	inner.add_theme_stylebox_override("panel", make_box(bg_color, inner_color, 1, inner_pad_h, inner_pad_v))
+	inner.add_theme_stylebox_override("panel", make_box(bg_color, inner_color, 2, inner_pad_h, inner_pad_v))
 	outer.add_child(inner)
 	return [outer, inner]
 
@@ -184,8 +260,12 @@ static func sky_color_for_minutes(clock_minutes: int) -> Color:
 
 static func build_base_theme() -> Theme:
 	var theme := Theme.new()
+	var serif: Font = get_serif_font()
+	theme.default_font = serif
+	theme.set_font("font", "Label", serif)
+	theme.set_font("font", "Button", serif)
 	theme.set_font_size("font_size", "Label", FONT_BODY)
 	theme.set_font_size("font_size", "Button", FONT_BODY)
 	theme.set_color("font_color", "Label", INK_PRIMARY)
-	theme.set_stylebox("panel", "PanelContainer", make_box(PAPER_DOC, PAPER_BORDER, 1, 0, 0))
+	theme.set_stylebox("panel", "PanelContainer", make_box(PAPER_DOC, PAPER_BORDER, 2, 0, 0))
 	return theme

@@ -1,0 +1,63 @@
+{
+  "budget_hints": {
+    "header_note": "今早先把本季五個大部門的框架配額切齊；哪裡切薄了，下午就會把加急請款單拍上你的桌子，或把缺口擠到民間。",
+    "band_pct": 4,
+    "departments": [
+      {
+        "department_id": "WAR",
+        "label": "軍備",
+        "baseline_pct": 30,
+        "unit": "%",
+        "source": "待定",
+        "accent": "#8C2D28",
+        "low": "陸軍後勤將催辦緊急油料與演訓追加",
+        "mid": "維持常規軍需與防務預算",
+        "high": "前線裝備優先，擠壓民用與基建份額"
+      },
+      {
+        "department_id": "IND",
+        "label": "重工",
+        "baseline_pct": 25,
+        "unit": "%",
+        "source": "待定",
+        "accent": "#35516B",
+        "low": "四年計畫署將催單施壓，並壓縮民用鐵皮配額",
+        "mid": "維持既有鋼構與煤化廠擴產步調",
+        "high": "鋼構擴產順暢，但浮報空間隨之放大"
+      },
+      {
+        "department_id": "RAL",
+        "label": "鐵路",
+        "baseline_pct": 10,
+        "unit": "%",
+        "source": "待定",
+        "accent": "#6E5A35",
+        "low": "貨運車廂調度順延，民用煤炭運力吃緊",
+        "mid": "幹線貨運與客運排班維持常軌",
+        "high": "幹線運力充裕，支撐大宗物資調度"
+      },
+      {
+        "department_id": "CIV",
+        "label": "民生",
+        "baseline_pct": 25,
+        "unit": "%",
+        "source": "待定",
+        "accent": "#26533D",
+        "low": "糧煤配給收緊，入冬家庭與醫院供暖承壓",
+        "mid": "維持基本民用糧煤與物價平穩",
+        "high": "民用糧煤充裕，減輕家庭與診所壓力"
+      },
+      {
+        "department_id": "BER",
+        "label": "內政",
+        "baseline_pct": 10,
+        "unit": "%",
+        "source": "待定",
+        "accent": "#4A2B4F",
+        "low": "大柏林市政管網與市立醫院修繕恐遭排擠",
+        "mid": "維持首都醫療與市政常規修繕",
+        "high": "首都醫療與市政修繕無虞"
+      }
+    ]
+  }
+}

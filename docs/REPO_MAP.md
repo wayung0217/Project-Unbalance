@@ -13,12 +13,19 @@
 ## 模組目錄與實際檔案
 
 ### `godot/data/` — 純靜態配置、白箱常數表與 Q1 劇本資料（禁含業務邏輯）
+- `godot/data/narrative/q1/00_prologue.json`
+- `godot/data/narrative/q1/01_handover_note.json`
+- `godot/data/narrative/q1/02_morning_paper.json`
+- `godot/data/narrative/q1/03_budget_hints.json`
+- `godot/data/narrative/q1/04_dossiers_and_archives.json`
+- `godot/data/narrative/q1/05_phone_dialogues.json`
+- `godot/data/narrative/q1/06_berlin_night.json`
 - `godot/data/q1_data.json`
 - `godot/data/sim_constants.gd`：`class_name SimConstants`
 
 ### `godot/sim/` — 純模擬狀態機、白箱公式、工時與結算（嚴禁引用 UI／場景）
 - `godot/sim/economy_engine.gd`：`class_name EconomyEngine`；函式：`get_season_coeff`, `calc_inflation_multiplier`, `calc_ration_rate`, `calc_scarcity_premium`, `calc_family_expense_rm`, `calc_requisition_cash_b`, `calc_deferred_audit_delta`, `calc_deferred_reversal_amount` 等 13 項公開函式
-- `godot/sim/game_session.gd`：`class_name GameSession`；函式：`load_quarter_data`, `get_state`, `save_state_dict`, `load_state_dict`, `get_quarter_data`, `get_doc_data`, `get_archive_doc_data`, `get_all_archive_docs` 等 34 項公開函式
+- `godot/sim/game_session.gd`：`class_name GameSession`；函式：`load_quarter_data`, `get_loaded_narrative_files`, `get_prologue_pages`, `mark_prologue_seen`, `get_budget_hints_data`, `get_budget_dept_hint`, `submit_five_dept_budget`, `get_state` 等 40 項公開函式
 - `godot/sim/game_state.gd`：`class_name GameState`；函式：`mark_ledger_falsified`, `adjust_audit_cracks`, `add_faction_hostility`, `add_faction_shelter`, `add_character_trust`, `advance_clock`, `get_total_allocated_b`, `to_dict` 等 9 項公開函式
 - `godot/sim/save_manager.gd`：`class_name SaveManager`；函式：`get_slot_path`, `save_slot`, `load_slot`, `list_slots`, `delete_slot`
 
@@ -27,12 +34,13 @@
 
 ### `godot/ui/` — 雙視角辦公室與案頭道具介面（Stage 2 起實作）
 - `godot/ui/asset_loader.gd`：`class_name AssetLoader`；函式：`get_asset_path`, `has_asset`, `load_texture_if_present`
-- `godot/ui/berlin_night_view.gd`：`class_name BerlinNightView`；函式：`snap_opaque`, `get_current_speaker_info`, `show_night_choices`, `show_night_dialogue`, `show_night_round3_outcome`, `show_night_story`, `show_quarter_receipt`
+- `godot/ui/berlin_night_view.gd`：`class_name BerlinNightView`；函式：`snap_opaque`, `snap_typewriter`, `is_typing`, `get_beat_stage`, `get_current_speaker_info`, `get_current_line_text`, `advance_dialogue`, `show_night_choices` 等 12 項公開函式
 - `godot/ui/ledger_settlement_view.gd`：`class_name LedgerSettlementView`；函式：`select_page`, `open_for_session`, `refresh_from_session`, `reset_inputs`
 - `godot/ui/main_office.gd`：函式：`set_camera_view`, `toggle_system_menu`, `open_ledger_book`, `open_notice_board`, `open_family_photo`, `toggle_family_photo_flip`, `open_dossier_review`, `open_desk_document` 等 15 項公開函式
 - `godot/ui/office_props.gd`：`class_name OfficeProps`
-- `godot/ui/office_theme.gd`：`class_name OfficeTheme`；函式：`make_box`, `apply_label_style`, `apply_button_style`, `apply_slider_style`, `create_double_frame`, `sky_color_for_minutes`, `build_base_theme`
+- `godot/ui/office_theme.gd`：`class_name OfficeTheme`；函式：`get_serif_font`, `get_serif_bold_font`, `get_typewriter_font`, `make_box`, `apply_label_style`, `apply_button_style`, `apply_slider_style`, `create_double_frame` 等 10 項公開函式
 - `godot/ui/paper_card.gd`：`class_name PaperCard`；函式：`setup_desk_document`, `setup_archive_document`, `set_selected`, `set_drop_hover`, `set_red_pencil_mode`, `get_field_global_rect`, `show_evidence_summary`, `show_stamp_imprint` 等 9 項公開函式
+- `godot/ui/prologue_view.gd`：`class_name PrologueView`；函式：`start_prologue`, `snap_typewriter`, `snap_opaque`, `advance_page`, `skip_prologue`, `get_current_page_index`, `get_page_count`, `get_current_page_text`
 - `godot/ui/red_pencil_overlay.gd`：`class_name RedPencilOverlay`；函式：`set_pending_card_field`, `set_pending_rect`, `clear_pending`, `add_bound_evidence_link`, `sync_links`, `remove_links_for_doc`, `clear_evidence_links`, `get_active_links` 等 10 項公開函式
 - `godot/ui/save_load_panel.gd`：`class_name SaveLoadPanel`；函式：`refresh_slots`
 
@@ -40,7 +48,10 @@
 - `godot/scenes/main_office.tscn`
 
 ### `godot/assets/` — 美術與音效資產（Stage 2 起實作）
-- （目前尚無模組檔案）
+- `godot/assets/fonts/NotoSerifTC-OFL.txt`
+- `godot/assets/fonts/NotoSerifTC-VF.ttf`
+- `godot/assets/fonts/SpecialElite-LICENSE.txt`
+- `godot/assets/fonts/SpecialElite-Regular.ttf`
 
 ### `scripts/` — 紅線靜態掃描與索引生成腳本
 - `scripts/gen_repo_map.py`

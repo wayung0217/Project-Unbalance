@@ -1,0 +1,94 @@
+{
+  "phone_extensions": {
+    "101": {
+      "ext_id": "101",
+      "speaker_id": "CHAR_BOSS_BERG",
+      "speaker_name": "貝爾格",
+      "contact_card_title": "康拉德・馮・貝爾格",
+      "role_title": "財政部次長",
+      "dept_label": "帝國財政部　次長辦公室",
+      "routing_note": "直通總理府副秘書處專線，來電紀錄隨季移交部長參閱。",
+      "line_note": "分機 101　內線優先接轉",
+      "portrait_art_id": "PORTRAIT-01",
+      "portrait_path": "res://assets/portraits/berg.png",
+      "opening": "總計長，四年計畫署的催辦條子已經送到我桌上兩回。這季的盤子你自己拿捏，別讓總理府問到我頭上。",
+      "choices": [
+        {
+          "choice_id": "PROBE_IND_LIMIT",
+          "label": "林德納送來的 34 億，次長那邊有收到上面的交代嗎？",
+          "reply_followup": "戈林元帥只看鋼廠開不開得起來，沒空翻第三頁的鋼管單價。你若要動刀，手裡得捏著硬紙條；動完之後，缺口別漏到軍備那欄去。"
+        },
+        {
+          "choice_id": "PROBE_HOSPITAL_SIGN",
+          "label": "大柏林市立醫院那筆 32 萬，附件裡還留著前任內科主任的舊簽名，內政部沒通知換人？",
+          "reply_followup": "換沒換是內政部和黨部衛生處的事。我們這棟樓只管銀子，不管人事——你自己留神，別把財政部的印章蓋在別人的清理名單上。"
+        }
+      ],
+      "responses": {
+        "before_review": "戈林元帥只看鋼廠開不開得起來，沒空翻第三頁的鋼管單價。",
+        "after_audit": "你若要動刀，手裡得捏著硬紙條；動完之後，缺口別漏到軍備那欄去。",
+        "after_stamp": "你自己留神，別把財政部的印章蓋在別人的清理名單上。"
+      }
+    },
+    "102": {
+      "ext_id": "102",
+      "speaker_id": "CHAR_DEPUTY_KRAUSE",
+      "speaker_name": "馬丁",
+      "contact_card_title": "馬丁・克勞澤",
+      "role_title": "首席副手",
+      "dept_label": "總主計長室　機要收發科",
+      "routing_note": "承辦卷宗索引預標、收發封袋與前三幕跨部會現場調卷。",
+      "line_note": "分機 102　同層直撥",
+      "portrait_art_id": "PORTRAIT-02",
+      "portrait_path": "res://assets/portraits/martin.png",
+      "opening": "長官，我在外間整理這季的收發清冊。哪邊需要我跑腿，或者要我查誰的底？",
+      "choices": [
+        {
+          "choice_id": "ASK_PREDECESSOR",
+          "label": "克萊斯特走之前，有沒有提過今年哪筆帳最難平？",
+          "reply_followup": "他最後一晚把所有灰筆底稿都燒了，只留了一句——『四年計畫署的帳不是算錯，是有人在中間抽水』。您要是真碰上平不了的盤，別一個人扛，讓我去查。"
+        },
+        {
+          "choice_id": "HOLD_IND_COURIER",
+          "label": "四年計畫署要是再來催單，你幫我擋在收發口，別讓他們直接遞到次長室。",
+          "reply_followup": "明白，我把他們的急件壓到下午五點再入檔。不過林德納那人記仇，下季送來的報表恐怕不會太好看。"
+        }
+      ],
+      "responses": {
+        "before_review": "長官，我在外間整理這季的收發清冊。",
+        "after_audit": "您要是真碰上平不了的盤，別一個人扛，讓我去查。",
+        "after_stamp": "收發清冊我已經按時歸檔。"
+      }
+    },
+    "103": {
+      "ext_id": "103",
+      "speaker_id": "CHAR_AUDITOR_DIETRICH",
+      "speaker_name": "迪特里希",
+      "contact_card_title": "海因里希・迪特里希",
+      "role_title": "審計稽核官",
+      "dept_label": "帝國審計院　第二複核庭",
+      "routing_note": "受理附紅筆實證之採購移送案件，不接收未附基準單之舉報。",
+      "line_note": "分機 103　外線轉接",
+      "portrait_art_id": "PORTRAIT-03",
+      "portrait_path": "res://assets/portraits/dietrich.png",
+      "opening": "迪特里希。新總計長上任第一季，我是照例先打個招呼——今年的抽查名額還沒定。",
+      "choices": [
+        {
+          "choice_id": "PROBE_AUDIT_IND",
+          "label": "魯爾二廠的鋼管報價比去年高了近兩成，貴院今年會抽查工業部嗎？",
+          "reply_followup": "去年工業部的帳我們一頁沒翻。今年元帥親自盯著四年計畫署，沒有實打實的轉帳或核價憑證，審計院不會替財政部出頭。有證據，我就立案；沒有，你自己吞。"
+        },
+        {
+          "choice_id": "PROBE_AUDIT_STERN",
+          "label": "市立醫院那筆 32 萬修繕費，前任內科主任的簽名還沒換，這會算貴院的瑕疵件嗎？",
+          "reply_followup": "審計院只核對銀碼和法定印鑑。至於斯特恩醫師的名字這個月還算不算『法定』……你該問內政部，不該問我。"
+        }
+      ],
+      "responses": {
+        "before_review": "今年的抽查名額還沒定。",
+        "after_audit": "有證據，我就立案；沒有，你自己吞。",
+        "after_stamp": "審計院只核對銀碼和法定印鑑。"
+      }
+    }
+  }
+}

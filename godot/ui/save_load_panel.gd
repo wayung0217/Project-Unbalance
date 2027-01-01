@@ -59,7 +59,7 @@ func _build_ui() -> void:
 
 	var rule := ColorRect.new()
 	rule.color = ThemeScript.PAPER_BORDER
-	rule.custom_minimum_size = Vector2(0, 1)
+	rule.custom_minimum_size = Vector2(0, 2)
 	vbox.add_child(rule)
 
 	_slots_box = VBoxContainer.new()

@@ -37,6 +37,10 @@ func _initialize() -> void:
 	_run_test("stage38_phone_names_flags_and_kickback", _test_stage38_phone_names_flags_and_kickback)
 	_run_test("stage41_berlin_night_routes_branches_and_serialization", _test_stage41_berlin_night_routes_branches_and_serialization)
 	await _run_test_async("stage41_red_pencil_occlusion_layering", _test_stage41_red_pencil_occlusion_layering)
+	_run_test("stage42_seven_narrative_files_and_handover", _test_stage42_seven_narrative_files_and_handover)
+	_run_test("stage42_prologue_four_pages_and_skip", _test_stage42_prologue_four_pages_and_skip)
+	_run_test("stage42_budget_five_depts_dynamic_hints", _test_stage42_budget_five_depts_dynamic_hints)
+	_run_test("stage42_rpg_typewriter_and_two_layer_nameplates", _test_stage42_rpg_typewriter_and_two_layer_nameplates)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1019,12 +1023,22 @@ func _test_stage41_berlin_night_routes_branches_and_serialization() -> void:
 	_assert_true(night_view.find_child("NightPreviewPortrait_HOME_DINNER", true, false) != null, "HOME_DINNER preview portrait exists")
 	_assert_true(night_view.find_child("NightPreviewPortrait_BECKER_CAFE", true, false) != null, "BECKER_CAFE preview portrait exists")
 	night_view.call("show_night_dialogue", s_ui, s_ui.get_night_choice_data("HOME_DINNER"))
+	var sp_r1_open: Dictionary = night_view.call("get_current_speaker_info")
+	_assert_eq(str(sp_r1_open.get("portrait_variant", "")), "klara", "round1 opening starts with klara portrait")
+	night_view.call("snap_typewriter")
+	night_view.call("advance_dialogue")
 	var sp_r1: Dictionary = night_view.call("get_current_speaker_info")
 	_assert_eq(str(sp_r1.get("portrait_variant", "")), "georg", "round1 dynamic switches portrait to georg")
+	night_view.call("snap_typewriter")
 	var ui_res: Dictionary = s_ui.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
 	night_view.call("show_night_round3_outcome", s_ui, ui_res)
+	var sp_r3_first: Dictionary = night_view.call("get_current_speaker_info")
+	_assert_eq(str(sp_r3_first.get("portrait_variant", "")), "georg", "round3 reply 1 starts with georg")
+	night_view.call("snap_typewriter")
+	night_view.call("advance_dialogue")
 	var sp_r3: Dictionary = night_view.call("get_current_speaker_info")
-	_assert_eq(str(sp_r3.get("portrait_variant", "")), "klara", "round3 switches portrait back to klara")
+	_assert_eq(str(sp_r3.get("portrait_variant", "")), "klara", "round3 reply 2 switches portrait back to klara")
+	night_view.call("snap_typewriter")
 	var memo_box: Control = night_view.find_child("NightMemoBox", true, false) as Control
 	_assert_true(memo_box != null and memo_box.visible, "round3 shows NightMemoBox")
 	night_view.call("show_quarter_receipt", s_ui)
@@ -1077,5 +1091,160 @@ func _test_stage41_red_pencil_occlusion_layering() -> void:
 	_assert_false(bool(occ_cleared.get("any_occluded", true)), "occlusion clears after upper card moved away")
 	_assert_approx(float(occ_cleared.get("line_alpha", 0.0)), 1.0, 0.001, "cleared link alpha restored to 1.0")
 
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage42_seven_narrative_files_and_handover() -> void:
+	var sess := SessionScript.new()
+	var loaded: Array = sess.get_loaded_narrative_files()
+	_assert_eq(loaded.size(), 7, "all 7 Q1 narrative files loaded")
+	var expected_names: Array[String] = [
+		"00_prologue.json",
+		"01_handover_note.json",
+		"02_morning_paper.json",
+		"03_budget_hints.json",
+		"04_dossiers_and_archives.json",
+		"05_phone_dialogues.json",
+		"06_berlin_night.json",
+	]
+	for fname in expected_names:
+		var found: bool = false
+		for p in loaded:
+			if str(p).ends_with(fname):
+				found = true
+				break
+		_assert_true(found, "loaded narrative file: " + fname)
+
+	var qdata: Dictionary = sess.get_quarter_data()
+	var handover: Dictionary = qdata.get("handover_note", {})
+	_assert_eq(str(handover.get("date_label", "")), "1938 年 3 月 30 日夜・克萊斯特親筆留箋", "handover subtitle matches Stage 4.2")
+	var body_txt: String = str(handover.get("body", ""))
+	_assert_true(body_txt.begins_with("韋伯："), "handover body opens with 韋伯：")
+	_assert_true(body_txt.ends_with("—— 克萊斯特，1938 年 3 月 30 日夜"), "handover signoff uses short name 克萊斯特")
+	_assert_true(str(qdata.get("personnel_resume", {}).get("name_label", "")).contains("韋伯"), "resume includes protagonist surname 韋伯")
+
+
+func _test_stage42_prologue_four_pages_and_skip() -> void:
+	var sess := SessionScript.new()
+	_assert_false(sess.get_state().prologue_seen, "fresh Q1 starts with prologue_seen false")
+	var pages: Array = sess.get_prologue_pages()
+	_assert_eq(pages.size(), 4, "prologue has exactly 4 pages")
+	_assert_true(str(pages[0]).begins_with("1923 年，柏林。"), "prologue page 1 verbatim start")
+	_assert_true(str(pages[3]).contains("1938 年 3 月 31 日，上午 09:00。"), "prologue page 4 verbatim date")
+
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var pro_view: Control = instance.find_child("PrologueOverlay", true, false) as Control
+	_assert_true(pro_view != null, "PrologueOverlay exists in scene")
+	pro_view.call("start_prologue", pages, "上任第一晨")
+	_assert_true(pro_view.visible, "PrologueOverlay visible after start")
+	_assert_eq(int(pro_view.call("get_current_page_index")), 0, "starts on page 0")
+	pro_view.call("advance_page")
+	_assert_eq(int(pro_view.call("get_current_page_index")), 0, "first click completes typewriter on same page")
+	pro_view.call("advance_page")
+	_assert_eq(int(pro_view.call("get_current_page_index")), 1, "second click advances to page 1")
+	pro_view.call("skip_prologue")
+	_assert_false(pro_view.visible, "skip hides PrologueOverlay")
+
+	var ui_sess: SessionScript = instance.get("session") as SessionScript
+	_assert_true(ui_sess.get_state().prologue_seen, "skip marks prologue_seen true")
+	var saved_json: String = JSON.stringify(ui_sess.save_state_dict())
+	var restored: StateScript = StateScript.from_dict(JSON.parse_string(saved_json) as Dictionary)
+	_assert_true(restored.prologue_seen, "prologue_seen persists across save/load")
+
+	instance.call("_on_restart_quarter")
+	var restarted_sess: SessionScript = instance.get("session") as SessionScript
+	_assert_true(restarted_sess.get_state().prologue_seen, "restart quarter does not force prologue replay")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage42_budget_five_depts_dynamic_hints() -> void:
+	var sess := SessionScript.new()
+	var hints_data: Dictionary = sess.get_budget_hints_data()
+	_assert_true(str(hints_data.get("header_note", "")).contains("五個大部門"), "budget header note loaded")
+	_assert_eq((hints_data.get("departments", []) as Array).size(), 5, "5 departments configured")
+
+	_assert_true(sess.get_budget_dept_hint("WAR", 10.0).contains("陸軍後勤"), "WAR low hint")
+	_assert_true(sess.get_budget_dept_hint("WAR", 30.0).contains("維持常規軍需"), "WAR mid hint")
+	_assert_true(sess.get_budget_dept_hint("WAR", 50.0).contains("前線裝備優先"), "WAR high hint")
+	_assert_true(sess.get_budget_dept_hint("IND", 10.0).contains("催單施壓"), "IND low hint")
+	_assert_true(sess.get_budget_dept_hint("IND", 45.0).contains("浮報空間"), "IND high hint")
+	_assert_true(sess.get_budget_dept_hint("RAL", 2.0).contains("運力吃緊"), "RAL low hint")
+	_assert_true(sess.get_budget_dept_hint("CIV", 10.0).contains("供暖承壓"), "CIV low hint")
+	_assert_true(sess.get_budget_dept_hint("BER", 2.0).contains("恐遭排擠"), "BER low hint")
+	_assert_true(sess.get_budget_dept_hint("BER", 25.0).contains("無虞"), "BER high hint")
+
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	for dept_id in ["WAR", "IND", "RAL", "CIV", "BER"]:
+		_assert_true(instance.find_child("BudgetSlider_" + dept_id, true, false) is HSlider, "slider exists for " + dept_id)
+		_assert_true(instance.find_child("ledger_budget_hint_" + dept_id, true, false) is Label, "hint label exists for " + dept_id)
+	var war_sl: HSlider = instance.find_child("BudgetSlider_WAR", true, false) as HSlider
+	var war_hint: Label = instance.find_child("ledger_budget_hint_WAR", true, false) as Label
+	war_sl.value = 10.0
+	instance.call("_update_budget_readout")
+	_assert_true(war_hint.text.contains("陸軍後勤"), "UI WAR hint switches on low slider")
+	war_sl.value = 50.0
+	instance.call("_update_budget_readout")
+	_assert_true(war_hint.text.contains("前線裝備優先"), "UI WAR hint switches on high slider")
+	root.remove_child(instance)
+	instance.free()
+
+	sess.complete_morning_paper()
+	var bad_sum: Dictionary = sess.submit_five_dept_budget({"WAR": 20, "IND": 20, "RAL": 10, "CIV": 20, "BER": 10})
+	_assert_false(bool(bad_sum.get("ok", true)), "five dept sum 80 rejected")
+	var ok_sum: Dictionary = sess.submit_five_dept_budget({"WAR": 30, "IND": 25, "RAL": 10, "CIV": 25, "BER": 10})
+	_assert_true(bool(ok_sum.get("ok", false)), "five dept sum 100 accepted")
+
+
+func _test_stage42_rpg_typewriter_and_two_layer_nameplates() -> void:
+	var sess := SessionScript.new()
+	var expected_phone_plates: Dictionary = {
+		"101": ["貝爾格", "財政部次長"],
+		"102": ["馬丁", "首席副手"],
+		"103": ["迪特里希", "審計稽核官"],
+	}
+	var exts: Dictionary = sess.get_quarter_data().get("phone_extensions", {})
+	for ext_id in expected_phone_plates.keys():
+		var e: Dictionary = exts.get(ext_id, {})
+		_assert_eq(str(e.get("speaker_name", "")), expected_phone_plates[ext_id][0], "phone short name " + ext_id)
+		_assert_eq(str(e.get("role_title", "")), expected_phone_plates[ext_id][1], "phone role plate " + ext_id)
+		_assert_true(str(e.get("contact_card_title", "")).length() > 0, "contact card full name kept " + ext_id)
+
+	var expected_night_roles: Dictionary = {
+		"克拉拉": "音樂教師",
+		"格奧爾格": "五金廠主",
+		"埃里希": "預備役少尉",
+	}
+	for entry in sess.get_quarter_data().get("berlin_night_choices", []):
+		var open_line: Dictionary = entry.get("round1_opening", {})
+		var sp_n: String = str(open_line.get("speaker_name", ""))
+		_assert_eq(str(open_line.get("speaker_role", "")), str(expected_night_roles.get(sp_n, "")), "night role matches " + sp_n)
+		var dyn_map: Dictionary = entry.get("round1_dynamic", {})
+		for dk in dyn_map.keys():
+			var dl: Dictionary = dyn_map[dk]
+			var d_name: String = str(dl.get("speaker_name", ""))
+			var d_role: String = str(dl.get("speaker_role", ""))
+			_assert_eq(d_role, str(expected_night_roles.get(d_name, "")), "dyn role matches " + d_name)
+			_assert_false(d_role.contains("妻") or d_role.contains("子"), "no kinship word in nameplate: " + d_role)
+
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var night_view: Control = instance.find_child("BerlinNightOverlay", true, false) as Control
+	var s_ui := _reach_berlin_night(SimConst.STAMP_REDUCE, 18.0)
+	night_view.call("show_night_dialogue", s_ui, s_ui.get_night_choice_data("BECKER_CAFE"))
+	_assert_true(bool(night_view.call("is_typing")), "typewriter starts typing on dialogue open")
+	var sp_lbl: Label = night_view.find_child("dialogue_speaker_lbl", true, false) as Label
+	var role_lbl: Label = night_view.find_child("dialogue_role_lbl", true, false) as Label
+	_assert_eq(sp_lbl.text, "埃里希", "RPG nameplate shows short name 埃里希")
+	_assert_eq(role_lbl.text, "預備役少尉", "RPG nameplate shows role 預備役少尉")
+	night_view.call("snap_typewriter")
+	_assert_false(bool(night_view.call("is_typing")), "snap_typewriter finishes line immediately")
 	root.remove_child(instance)
 	instance.free()

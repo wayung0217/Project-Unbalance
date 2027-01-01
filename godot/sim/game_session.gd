@@ -9,6 +9,7 @@ var state: StateScript
 var quarter_data: Dictionary = {}
 var _doc_index: Dictionary = {}
 var _archive_index: Dictionary = {}
+var _loaded_narrative_files: Array[String] = []
 
 
 func _init(data_path: String = SimConst.Q1_DATA_PATH) -> void:
@@ -24,7 +25,20 @@ func load_quarter_data(data_path: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw_text)
 	if not (parsed is Dictionary):
 		return {"ok": false, "error": "invalid_json_data"}
-	quarter_data = parsed
+	quarter_data = (parsed as Dictionary).duplicate(true)
+	_loaded_narrative_files.clear()
+	var narrative_paths: Array[String] = _resolve_narrative_files(quarter_data)
+	for n_path in narrative_paths:
+		if not FileAccess.file_exists(n_path):
+			return {"ok": false, "error": "missing_narrative_file", "path": n_path}
+		var n_raw: String = FileAccess.get_file_as_string(n_path)
+		var n_parsed: Variant = JSON.parse_string(n_raw)
+		if not (n_parsed is Dictionary):
+			return {"ok": false, "error": "invalid_narrative_json", "path": n_path}
+		var n_dict: Dictionary = n_parsed as Dictionary
+		for key in n_dict.keys():
+			quarter_data[key] = n_dict[key]
+		_loaded_narrative_files.append(n_path)
 	_doc_index.clear()
 	_archive_index.clear()
 	for doc in quarter_data.get("desk_documents", []):
@@ -32,6 +46,90 @@ func load_quarter_data(data_path: String) -> Dictionary:
 	for arch in quarter_data.get("archive_docs", []):
 		_archive_index[str(arch.get("doc_id", ""))] = arch
 	return {"ok": true, "error": ""}
+
+
+func _resolve_narrative_files(manifest: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if manifest.has("narrative_files"):
+		for item in manifest.get("narrative_files", []):
+			var p: String = str(item)
+			if not p.is_empty():
+				out.append(p)
+		return out
+	var n_dir: String = str(manifest.get("narrative_dir", ""))
+	if n_dir.is_empty():
+		return out
+	var dir := DirAccess.open(n_dir)
+	if dir == null:
+		return out
+	var files: Array[String] = []
+	dir.list_dir_begin()
+	var f_name: String = dir.get_next()
+	while not f_name.is_empty():
+		if not dir.current_is_dir() and f_name.ends_with(".json"):
+			files.append(f_name)
+		f_name = dir.get_next()
+	dir.list_dir_end()
+	files.sort()
+	for f in files:
+		out.append(n_dir.path_join(f))
+	return out
+
+
+func get_loaded_narrative_files() -> Array[String]:
+	return _loaded_narrative_files.duplicate()
+
+
+func get_prologue_pages() -> Array:
+	var pro: Dictionary = quarter_data.get("prologue", {})
+	return (pro.get("pages", []) as Array).duplicate(true)
+
+
+func mark_prologue_seen() -> void:
+	state.prologue_seen = true
+
+
+func get_budget_hints_data() -> Dictionary:
+	return (quarter_data.get("budget_hints", {}) as Dictionary).duplicate(true)
+
+
+func get_budget_dept_hint(dept_id: String, value_pct: float) -> String:
+	var hints: Dictionary = quarter_data.get("budget_hints", {})
+	var band: float = float(hints.get("band_pct", 4.0))
+	for entry in hints.get("departments", []):
+		var d: Dictionary = entry as Dictionary
+		if str(d.get("department_id", "")) == dept_id:
+			var base_v: float = float(d.get("baseline_pct", 20.0))
+			if value_pct < base_v - band:
+				return str(d.get("low", ""))
+			if value_pct > base_v + band:
+				return str(d.get("high", ""))
+			return str(d.get("mid", ""))
+	return ""
+
+
+func submit_five_dept_budget(dept_pcts: Dictionary) -> Dictionary:
+	if state.phase != SimConst.PHASE_BUDGET_ALLOC:
+		return {"ok": false, "error": "invalid_phase", "time_spent_min": 0}
+	var keys: Array[String] = ["WAR", "IND", "RAL", "CIV", "BER"]
+	var total: float = 0.0
+	for k in keys:
+		var v: float = float(dept_pcts.get(k, 0.0))
+		if v < 0.0:
+			return {"ok": false, "error": "negative_budget_ratio", "time_spent_min": 0}
+		total += v
+	if abs(total - 100.0) > SimConst.BUDGET_SUM_TOLERANCE_PCT:
+		return {"ok": false, "error": "budget_sum_not_100", "time_spent_min": 0, "total_ratio": total}
+	var mapped: Dictionary = {
+		"WAR": float(dept_pcts.get("WAR", 0.0)),
+		"IND": float(dept_pcts.get("IND", 0.0)),
+		"CIVIL": float(dept_pcts.get("CIV", 0.0)),
+		"RESERVE": float(dept_pcts.get("RAL", 0.0)) + float(dept_pcts.get("BER", 0.0)),
+	}
+	var res: Dictionary = submit_budget_allocation(mapped)
+	if bool(res.get("ok", false)):
+		state.flags["BUDGET_DEPT_PCTS"] = dept_pcts.duplicate(true)
+	return res
 
 
 func _setup_initial_state() -> void:
