@@ -1170,7 +1170,7 @@ func _test_stage42_prologue_four_pages_and_skip() -> void:
 func _test_stage42_budget_five_depts_dynamic_hints() -> void:
 	var sess := SessionScript.new()
 	var hints_data: Dictionary = sess.get_budget_hints_data()
-	_assert_true(str(hints_data.get("header_note", "")).contains("五個大部門"), "budget header note loaded")
+	_assert_true(str(hints_data.get("header_note", "")).contains("中央五部會預算框架分配表"), "budget header note loaded")
 	_assert_eq((hints_data.get("departments", []) as Array).size(), 5, "5 departments configured")
 
 	_assert_true(sess.get_budget_dept_hint("WAR", 10.0).contains("陸軍後勤"), "WAR low hint")
