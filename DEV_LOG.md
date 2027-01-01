@@ -122,3 +122,10 @@
 - 擴充 `GameSession`：Q6 跨季雪茄木盒防重複補擺；`RFM-1939-BER-017` 首筆血帳與特別治安機密免附令（紅筆比對 `RFM-1938-FIN-002` 不判浮報、核准計首筆血帳並解鎖 `ITEM_WOLF_DIRECT_CARD`、移送走 `SEAL_EXEMPTION_BLOCKED`）；`RFM-1939-IND-022` 兩階移送與 `RFM-1939-WAR-015` 核減權重不雙倍疊加；`check_q6_dietrich_walkthrough()` 巡桌查雪茄盒冪等曝險與官箴警示紅單；萊曼 3 分支／林德納 4 分支防穿幫與條件選項互斥；相框背面格奧爾格停爐短箋條件切換；並相容 `03_budget_hints.json` 的字典型 `departments` 結構。
 - 新增 3 項無縫換圖 2D 向量美術（`BG-PRUSSIAN-CLUB` 普魯士俱樂部深綠呢牌桌夜景、`PORTRAIT-LINDNER` 林德納條紋西裝炭筆立繪、抽屜《沃爾夫直線聯絡箋》冷灰卡紙圖示），並補上 `BG-HOSPITAL-CORRIDOR` 背景映射與通告欄官箴警示紅單。
 - 通過 `scripts/lint_redlines.py`（0 violations）、Godot 4.8 無頭測試 64/64 全綠及 `1920×1080` 與 `1280×720` 雙解析度 55 張截圖目視檢查；同步更新 `docs/REPO_MAP.md`、`docs/TEST_GUIDE.md` 與 `DEV_LOG.md`。
+
+## Stage 8.1：公文「三秒掃描」版面重構與案頭即時國庫壓力條（Q1–Q2 先行驗證）
+- 在 `GameSession` 新增唯讀 `get_desk_treasury_snapshot(preview_doc_id, preview_stamp_type)` 純查詢函式，即時計算當季進帳、已批支出、結餘／赤字與蓋章前試算（不修改狀態、不扣工時）。
+- 重構 `PaperCard` 待審公文為「精簡頂部文號列＋雙欄大案名與印章式要款金額盒（`AmountHeroBox`）＋左右兩欄對照查核表（`DualColFieldButton`）＋底部馬丁鉛筆換算條（`ConsequenceStrip`）」，移除原本 4 條冗餘元資料長條，並對未提供 `short_title` 的 Q3–Q6 公文自動安全 fallback 至原欄位；同時修正首次排版自動換行造成卡片爆高至 1683px 的問題，鎖定在 640px 基準內。
+- 在案頭審閱 `top_bar` 嵌入 `DeskTreasuryStrip`，即時顯示進帳、已批、結餘／暗紅赤字態（`#6B1F1C`），並支援滑鼠懸停與拖動印章時於右側預覽蓋章後結餘。
+- 依定稿逐字為 Q1–Q2 四份案頭公文（`IND-004`、`BER-002`、`RAL-011`、`WAR-007`）增補 `short_title`、`short_presenter`、`plain_consequence`，完整保留既有欄位不動、嚴禁改動 Q3–Q6 JSON。
+- 新增 2 組 Stage 8.1 無頭測試（`66/66` 全綠），通過 `lint_redlines.py`（0 違規）與 `1920×1080`／`1280×720` 雙解析度 `visual_check.py` 實機目視檢查（確認 `09`、`22`、`24`、`29`、`35` 號截圖零爆高、零重疊、不擠壓按鈕），同步更新 `docs/REPO_MAP.md`、`docs/TEST_GUIDE.md` 與 `DEV_LOG.md`。

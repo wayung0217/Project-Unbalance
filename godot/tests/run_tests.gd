@@ -77,6 +77,8 @@ func _initialize() -> void:
 	_run_test("stage8_q6_dietrich_walkthrough_cigar_box_exposure", _test_stage8_q6_dietrich_walkthrough_cigar_box_exposure)
 	_run_test("stage8_q6_night_lehmann_and_lindner_anti_leak_branches", _test_stage8_q6_night_lehmann_and_lindner_anti_leak_branches)
 	_run_test("stage8_q6_photo_note_georg_closed_and_copy_lock", _test_stage8_q6_photo_note_georg_closed_and_copy_lock)
+	_run_test("stage8_1_desk_treasury_snapshot_and_preview", _test_stage8_1_desk_treasury_snapshot_and_preview)
+	_run_test("stage8_1_paper_card_readability_and_fallback", _test_stage8_1_paper_card_readability_and_fallback)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -3076,3 +3078,102 @@ func _test_stage8_q6_photo_note_georg_closed_and_copy_lock() -> void:
 				continue
 			var raw_json: Dictionary = _load_json_dict(qdir + "/" + fname)
 			_check_forbidden_terms_recursive(raw_json, forbidden_copy_terms, "Q6/%s" % fname)
+
+
+func _test_stage8_1_desk_treasury_snapshot_and_preview() -> void:
+	var sess := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(sess)
+	var base_snap: Dictionary = sess.get_desk_treasury_snapshot()
+	_assert_approx(float(base_snap.get("inflow_b", 0.0)), 16.0, 0.001, "Q1 inflow is 16.0B")
+	_assert_approx(float(base_snap.get("allocated_b", -1.0)), 0.0, 0.001, "Q1 initial allocated is 0.0B")
+	_assert_approx(float(base_snap.get("balance_b", 0.0)), 16.0, 0.001, "Q1 initial balance is +16.0B")
+	_assert_false(bool(base_snap.get("has_preview", true)), "base snapshot has no preview")
+
+	var prev_app: Dictionary = sess.get_desk_treasury_snapshot("RFM-1938-IND-004", SimConst.STAMP_APPROVE)
+	_assert_true(bool(prev_app.get("has_preview", false)), "approve preview active")
+	_assert_approx(float(prev_app.get("preview_add_b", 0.0)), 34.0, 0.001, "approve preview adds 34.0B")
+	_assert_approx(float(prev_app.get("preview_balance_b", 0.0)), -18.0, 0.001, "approve preview balance -18.0B")
+
+	var prev_red_unproven: Dictionary = sess.get_desk_treasury_snapshot("RFM-1938-IND-004", SimConst.STAMP_REDUCE)
+	_assert_approx(float(prev_red_unproven.get("preview_add_b", 0.0)), 34.0, 0.001, "unproven reduce preview keeps 34.0B")
+	_assert_approx(float(prev_red_unproven.get("preview_balance_b", 0.0)), -18.0, 0.001, "unproven reduce preview balance -18.0B")
+
+	sess.pull_archive_doc("RFM-1937-IND-001")
+	var cmp_res: Dictionary = sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp_res.get("found_flaw", false)), "IND-004 red pencil flaw found")
+
+	var prev_red: Dictionary = sess.get_desk_treasury_snapshot("RFM-1938-IND-004", SimConst.STAMP_REDUCE)
+	_assert_approx(float(prev_red.get("preview_add_b", 0.0)), 28.0, 0.001, "proven reduce preview uses 28.0B")
+	_assert_approx(float(prev_red.get("preview_balance_b", 0.0)), -12.0, 0.001, "proven reduce preview balance -12.0B")
+
+	var prev_rej: Dictionary = sess.get_desk_treasury_snapshot("RFM-1938-IND-004", SimConst.STAMP_REJECT)
+	_assert_approx(float(prev_rej.get("preview_add_b", -1.0)), 0.0, 0.001, "reject preview adds 0.0B")
+	_assert_approx(float(prev_rej.get("preview_balance_b", 0.0)), 16.0, 0.001, "reject preview keeps +16.0B")
+
+	var stamp_res: Dictionary = sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	_assert_true(bool(stamp_res.get("ok", false)), "IND-004 reduce stamp applied")
+	var after_snap: Dictionary = sess.get_desk_treasury_snapshot("RFM-1938-IND-004", SimConst.STAMP_APPROVE)
+	_assert_approx(float(after_snap.get("allocated_b", 0.0)), 28.0, 0.001, "allocated_b == 28.0 after reduce")
+	_assert_approx(float(after_snap.get("balance_b", 0.0)), -12.0, 0.001, "balance_b == -12.0 after reduce")
+	_assert_false(bool(after_snap.get("has_preview", true)), "stamped doc disables preview")
+
+
+func _test_stage8_1_paper_card_readability_and_fallback() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	_assert_true(ind_card != null, "IND-004 PaperCard exists")
+	if ind_card != null:
+		var title_lbl: Label = ind_card.find_child("narrative_doc_title", true, false) as Label
+		var pres_lbl: Label = ind_card.find_child("narrative_doc_presenter", true, false) as Label
+		var amt_box: Button = ind_card.find_child("AmountHeroBox", true, false) as Button
+		var amt_val: Label = ind_card.find_child("AmountHeroValue", true, false) as Label
+		var conseq_lbl: Label = ind_card.find_child("narrative_plain_consequence", true, false) as Label
+		_assert_true(title_lbl != null and title_lbl.text == "魯爾合成燃料廠鋼構撥款", "PaperCard displays short_title")
+		_assert_true(pres_lbl != null and pres_lbl.text == "林德納・四年計畫署", "PaperCard displays short_presenter")
+		_assert_true(amt_box != null and amt_val != null and amt_val.text == "34 億", "AmountHeroBox displays 34 億")
+		_assert_true(conseq_lbl != null and conseq_lbl.text.contains("34 億"), "ConsequenceStrip displays plain_consequence")
+
+	var strip: PanelContainer = instance.find_child("DeskTreasuryStrip", true, false) as PanelContainer
+	var inflow_lbl: Label = instance.find_child("TreasuryInflowLabel", true, false) as Label
+	var alloc_lbl: Label = instance.find_child("TreasuryAllocatedLabel", true, false) as Label
+	var bal_badge: PanelContainer = instance.find_child("TreasuryBalanceBadge", true, false) as PanelContainer
+	var bal_lbl: Label = instance.find_child("TreasuryBalanceLabel", true, false) as Label
+	var prev_lbl: Label = instance.find_child("TreasuryPreviewLabel", true, false) as Label
+	_assert_true(strip != null, "DeskTreasuryStrip exists")
+	_assert_eq(inflow_lbl.text, "進帳 16 億", "initial inflow text exact")
+	_assert_eq(alloc_lbl.text, "已批 0 億", "initial allocated text exact")
+	_assert_eq(bal_lbl.text, "結餘 +16 億", "initial balance text exact")
+	_assert_false(prev_lbl.visible, "preview label hidden by default")
+
+	instance.call("_set_preview_stamp", SimConst.STAMP_APPROVE)
+	_assert_true(prev_lbl.visible, "preview label visible on hover")
+	_assert_eq(prev_lbl.text, "核准後 -18 億", "preview text shows deficit after approve")
+
+	instance.call("_execute_stamp", "RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	_assert_false(prev_lbl.visible, "preview label hidden after stamping")
+	_assert_eq(alloc_lbl.text, "已批 34 億", "allocated updated after approve")
+	_assert_eq(bal_lbl.text, "赤字 -18 億", "balance badge switches to deficit text")
+	var badge_sb := bal_badge.get_theme_stylebox("panel") as StyleBoxFlat
+	_assert_true(badge_sb != null and badge_sb.bg_color.is_equal_approx(Color("#6B1F1C")), "deficit badge uses dark red #6B1F1C")
+
+	var q3_sess := SessionScript.new(SimConst.Q3_DATA_PATH)
+	var ral_doc: Dictionary = q3_sess.get_doc_data("RFM-1938-RAL-018")
+	var card_script = load("res://ui/paper_card.gd")
+	var fallback_card = card_script.new()
+	fallback_card.call("setup_desk_document", ral_doc)
+	root.add_child(fallback_card)
+	var fb_title: Label = fallback_card.find_child("narrative_doc_title", true, false) as Label
+	var fb_pres: Label = fallback_card.find_child("narrative_doc_presenter", true, false) as Label
+	var fb_conseq: Node = fallback_card.find_child("ConsequenceStrip", true, false)
+	_assert_true(fb_title != null and fb_title.text == str(ral_doc.get("title", "")), "Q3 doc falls back to full title")
+	_assert_true(fb_pres != null and fb_pres.text == str(ral_doc.get("presenter_name", "")), "Q3 doc falls back to full presenter_name")
+	_assert_true(fb_conseq == null, "Q3 doc without plain_consequence omits ConsequenceStrip")
+
+	fallback_card.queue_free()
+	instance.queue_free()

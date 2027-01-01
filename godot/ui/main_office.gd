@@ -93,6 +93,13 @@ var _doc_paper_brief_lbl: Label
 var _ledger_budget_header_note_lbl: Label
 var _budget_rows_box: VBoxContainer
 var _dossier_doc_btns_box: HBoxContainer
+var _treasury_strip: PanelContainer
+var _treasury_inflow_lbl: Label
+var _treasury_allocated_lbl: Label
+var _treasury_balance_badge: PanelContainer
+var _treasury_balance_lbl: Label
+var _treasury_preview_lbl: Label
+var _preview_stamp_id: String = ""
 var _drawer_grid: GridContainer
 
 var _review_desk_area: Control
@@ -1389,6 +1396,46 @@ func _build_dossier_review_overlay() -> void:
 	)
 	top_row.add_child(ledger_btn)
 
+	_treasury_strip = PanelContainer.new()
+	_treasury_strip.name = "DeskTreasuryStrip"
+	_treasury_strip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_treasury_strip.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#231914"), ThemeScript.BRASS_SHADOW, 2, 12, 4))
+	var t_row := HBoxContainer.new()
+	t_row.add_theme_constant_override("separation", 12)
+	t_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_treasury_strip.add_child(t_row)
+
+	_treasury_inflow_lbl = Label.new()
+	_treasury_inflow_lbl.name = "TreasuryInflowLabel"
+	_treasury_inflow_lbl.text = "進帳 0 億"
+	ThemeScript.apply_label_style(_treasury_inflow_lbl, ThemeScript.FONT_META, ThemeScript.BRASS_HOVER)
+	t_row.add_child(_treasury_inflow_lbl)
+
+	_treasury_allocated_lbl = Label.new()
+	_treasury_allocated_lbl.name = "TreasuryAllocatedLabel"
+	_treasury_allocated_lbl.text = "已批 0 億"
+	ThemeScript.apply_label_style(_treasury_allocated_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
+	t_row.add_child(_treasury_allocated_lbl)
+
+	_treasury_balance_badge = PanelContainer.new()
+	_treasury_balance_badge.name = "TreasuryBalanceBadge"
+	_treasury_balance_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D4739"), ThemeScript.BRASS_PRIMARY, 2, 10, 2))
+	_treasury_balance_lbl = Label.new()
+	_treasury_balance_lbl.name = "TreasuryBalanceLabel"
+	_treasury_balance_lbl.text = "結餘 0 億"
+	ThemeScript.apply_label_style(_treasury_balance_lbl, ThemeScript.FONT_META, Color("#E5ECCE"), false, true)
+	_treasury_balance_badge.add_child(_treasury_balance_lbl)
+	t_row.add_child(_treasury_balance_badge)
+
+	_treasury_preview_lbl = Label.new()
+	_treasury_preview_lbl.name = "TreasuryPreviewLabel"
+	_treasury_preview_lbl.visible = false
+	_treasury_preview_lbl.text = ""
+	ThemeScript.apply_label_style(_treasury_preview_lbl, ThemeScript.FONT_META, Color("#C8DDA8"), false, true)
+	t_row.add_child(_treasury_preview_lbl)
+
+	top_row.add_child(_treasury_strip)
+
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
@@ -1444,6 +1491,11 @@ func _build_dossier_review_overlay() -> void:
 		btn.stamp_drag_started.connect(_on_stamp_drag_started)
 		btn.stamp_drag_moved.connect(_on_stamp_drag_moved)
 		btn.stamp_drag_released.connect(_on_stamp_drag_released)
+		btn.mouse_entered.connect(func() -> void: _set_preview_stamp(s_id))
+		btn.mouse_exited.connect(func() -> void:
+			if _dragging_stamp_id.is_empty():
+				_clear_preview_stamp()
+		)
 		dock_row.add_child(btn)
 		_stamp_buttons[s_id] = btn
 
@@ -2603,6 +2655,7 @@ func open_dossier_review() -> void:
 	for arch_id in session.get_state().pulled_archive_docs:
 		_ensure_archive_card_on_desk(str(arch_id), false)
 	_update_stamp_dock_visibility()
+	_refresh_desk_treasury_strip()
 
 
 func open_desk_document(doc_id: String) -> void:
@@ -2744,6 +2797,7 @@ func _on_ledger_close_requested() -> void:
 func close_focus() -> void:
 	_ledger_return_to_review = false
 	_stamp_popover.visible = false
+	_preview_stamp_id = ""
 	_set_red_pencil_mode(false)
 	for child in _focus_layer.get_children():
 		if child is CanvasItem:
@@ -2815,6 +2869,7 @@ func _select_doc(doc_id: String) -> void:
 		var card: PaperCardScript = _open_cards[id]
 		if is_instance_valid(card):
 			card.set_selected(str(id) == doc_id)
+	_refresh_desk_treasury_strip()
 
 
 func _resolve_stamp_target_doc_id() -> String:
@@ -2941,6 +2996,7 @@ func _on_stamp_drag_started(stamp_type: String, global_pos: Vector2) -> void:
 	if btn == null or _stamp_drag_ghost == null:
 		return
 	_dragging_stamp_id = stamp_type
+	_set_preview_stamp(stamp_type)
 	_stamp_drag_ghost.configure(stamp_type, btn.display_word, btn.seal_word, btn.ink_color, btn.is_grey_pen)
 	_stamp_drag_ghost.global_position = global_pos - _stamp_drag_ghost.size * 0.5
 	_stamp_drag_ghost.visible = true
@@ -2958,6 +3014,7 @@ func _on_stamp_drag_released(stamp_type: String, global_pos: Vector2) -> void:
 	if _stamp_drag_ghost != null:
 		_stamp_drag_ghost.visible = false
 	_dragging_stamp_id = ""
+	_clear_preview_stamp()
 	_clear_drop_hovers()
 	drop_stamp_at_global_pos(stamp_type, global_pos)
 
@@ -3082,6 +3139,7 @@ func _execute_stamp(doc_id: String, stamp_type: String, payload: Dictionary) -> 
 			_show_toast("已附比對表移送複核")
 	else:
 		_show_toast("已落章送入出件木盤")
+	_preview_stamp_id = ""
 	_sync_all_visuals()
 	return res
 
@@ -3660,7 +3718,78 @@ func _sync_all_visuals() -> void:
 		_paper_prop.set_highlight_cue(st.phase == SimConst.PHASE_MORNING_PAPER)
 	if _ledger_prop != null:
 		_ledger_prop.set_highlight_cue(st.phase == SimConst.PHASE_LEDGER_SETTLEMENT or (st.phase == SimConst.PHASE_DESK_REVIEW and pending_ids.is_empty()))
+	_refresh_desk_treasury_strip()
 	_evaluate_tutorial_coach()
+
+
+func _format_treasury_b(val: float) -> String:
+	var clean_v: float = 0.0 if abs(val) < 0.001 else val
+	return ("%.0f 億" % clean_v) if abs(clean_v - round(clean_v)) < 0.001 else ("%.1f 億" % clean_v)
+
+
+func _format_signed_treasury_b(val: float) -> String:
+	if abs(val) < 0.001:
+		return "0 億"
+	var body: String = _format_treasury_b(val)
+	return ("+" + body) if val > 0.0 else body
+
+
+func _get_stamp_preview_prefix(stamp_type: String) -> String:
+	if stamp_type == SimConst.STAMP_APPROVE:
+		return "核准後"
+	if stamp_type == SimConst.STAMP_REDUCE:
+		return "核減後"
+	if stamp_type == SimConst.STAMP_REJECT:
+		return "駁回後"
+	if stamp_type == SimConst.STAMP_PROSECUTE:
+		return "移送後"
+	if stamp_type == SimConst.STAMP_GREY_PEN:
+		return "灰筆後"
+	return "落章後"
+
+
+func _set_preview_stamp(stamp_id: String) -> void:
+	_preview_stamp_id = stamp_id
+	_refresh_desk_treasury_strip()
+
+
+func _clear_preview_stamp() -> void:
+	_preview_stamp_id = ""
+	_refresh_desk_treasury_strip()
+
+
+func _refresh_desk_treasury_strip() -> void:
+	if _treasury_strip == null or session == null:
+		return
+	var target_doc: String = _selected_doc_id
+	if target_doc.is_empty() or (not _open_cards.has(target_doc)) or (_open_cards[target_doc] as PaperCardScript).is_archive:
+		target_doc = _resolve_stamp_target_doc_id()
+	var snap: Dictionary = session.get_desk_treasury_snapshot(target_doc, _preview_stamp_id)
+	var inflow_b: float = float(snap.get("inflow_b", 0.0))
+	var allocated_b: float = float(snap.get("allocated_b", 0.0))
+	var balance_b: float = float(snap.get("balance_b", 0.0))
+	_treasury_inflow_lbl.text = "進帳 %s" % _format_treasury_b(inflow_b)
+	_treasury_allocated_lbl.text = "已批 %s" % _format_treasury_b(allocated_b)
+	if balance_b < -0.001:
+		_treasury_balance_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#6B1F1C"), ThemeScript.RED_PENCIL_LINE, 2, 10, 2))
+		_treasury_balance_lbl.text = "赤字 %s" % _format_treasury_b(balance_b)
+		ThemeScript.apply_label_style(_treasury_balance_lbl, ThemeScript.FONT_META, Color("#F4EBE0"), false, true)
+	else:
+		_treasury_balance_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D4739"), ThemeScript.BRASS_PRIMARY, 2, 10, 2))
+		_treasury_balance_lbl.text = "結餘 %s" % _format_signed_treasury_b(balance_b)
+		ThemeScript.apply_label_style(_treasury_balance_lbl, ThemeScript.FONT_META, Color("#E5ECCE"), false, true)
+
+	var has_preview: bool = bool(snap.get("has_preview", false))
+	if has_preview:
+		var prev_bal: float = float(snap.get("preview_balance_b", balance_b))
+		var prefix: String = _get_stamp_preview_prefix(str(snap.get("preview_stamp_type", "")))
+		_treasury_preview_lbl.text = "%s %s" % [prefix, _format_signed_treasury_b(prev_bal)]
+		var prev_col: Color = Color("#F08A7E") if prev_bal < -0.001 else Color("#C8DDA8")
+		ThemeScript.apply_label_style(_treasury_preview_lbl, ThemeScript.FONT_META, prev_col, false, true)
+		_treasury_preview_lbl.visible = true
+	else:
+		_treasury_preview_lbl.text = ""
+		_treasury_preview_lbl.visible = false
 
 
 func _show_toast(msg: String) -> void:

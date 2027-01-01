@@ -1583,3 +1583,45 @@ func choose_berlin_night(choice_id: String) -> Dictionary:
 
 func get_due_reversals_for_quarter(target_quarter: int) -> float:
 	return EconomyScript.sum_due_reversals(state.deferred_reversals, target_quarter)
+
+
+func get_desk_treasury_snapshot(preview_doc_id: String = "", preview_stamp_type: String = "") -> Dictionary:
+	var inflow_b: float = state.quarter_start_cash_b + state.quarter_tax_b + state.quarter_bond_b + state.quarter_special_levy_b - state.quarter_reversal_b
+	var allocated_b: float = state.get_total_allocated_b()
+	var balance_b: float = inflow_b - allocated_b
+	var has_preview: bool = false
+	var preview_add_b: float = 0.0
+	var preview_balance_b: float = balance_b
+	if (not preview_doc_id.is_empty()) and (not preview_stamp_type.is_empty()) and _doc_index.has(preview_doc_id) and state.document_states.has(preview_doc_id):
+		var doc_state: Dictionary = state.document_states[preview_doc_id]
+		if str(doc_state.get("status", "PENDING")) != "STAMPED":
+			var doc: Dictionary = _doc_index[preview_doc_id]
+			var requested_b: float = float(doc.get("requested_amount_b", 0.0))
+			if preview_stamp_type == SimConst.STAMP_APPROVE:
+				preview_add_b = requested_b
+				has_preview = true
+			elif preview_stamp_type == SimConst.STAMP_GREY_PEN:
+				preview_add_b = 0.0 if preview_doc_id == "RFM-1939-BER-017" else requested_b
+				has_preview = true
+			elif preview_stamp_type == SimConst.STAMP_REDUCE:
+				if bool(doc_state.get("evidence_found", false)):
+					preview_add_b = float(doc.get("reduced_amount_b", requested_b))
+				elif preview_doc_id == "RFM-1938-BER-023" or preview_doc_id == "RFM-1939-BER-017":
+					preview_add_b = 0.0
+				else:
+					preview_add_b = requested_b
+				has_preview = true
+			elif preview_stamp_type == SimConst.STAMP_REJECT or preview_stamp_type == SimConst.STAMP_PROSECUTE:
+				preview_add_b = 0.0
+				has_preview = true
+			if has_preview:
+				preview_balance_b = balance_b - preview_add_b
+	return {
+		"inflow_b": inflow_b,
+		"allocated_b": allocated_b,
+		"balance_b": balance_b,
+		"has_preview": has_preview,
+		"preview_stamp_type": preview_stamp_type if has_preview else "",
+		"preview_add_b": preview_add_b,
+		"preview_balance_b": preview_balance_b,
+	}
