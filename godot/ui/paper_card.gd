@@ -36,7 +36,10 @@ var _stamp_detail_txt: String = ""
 var _stamp_color: Color = ThemeScript.STAMP_APPROVE
 var _stamp_tween: Tween
 var _doc_evidence_lbl: Label
+var _prosecute_note_lbl: Label
 var _clip_badge: PanelContainer
+var _clip_lbl: Label
+var _is_stamped: bool = false
 
 
 class CardFrameFx extends Control:
@@ -116,6 +119,15 @@ func setup_desk_document(doc_data: Dictionary) -> void:
 	add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 0, 0, 0))
 	_build_body(doc_data, ThemeScript.PAPER_DOC, "中央統籌公文")
 	_attach_frame_fx()
+	call_deferred("_enforce_card_size")
+
+
+func _enforce_card_size() -> void:
+	var target: Vector2 = ARCHIVE_CARD_SIZE if is_archive else DESK_CARD_SIZE
+	size = Vector2(max(target.x, get_combined_minimum_size().x), max(target.y, get_combined_minimum_size().y))
+	if _frame_fx != null:
+		_frame_fx.size = size
+		_frame_fx.queue_redraw()
 
 
 func setup_archive_document(arch_data: Dictionary) -> void:
@@ -139,6 +151,7 @@ func _attach_frame_fx() -> void:
 
 func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 	var outer := PanelContainer.new()
+	outer.custom_minimum_size = DESK_CARD_SIZE
 	outer.mouse_filter = Control.MOUSE_FILTER_PASS
 	outer.add_theme_stylebox_override("panel", ThemeScript.make_box(bg, ThemeScript.PAPER_BORDER, 2, 18, 14))
 	_active_border_panel = outer
@@ -162,13 +175,14 @@ func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 
 	_clip_badge = PanelContainer.new()
 	_clip_badge.name = "ActiveClipBadge_" + doc_id
-	_clip_badge.visible = false
+	_clip_badge.visible = true
 	_clip_badge.mouse_filter = Control.MOUSE_FILTER_PASS
 	_clip_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.BRASS_PRIMARY, ThemeScript.BRASS_SHADOW, 1, 10, 2))
-	var clip_lbl := Label.new()
-	clip_lbl.text = "審批中"
-	ThemeScript.apply_label_style(clip_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
-	_clip_badge.add_child(clip_lbl)
+	_clip_lbl = Label.new()
+	_clip_lbl.name = "StatusBadgeLabel_" + doc_id
+	_clip_lbl.text = "審批中"
+	ThemeScript.apply_label_style(_clip_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
+	_clip_badge.add_child(_clip_lbl)
 	top_row.add_child(_clip_badge)
 
 	var collapse_btn := Button.new()
@@ -211,6 +225,7 @@ func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 	var doc_sample_lbl := Label.new()
 	doc_sample_lbl.text = str(doc_data.get("sample_title", ""))
 	doc_sample_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	doc_sample_lbl.custom_minimum_size = Vector2(540, 0)
 	ThemeScript.apply_label_style(doc_sample_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
 	vbox.add_child(doc_sample_lbl)
 
@@ -234,6 +249,14 @@ func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 	_stamp_badge = StampImprintView.new(self)
 	_stamp_badge.name = "StampImprint_" + doc_id
 	vbox.add_child(_stamp_badge)
+
+	_prosecute_note_lbl = Label.new()
+	_prosecute_note_lbl.name = "doc_prosecute_note_" + doc_id
+	_prosecute_note_lbl.visible = false
+	_prosecute_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_prosecute_note_lbl.custom_minimum_size = Vector2(540, 0)
+	ThemeScript.apply_label_style(_prosecute_note_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
+	vbox.add_child(_prosecute_note_lbl)
 
 
 func _build_archive_body(arch_data: Dictionary) -> void:
@@ -405,7 +428,7 @@ func _on_field_pressed(field_key: String, btn: Button) -> void:
 func set_selected(selected: bool) -> void:
 	is_active_selection = selected
 	if _clip_badge != null:
-		_clip_badge.visible = selected and (not is_archive)
+		_clip_badge.visible = not is_archive
 	if _frame_fx != null:
 		_frame_fx.queue_redraw()
 
@@ -454,6 +477,59 @@ func show_evidence_summary(summary: String) -> void:
 	_doc_evidence_lbl.visible = true
 
 
+func show_prosecute_note(note_text: String, is_unproven: bool) -> void:
+	if _prosecute_note_lbl == null:
+		return
+	if note_text.is_empty():
+		_prosecute_note_lbl.visible = false
+		return
+	var col: Color = ThemeScript.RED_PENCIL_LINE if is_unproven else ThemeScript.STAMP_PROSECUTE
+	ThemeScript.apply_label_style(_prosecute_note_lbl, ThemeScript.FONT_META, col, false, true)
+	_prosecute_note_lbl.text = note_text
+	_prosecute_note_lbl.visible = true
+
+
+func get_status_badge_text() -> String:
+	return _clip_lbl.text if _clip_lbl != null else ""
+
+
+func get_prosecute_note_text() -> String:
+	return _prosecute_note_lbl.text if (_prosecute_note_lbl != null and _prosecute_note_lbl.visible) else ""
+
+
+func _update_status_badge_for_stamp(stamp_type: String) -> void:
+	if _clip_badge == null or _clip_lbl == null:
+		return
+	_is_stamped = true
+	var badge_text: String = "已批覆"
+	var bg_col := Color("#585E63")
+	var bd_col := Color("#3B4044")
+	if stamp_type == SimConst.STAMP_APPROVE:
+		badge_text = "已核准"
+		bg_col = Color("#465C50")
+		bd_col = Color("#2C3B33")
+	elif stamp_type == SimConst.STAMP_REDUCE:
+		badge_text = "已核減"
+		bg_col = Color("#485764")
+		bd_col = Color("#303B45")
+	elif stamp_type == SimConst.STAMP_REJECT:
+		badge_text = "已駁回"
+		bg_col = Color("#6B4542")
+		bd_col = Color("#492E2C")
+	elif stamp_type == SimConst.STAMP_PROSECUTE:
+		badge_text = "已移送"
+		bg_col = Color("#57475B")
+		bd_col = Color("#3B2F3E")
+	elif stamp_type == SimConst.STAMP_GREY_PEN:
+		badge_text = "已補登"
+		bg_col = Color("#585E63")
+		bd_col = Color("#3B4044")
+	_clip_lbl.text = badge_text
+	_clip_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(bg_col, bd_col, 2, 10, 2))
+	ThemeScript.apply_label_style(_clip_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
+	_clip_badge.visible = not is_archive
+
+
 func show_stamp_imprint(stamp_type: String, allocated_b: float, reduced_b: float, animate_bump: bool = false) -> void:
 	if _stamp_badge == null:
 		return
@@ -488,6 +564,7 @@ func show_stamp_imprint(stamp_type: String, allocated_b: float, reduced_b: float
 		_stamp_color = ThemeScript.STAMP_APPROVE
 		_stamp_detail_txt = "實撥 %.0f 億馬克" % allocated_b
 
+	_update_status_badge_for_stamp(stamp_type)
 	_stamp_badge.visible = true
 	_stamp_badge.queue_redraw()
 	if _stamp_tween != null and _stamp_tween.is_valid():

@@ -35,8 +35,10 @@ const TRUST_DELTA_PHONE: int = 1
 const TRUST_DELTA_KICKBACK_EXPOSED: int = 2
 const IND_DELAY_PUSH_W_DELTA: float = 0.25
 const KICKBACK_EXPOSED_AUDITOR_S_DELTA: float = 0.4
+const KICKBACK_EXPOSED_IND_W_DELTA: float = 0.5
 const DEPUTY_AUDIT_COPY_DOC_ID: String = "RFM-1938-IND-004-A"
 const Q1_BASELINE_ARCHIVE_DOC_ID: String = "RFM-1937-IND-001"
+const PHONE_102_DISPATCH_CHOICE_ID: String = "DISPATCH_RUHR_AUDIT"
 
 # 案頭動作耗時（分鐘整數）
 const TIME_READ_DOCUMENT_MIN: int = 0
@@ -229,4 +231,5 @@ const METADATA: Dictionary = {
 	"TRUST_DELTA_KICKBACK_EXPOSED": {"purpose": "憑密查揭發抽成並移送查辦提升審計院信任增量", "unit": "信任點", "source": "待定（Stage 3.8）"},
 	"IND_DELAY_PUSH_W_DELTA": {"purpose": "壓下四年計畫署急件造成工業部戒心增量", "unit": "戒心點", "source": "待定（Stage 3.8）"},
 	"KICKBACK_EXPOSED_AUDITOR_S_DELTA": {"purpose": "揭發空殼代理行後增補審計庇護", "unit": "庇護點", "source": "待定（Stage 3.8）"},
+	"KICKBACK_EXPOSED_IND_W_DELTA": {"purpose": "揭發空殼代理行後額外推升工業部敵意", "unit": "戒心點", "source": "待定（Stage 4.5）"},
 }

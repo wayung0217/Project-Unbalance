@@ -21,12 +21,13 @@
 - `godot/data/narrative/q1/05_phone_dialogues.json`
 - `godot/data/narrative/q1/06_berlin_night.json`
 - `godot/data/narrative/q1/07_office_items_and_resume.json`
+- `godot/data/narrative/STYLE_SHEET.md`
 - `godot/data/q1_data.json`
 - `godot/data/sim_constants.gd`：`class_name SimConstants`
 
 ### `godot/sim/` — 純模擬狀態機、白箱公式、工時與結算（嚴禁引用 UI／場景）
 - `godot/sim/economy_engine.gd`：`class_name EconomyEngine`；函式：`get_season_coeff`, `calc_inflation_multiplier`, `calc_ration_rate`, `calc_scarcity_premium`, `calc_family_expense_rm`, `calc_requisition_cash_b`, `calc_deferred_audit_delta`, `calc_deferred_reversal_amount` 等 13 項公開函式
-- `godot/sim/game_session.gd`：`class_name GameSession`；函式：`load_quarter_data`, `get_loaded_narrative_files`, `get_prologue_pages`, `mark_prologue_seen`, `get_martin_budget_briefing`, `mark_onboarding_briefing_done`, `get_budget_hints_data`, `get_budget_dept_hint` 等 42 項公開函式
+- `godot/sim/game_session.gd`：`class_name GameSession`；函式：`load_quarter_data`, `get_loaded_narrative_files`, `get_prologue_pages`, `mark_prologue_seen`, `get_martin_budget_briefing`, `mark_onboarding_briefing_done`, `get_budget_hints_data`, `get_budget_dept_hint` 等 44 項公開函式
 - `godot/sim/game_state.gd`：`class_name GameState`；函式：`mark_ledger_falsified`, `adjust_audit_cracks`, `add_faction_hostility`, `add_faction_shelter`, `add_character_trust`, `advance_clock`, `get_total_allocated_b`, `to_dict` 等 9 項公開函式
 - `godot/sim/save_manager.gd`：`class_name SaveManager`；函式：`get_slot_path`, `save_slot`, `load_slot`, `list_slots`, `delete_slot`
 
@@ -41,7 +42,7 @@
 - `godot/ui/martin_briefing_view.gd`：`class_name MartinBriefingView`；函式：`start_briefing`, `snap_typewriter`, `snap_opaque`, `advance_line`, `is_typing`, `get_current_line_index`, `get_line_count`, `get_current_line_text` 等 9 項公開函式
 - `godot/ui/office_props.gd`：`class_name OfficeProps`
 - `godot/ui/office_theme.gd`：`class_name OfficeTheme`；函式：`get_serif_font`, `get_serif_bold_font`, `get_typewriter_font`, `make_box`, `apply_label_style`, `apply_button_style`, `apply_slider_style`, `create_double_frame` 等 10 項公開函式
-- `godot/ui/paper_card.gd`：`class_name PaperCard`；函式：`setup_desk_document`, `setup_archive_document`, `set_selected`, `set_drop_hover`, `set_red_pencil_mode`, `get_field_global_rect`, `show_evidence_summary`, `show_stamp_imprint` 等 9 項公開函式
+- `godot/ui/paper_card.gd`：`class_name PaperCard`；函式：`setup_desk_document`, `setup_archive_document`, `set_selected`, `set_drop_hover`, `set_red_pencil_mode`, `get_field_global_rect`, `show_evidence_summary`, `show_prosecute_note` 等 12 項公開函式
 - `godot/ui/prologue_view.gd`：`class_name PrologueView`；函式：`start_prologue`, `snap_typewriter`, `snap_opaque`, `advance_page`, `skip_prologue`, `get_current_page_index`, `get_page_count`, `get_current_page_text`
 - `godot/ui/red_pencil_overlay.gd`：`class_name RedPencilOverlay`；函式：`set_pending_card_field`, `set_pending_rect`, `clear_pending`, `add_bound_evidence_link`, `sync_links`, `remove_links_for_doc`, `clear_evidence_links`, `get_active_links` 等 10 項公開函式
 - `godot/ui/save_load_panel.gd`：`class_name SaveLoadPanel`；函式：`refresh_slots`

@@ -372,6 +372,10 @@ class InteractivePropBase extends Control:
 
 class WallClockProp extends InteractivePropBase:
 	var clock_minutes: int = 0
+	var _display_minutes: float = 0.0
+	var _glow_alpha: float = 0.0
+	var _hand_tween: Tween
+	var _glow_tween: Tween
 
 	func _init() -> void:
 		super._init("clock", "掛鐘")
@@ -379,9 +383,37 @@ class WallClockProp extends InteractivePropBase:
 		custom_minimum_size = Vector2(150, 150)
 		size = Vector2(150, 150)
 
-	func set_clock_minutes(minutes: int, label_text: String) -> void:
+	func set_clock_minutes(minutes: int, label_text: String, animate: bool = false) -> void:
+		var prev_min: float = _display_minutes
 		clock_minutes = minutes
 		set_hover_text(label_text)
+		if animate and abs(float(minutes) - prev_min) > 0.1:
+			if _hand_tween != null and _hand_tween.is_valid():
+				_hand_tween.kill()
+			_hand_tween = create_tween()
+			_hand_tween.set_trans(Tween.TRANS_CUBIC)
+			_hand_tween.set_ease(Tween.EASE_OUT)
+			_hand_tween.tween_method(_set_display_minutes, prev_min, float(minutes), 0.48)
+			_pulse_brass_glow()
+		else:
+			_display_minutes = float(minutes)
+			queue_redraw()
+
+	func _set_display_minutes(v: float) -> void:
+		_display_minutes = v
+		queue_redraw()
+
+	func _pulse_brass_glow() -> void:
+		if _glow_tween != null and _glow_tween.is_valid():
+			_glow_tween.kill()
+		_glow_alpha = 0.95
+		_glow_tween = create_tween()
+		_glow_tween.set_trans(Tween.TRANS_CUBIC)
+		_glow_tween.set_ease(Tween.EASE_OUT)
+		_glow_tween.tween_method(_set_glow_alpha, 0.95, 0.0, 0.9)
+
+	func _set_glow_alpha(v: float) -> void:
+		_glow_alpha = v
 		queue_redraw()
 
 	func _draw() -> void:
@@ -390,6 +422,9 @@ class WallClockProp extends InteractivePropBase:
 		draw_circle(c + Vector2(4, 7), r + 6.0, ThemeScript.SHADOW_SOFT)
 		draw_circle(c, r + 6.0, ThemeScript.BRASS_SHADOW)
 		draw_circle(c, r + 2.0, ThemeScript.BRASS_PRIMARY)
+		if _glow_alpha > 0.01:
+			draw_arc(c, r + 11.0, 0.0, TAU, 48, Color(ThemeScript.BRASS_HOVER.r, ThemeScript.BRASS_HOVER.g, ThemeScript.BRASS_HOVER.b, _glow_alpha * 0.55), 7.0)
+			draw_arc(c, r + 8.0, 0.0, TAU, 48, Color(ThemeScript.BRASS_HOVER.r, ThemeScript.BRASS_HOVER.g, ThemeScript.BRASS_HOVER.b, _glow_alpha), 3.0)
 		if _hovered or highlight_cue:
 			draw_arc(c, r + 8.0, 0.0, TAU, 48, _rim_color(), 3.0)
 		draw_circle(c, r - 6.0, ThemeScript.PAPER_LEDGER)
@@ -408,7 +443,7 @@ class WallClockProp extends InteractivePropBase:
 				width
 			)
 
-		var total_min: float = float(SimConst.DAY_START_HOUR * 60 + SimConst.DAY_START_MINUTE + clock_minutes)
+		var total_min: float = float(SimConst.DAY_START_HOUR * 60 + SimConst.DAY_START_MINUTE) + _display_minutes
 		var min_ang: float = -PI * 0.5 + fmod(total_min, 60.0) / 60.0 * TAU
 		var hr_ang: float = -PI * 0.5 + fmod(total_min / 60.0, 12.0) / 12.0 * TAU
 		draw_line(c, c + Vector2(cos(hr_ang), sin(hr_ang)) * (r * 0.48), ThemeScript.INK_PRIMARY, 4.5)
@@ -750,6 +785,10 @@ class PhoneMemoProp extends InteractivePropBase:
 
 class PocketWatchProp extends InteractivePropBase:
 	var clock_minutes: int = 0
+	var _display_minutes: float = 0.0
+	var _glow_alpha: float = 0.0
+	var _hand_tween: Tween
+	var _glow_tween: Tween
 
 	func _init() -> void:
 		super._init("pocket_watch", "金殼懷錶")
@@ -757,9 +796,37 @@ class PocketWatchProp extends InteractivePropBase:
 		custom_minimum_size = Vector2(156, 168)
 		size = Vector2(156, 168)
 
-	func set_clock_minutes(minutes: int, label_text: String) -> void:
+	func set_clock_minutes(minutes: int, label_text: String, animate: bool = false) -> void:
+		var prev_min: float = _display_minutes
 		clock_minutes = minutes
 		set_hover_text(label_text)
+		if animate and abs(float(minutes) - prev_min) > 0.1:
+			if _hand_tween != null and _hand_tween.is_valid():
+				_hand_tween.kill()
+			_hand_tween = create_tween()
+			_hand_tween.set_trans(Tween.TRANS_CUBIC)
+			_hand_tween.set_ease(Tween.EASE_OUT)
+			_hand_tween.tween_method(_set_display_minutes, prev_min, float(minutes), 0.48)
+			_pulse_brass_glow()
+		else:
+			_display_minutes = float(minutes)
+			queue_redraw()
+
+	func _set_display_minutes(v: float) -> void:
+		_display_minutes = v
+		queue_redraw()
+
+	func _pulse_brass_glow() -> void:
+		if _glow_tween != null and _glow_tween.is_valid():
+			_glow_tween.kill()
+		_glow_alpha = 0.95
+		_glow_tween = create_tween()
+		_glow_tween.set_trans(Tween.TRANS_CUBIC)
+		_glow_tween.set_ease(Tween.EASE_OUT)
+		_glow_tween.tween_method(_set_glow_alpha, 0.95, 0.0, 0.9)
+
+	func _set_glow_alpha(v: float) -> void:
+		_glow_alpha = v
 		queue_redraw()
 
 	func _draw() -> void:
@@ -791,6 +858,9 @@ class PocketWatchProp extends InteractivePropBase:
 		draw_circle(c, r + 7.0, ThemeScript.BRASS_SHADOW)
 		draw_circle(c, r + 4.0, ThemeScript.BRASS_PRIMARY)
 		draw_arc(c, r + 4.0, -PI * 0.85, -PI * 0.15, 24, ThemeScript.BRASS_HOVER, 2.4)
+		if _glow_alpha > 0.01:
+			draw_arc(c, r + 13.0, 0.0, TAU, 40, Color(ThemeScript.BRASS_HOVER.r, ThemeScript.BRASS_HOVER.g, ThemeScript.BRASS_HOVER.b, _glow_alpha * 0.55), 6.5)
+			draw_arc(c, r + 10.0, 0.0, TAU, 40, Color(ThemeScript.BRASS_HOVER.r, ThemeScript.BRASS_HOVER.g, ThemeScript.BRASS_HOVER.b, _glow_alpha), 3.0)
 		if _hovered or highlight_cue:
 			draw_arc(c, r + 10.0, 0.0, TAU, 40, _rim_color(), 3.2)
 
@@ -810,7 +880,7 @@ class PocketWatchProp extends InteractivePropBase:
 				width
 			)
 
-		var total_min: float = float(SimConst.DAY_START_HOUR * 60 + SimConst.DAY_START_MINUTE + clock_minutes)
+		var total_min: float = float(SimConst.DAY_START_HOUR * 60 + SimConst.DAY_START_MINUTE) + _display_minutes
 		var min_ang: float = -PI * 0.5 + fmod(total_min, 60.0) / 60.0 * TAU
 		var hr_ang: float = -PI * 0.5 + fmod(total_min / 60.0, 12.0) / 12.0 * TAU
 		draw_line(c, c + Vector2(cos(hr_ang), sin(hr_ang)) * (r * 0.46), ThemeScript.INK_PRIMARY, 4.0)
@@ -821,6 +891,52 @@ class PocketWatchProp extends InteractivePropBase:
 		var sub_c := Vector2(c.x, c.y + 20.0)
 		draw_arc(sub_c, 10.0, 0.0, TAU, 20, ThemeScript.PAPER_BORDER, 1.0)
 		draw_circle(sub_c, 1.5, ThemeScript.INK_SECONDARY)
+
+
+class MiniClockBadgeIcon extends Control:
+	var _display_minutes: float = 0.0
+	var _hand_tween: Tween
+
+	func _init() -> void:
+		name = "MiniClockBadgeIcon"
+		custom_minimum_size = Vector2(30, 30)
+		size = Vector2(30, 30)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func animate_minutes(from_min: int, to_min: int) -> void:
+		if _hand_tween != null and _hand_tween.is_valid():
+			_hand_tween.kill()
+		_display_minutes = float(from_min)
+		_hand_tween = create_tween()
+		_hand_tween.set_trans(Tween.TRANS_CUBIC)
+		_hand_tween.set_ease(Tween.EASE_OUT)
+		_hand_tween.tween_method(_set_display_minutes, float(from_min), float(to_min), 0.52)
+
+	func _set_display_minutes(v: float) -> void:
+		_display_minutes = v
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r: float = 12.5
+		draw_circle(c, r + 1.5, ThemeScript.BRASS_HOVER)
+		draw_circle(c, r - 1.0, ThemeScript.PAPER_LEDGER)
+		for i in range(12):
+			if i % 3 != 0:
+				continue
+			var ang: float = -PI * 0.5 + float(i) * (TAU / 12.0)
+			draw_line(
+				c + Vector2(cos(ang), sin(ang)) * (r - 4.5),
+				c + Vector2(cos(ang), sin(ang)) * (r - 2.0),
+				ThemeScript.INK_PRIMARY,
+				1.6
+			)
+		var total_min: float = float(SimConst.DAY_START_HOUR * 60 + SimConst.DAY_START_MINUTE) + _display_minutes
+		var min_ang: float = -PI * 0.5 + fmod(total_min, 60.0) / 60.0 * TAU
+		var hr_ang: float = -PI * 0.5 + fmod(total_min / 60.0, 12.0) / 12.0 * TAU
+		draw_line(c, c + Vector2(cos(hr_ang), sin(hr_ang)) * (r * 0.45), ThemeScript.INK_PRIMARY, 2.2)
+		draw_line(c, c + Vector2(cos(min_ang), sin(min_ang)) * (r * 0.68), ThemeScript.RED_PENCIL_LINE, 1.8)
+		draw_circle(c, 2.0, ThemeScript.BRASS_SHADOW)
 
 
 class FamilyPhotoProp extends InteractivePropBase:
