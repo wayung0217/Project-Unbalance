@@ -159,6 +159,41 @@ func unlock_drawer_item(item_id: String) -> bool:
 	return true
 
 
+func burn_drawer_item(item_id: String) -> Dictionary:
+	if item_id.is_empty() or not state.drawer_items.has(item_id):
+		return {"ok": false, "error": "drawer_item_not_found", "time_spent_min": 0}
+	var meta: Dictionary = get_drawer_item_meta(item_id)
+	if not bool(meta.get("can_burn", false)):
+		return {"ok": false, "error": "drawer_item_not_burnable", "time_spent_min": 0}
+	state.advance_clock(SimConst.TIME_BURN_DRAWER_NOTE_MIN)
+	state.drawer_items.erase(item_id)
+	if item_id == "ITEM_HARTENSTEIN_MEMO_DRAFT":
+		state.flags["flag_hartenstein_memo_burned"] = true
+		state.flags["flag_has_hartenstein_endorsement"] = false
+	return {
+		"ok": true,
+		"error": "",
+		"item_id": item_id,
+		"time_spent_min": SimConst.TIME_BURN_DRAWER_NOTE_MIN,
+		"clock_minutes": state.clock_minutes,
+	}
+
+
+func get_family_photo_back_note() -> Dictionary:
+	var coal_deficit_note: Dictionary = quarter_data.get("family_photo_back_note_coal_deficit", {})
+	if not coal_deficit_note.is_empty():
+		var coal_flags: Array[String] = [
+			"flag_q3_coal_cut",
+			"flag_q4_endured_cold",
+			"flag_q4_winkler_rejected",
+			"flag_q4_winkler_prosecuted",
+		]
+		for f_name in coal_flags:
+			if bool(state.flags.get(f_name, false)):
+				return coal_deficit_note.duplicate(true)
+	return (quarter_data.get("family_photo_back_note", {}) as Dictionary).duplicate(true)
+
+
 func take_desk_gift_to_drawer(gift_id: String) -> Dictionary:
 	if not state.desk_gifts.has(gift_id):
 		return {"ok": false, "error": "gift_not_found"}
@@ -588,8 +623,8 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 	var audit_cfg: Dictionary = get_deputy_audit_config()
 	var cfg_target_id: String = str(audit_cfg.get("target_doc_id", "RFM-1938-IND-004"))
 	var cfg_copy_id: String = str(audit_cfg.get("copy_doc_id", SimConst.DEPUTY_AUDIT_COPY_DOC_ID))
-	var cfg_ev_a: String = str(audit_cfg.get("evidence_field_a", ""))
-	var cfg_ev_b: String = str(audit_cfg.get("evidence_field_b", ""))
+	var cfg_ev_a: String = str(audit_cfg.get("evidence_field_a", audit_cfg.get("copy_field_a", "")))
+	var cfg_ev_b: String = str(audit_cfg.get("evidence_field_b", audit_cfg.get("copy_field_b", "")))
 	var cfg_base_ref: String = str(audit_cfg.get("baseline_ref_id", ""))
 	var cfg_base_a: String = str(audit_cfg.get("baseline_field_a", ""))
 	var cfg_base_b: String = str(audit_cfg.get("baseline_field_b", ""))
@@ -615,8 +650,10 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 			and (cfg_ev_a.is_empty() or cfg_ev_a == field_a)
 			and (cfg_ev_b.is_empty() or cfg_ev_b == field_b)
 		)
+		var is_unproven_baseline_pair: bool = (not cfg_base_proven) and doc_id == cfg_target_id and ref_id == cfg_base_ref
 		var match_spec_direct: bool = (
 			not match_spec.is_empty()
+			and (not is_unproven_baseline_pair)
 			and str(match_spec.get("field_a", "")) == field_a
 			and str(match_spec.get("ref_id", "")) == ref_id
 			and str(match_spec.get("field_b", "")) == field_b
@@ -944,6 +981,17 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 			state.flags["flag_q4_winkler_protected"] = true
 			state.adjust_audit_cracks(SimConst.Q4_WINKLER_APPROVE_AUDIT_PENALTY)
 			state.add_faction_hostility(SimConst.FACTION_BANK, SimConst.Q4_WINKLER_APPROVE_BANK_W_DELTA)
+		elif doc_id == "RFM-1939-IND-003":
+			state.flags["flag_q5_ind_rubber_approved"] = true
+			state.pending_heavy_ind_investments.append({
+				"source_doc_id": doc_id,
+				"due_quarter": 7,
+				"bonus_cap": SimConst.Q5_IND_RUBBER_APPROVE_HEAVY_CAP_BONUS,
+			})
+			if not state.desk_gifts.has("LINDNER_CIGAR_BOX"):
+				state.flags["flag_q5_lindner_gift_pending_q6"] = true
+		elif doc_id == "RFM-1939-RAL-006":
+			state.flags["flag_q5_ral_east_approved"] = true
 		if has_flaw:
 			if doc_id == cfg_target_id and (not bool(doc_state.get("deputy_audited", false))) and (not cfg_uninspected_flag.is_empty()):
 				state.flags[cfg_uninspected_flag] = true
@@ -969,6 +1017,12 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 			allocated_b = 0.0
 			reduced_b = requested_b
 			state.flags["flag_q4_winkler_rejected"] = true
+		elif doc_id == "RFM-1939-IND-003":
+			state.flags["flag_q5_ind_rubber_reduced"] = true
+			state.add_faction_hostility(SimConst.FACTION_INDUSTRY, SimConst.Q5_IND_RUBBER_CUT_IND_W_DELTA)
+		elif doc_id == "RFM-1939-RAL-006" and reduced_b > 0.0:
+			state.flags["flag_q5_ral_east_cut"] = true
+			state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.Q5_RAL_EAST_CUT_WAR_W_DELTA)
 		if has_flaw and evidence_found and reduced_b > 0.0:
 			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.REDUCE_FLAW_BANK_S_DELTA)
 			if state.quarter_index == 1:
@@ -979,7 +1033,7 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 			if doc_id == "RFM-1938-BER-002":
 				state.flags["Q1_BER_OVER_REDUCED"] = true
 				state.flags["flag_q1_hospital_cut"] = true
-			if faction_id == SimConst.FACTION_MILITARY:
+			if faction_id == SimConst.FACTION_MILITARY and doc_id != "RFM-1939-RAL-006":
 				state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.WAR_CLEAN_CUT_W_DELTA)
 	elif stamp_type == SimConst.STAMP_REJECT:
 		allocated_b = 0.0
@@ -992,9 +1046,15 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 			state.flags["flag_q3_coal_cut"] = true
 		elif doc_id == "RFM-1938-BER-023":
 			state.flags["flag_q4_winkler_rejected"] = true
+		elif doc_id == "RFM-1939-IND-003":
+			state.flags["flag_q5_ind_rubber_reduced"] = true
+			state.add_faction_hostility(SimConst.FACTION_INDUSTRY, SimConst.Q5_IND_RUBBER_CUT_IND_W_DELTA)
+		elif doc_id == "RFM-1939-RAL-006":
+			state.flags["flag_q5_ral_east_cut"] = true
+			state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.Q5_RAL_EAST_CUT_WAR_W_DELTA)
 		if faction_id == SimConst.FACTION_SECURITY:
 			state.add_faction_hostility(SimConst.FACTION_SECURITY, SimConst.SS_OVERDUE_REJECT_W_DELTA)
-		elif (not has_flaw) and faction_id == SimConst.FACTION_MILITARY:
+		elif (not has_flaw) and faction_id == SimConst.FACTION_MILITARY and doc_id != "RFM-1939-RAL-006":
 			state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.WAR_CLEAN_CUT_W_DELTA)
 	elif stamp_type == SimConst.STAMP_PROSECUTE:
 		allocated_b = 0.0
@@ -1236,6 +1296,14 @@ func get_night_branch_key_for_choice(choice_id: String) -> String:
 		if bool(state.flags.get("flag_q3_coal_cut", false)):
 			return "if_q3_coal_cut"
 		return "if_q3_coal_approved"
+	if choice_id == "HARTENSTEIN_RESIDENCE":
+		if state.off_balance_debt <= SimConst.Q5_OFF_BALANCE_ENDORSEMENT_CAP_B:
+			return "if_off_balance_controlled"
+		return "if_off_balance_exceeded"
+	if choice_id == "HOME_GEORG_PLEA":
+		if bool(state.flags.get("TRIG_ACT1_LINDNER_FAVOR", false)):
+			return "if_lindner_favor_active"
+		return "if_no_lindner_favor"
 	return get_night_daytime_branch_key()
 
 
@@ -1257,6 +1325,12 @@ func get_available_night_choices() -> Array:
 func is_night_option_available(opt: Dictionary) -> bool:
 	var req_gift: String = str(opt.get("require_desk_gift", ""))
 	if not req_gift.is_empty() and not state.desk_gifts.has(req_gift):
+		return false
+	var req_flag: String = str(opt.get("require_flag", ""))
+	if not req_flag.is_empty() and not bool(state.flags.get(req_flag, false)):
+		return false
+	var forbid_flag: String = str(opt.get("forbid_flag", ""))
+	if not forbid_flag.is_empty() and bool(state.flags.get(forbid_flag, false)):
 		return false
 	return true
 
@@ -1313,6 +1387,9 @@ func commit_night_dialogue_choice(choice_id: String, option_id: String) -> Dicti
 		var u_trust: Dictionary = matched_option.get("trust_deltas_if_unstrained", {})
 		for uk in u_trust.keys():
 			state.add_character_trust(str(uk), int(u_trust[uk]))
+	if choice_id == "HARTENSTEIN_RESIDENCE" and branch_key == "if_off_balance_controlled":
+		unlock_drawer_item("ITEM_HARTENSTEIN_MEMO_DRAFT")
+		state.flags["flag_has_hartenstein_endorsement"] = true
 
 	var resolved_memo: String = str(matched_option.get("memo", ""))
 	var memo_by_branch: Dictionary = matched_option.get("memo_by_branch", {})

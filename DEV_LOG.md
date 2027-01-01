@@ -110,3 +110,9 @@
 - 逐字套用 15 份 Q1–Q4 敘事 JSON 定稿文案（含 `q4/07_office_items_and_resume.json` 內 `desk_gift_items` 與 `unlockable_drawer_items` 兩處 `LINDNER_CIGAR_BOX` 同步更新），統一「漢斯・韋伯」、`5 噸無煙塊煤提貨券`、`3000 噸`、`奶油`、`抽成`、`預算配額表`等用語，未更動任何玩法數值或 UI 排版。
 - 同步更新 `run_tests.gd` 內 `clean Schmidt reply hands over card` 舊子字串斷言（`手抄索引卡` → `手抄物價卡`），並於第 52 組測試擴充全 Q1–Q4 禁詞掃描（`前三幕`、`切餅`、`黃油`、`煙煤提貨券`、`正規績效`）與 `q1/07` 履歷卡、`q2/06` `ASK_WINTER_COAL` 備註守門。
 - 通過 `python scripts/lint_redlines.py`（0 violations）與 Godot 4.8 無頭測試 `52/52` 全綠。
+
+## Stage 7：1939 Q5 實裝、央行背書函與格奧爾格求援雙態閉環
+- 新增 1939 Q5 全套 7 份逐字鎖稿 JSON（q5_data.json 與 godot/data/narrative/q5/ 6 檔），於 SimConstants 註冊 Q5_DATA_PATH、TRUST_CHAR_HARTENSTEIN 與 Q5 門檻／權重常數，並保留 Q1–Q4 既有鎖稿原封不動。
+- 擴充 GameSession：RFM-1939-IND-003 兩階移送（舊檔 RFM-1938-FIN-001 覆函退回補證，馬丁抄件 RFM-1939-IND-003-A 才正式立案查辦）、核減抗議紅電、全額核准排程 Q7 重工產能提升與 Q6 雪茄禮盒防重複標記；RFM-1939-RAL-006 核准／核減與駁回權重；哈爾滕斯坦私宅表外暗帳 200 億分流與 ITEM_HARTENSTEIN_MEMO_DRAFT 解鎖及 0 分鐘不可逆焚毀；HOME_GEORG_PLEA 條件選項過濾；以及相框背面煤荒回流短箋條件切換。
+- 新增 3 項無縫換圖 2D 向量美術（BG-HARTENSTEIN-STUDY 格魯內瓦爾德書房夜景、PORTRAIT-HARTENSTEIN 央行副總裁炭筆半身像、抽屜《央行貼現合規背書函》厚棉紙火漆印圖示），並於桌下抽屜新增正交暗紅邊「焚入菸灰缸」按鈕與平靜焚毀提示。
+- 通過 scripts/lint_redlines.py（0 violations）、Godot 4.8 無頭測試 58/58 全綠（新增 6 組 Q5 專項測試，並更新 Stage 5 has_next_quarter 邊界斷言至 Q6），以及 1920×1080 與 1280×720 雙解析度 50 張實機截圖目視檢查（含微調書房木箱、檯燈與瓷茶壺位置避免重疊）；同步更新 docs/REPO_MAP.md、docs/TEST_GUIDE.md 與 DEV_LOG.md。

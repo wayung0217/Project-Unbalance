@@ -1,0 +1,137 @@
+{
+  "prosecute_feedback": {
+    "unproven_doc_note": "審計院退件：未附紅筆比對憑證，移送不予受理，記失職一次",
+    "unproven_notice_short": "退件警誡",
+    "unproven_notice_title": "無證移送退件警誡單",
+    "unproven_notice_body": "帝國審計院第二複核庭海因里希・迪特里希簽發：本案因缺乏紅筆比對憑證，遭第二複核庭退回不予受理，記失職一次。",
+    "baseline_doc_note": "審計院覆函：1 月央行改組後經濟部代行條款尚有爭議，須補具工程虛列實證方能立案",
+    "baseline_notice_short": "授權爭議",
+    "baseline_notice_title": "擔保授權爭議覆函",
+    "baseline_notice_body": "帝國審計院第二複核庭覆函：僅憑 1938 年會簽舊規不足以推翻經濟部代行核可，請補具實際工程合約虛列憑證後再行移送。",
+    "kickback_doc_note": "已附 RFM-1939-IND-003-A 工程底冊實證，移送審計院就 18 億無用地虛列額度立案查辦",
+    "kickback_notice_short": "立案查辦",
+    "kickback_notice_title": "合成橡膠擔保虛列立案通報",
+    "kickback_notice_body": "帝國審計院第二複核庭通報：憑 RFM-1939-IND-003-A 工程底冊實證，已對四年計畫署虛列 18 億無用地二期擔保額度立案核減。"
+  },
+  "deputy_audit_copy_doc": {
+    "doc_id": "RFM-1939-IND-003-A",
+    "department_id": "IND",
+    "title": "四年計畫署合成橡膠一期土木合約與用地清冊抄件",
+    "category_label": "馬丁手寫密查",
+    "private_note": "物資處老科員讓我抄了工程底冊。一期廠房跟設備合約加起來只簽了 27 億，多出來的 18 億連建廠地皮都還沒批下來，林德納打算先套出來給重工集團墊週轉金。",
+    "fields": {
+      "phase1_contract_total": {
+        "label": "一期實簽合約覆核",
+        "value": 27.0,
+        "value_text": "已簽妥開工之合成橡膠與輕金屬一期廠房、設備合約總計 27 億馬克，進度表齊備"
+      },
+      "phase2_unallocated_fund": {
+        "label": "二期預備額度覆核",
+        "value": 18.0,
+        "value_text": "其餘 18 億馬克對應之兩處二期擴建廠址尚未取得土地徵收核可，無實質採購合約，擬先撥入重工聯合體內部週轉帳戶"
+      }
+    }
+  },
+  "archive_docs": [
+    {
+      "doc_id": "RFM-1938-FIN-001",
+      "department_id": "FIN",
+      "title": "1938 年度帝國財政部與帝國銀行表外承兌限額備忘錄",
+      "category_label": "財政部央行會簽舊規",
+      "fields": {
+        "sonderwechsel_cap": {
+          "label": "表外承兌上限條款",
+          "value": 30.0,
+          "value_text": "冶金研究承兌票據達 120 億馬克封頂展期後，單季新簽發特別國庫承兌擔保總額不得逾 30 億馬克，且須附帝國銀行理事會正式會簽意見書"
+        }
+      }
+    }
+  ],
+  "desk_documents": [
+    {
+      "doc_id": "RFM-1939-IND-003",
+      "department_id": "IND",
+      "faction_id": "LINDNER",
+      "title": "四年計畫署全國合成橡膠與輕金屬產能倍增特別國庫擔保統籌案",
+      "sample_title": "附表一：合成橡膠與輕金屬擴建融資擔保明細（頁緣附貝爾格親筆縮寫轉辦籤）",
+      "presenter_name": "赫爾曼・林德納（四年計畫署重工擴產處）",
+      "requested_amount_b": 45.0,
+      "reduced_amount_b": 27.0,
+      "overcharge_total_b": 18.0,
+      "has_flaw": true,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_WITH_FAKE",
+      "fields": {
+        "guarantee_request": {
+          "label": "擔保總額申報",
+          "value": 45.0,
+          "value_text": "申請以表外特別國庫承兌券額度背書 45 億馬克，全數撥充全國合成橡膠與輕金屬兩期擴產融資"
+        },
+        "central_bank_endorsement": {
+          "label": "央行會簽欄",
+          "value": "ministry_override",
+          "value_text": "未附帝國銀行理事會會簽意見書，頁尾加蓋「依 1939 年 1 月改組辦法由經濟部代行核可」章記"
+        },
+        "ministry_note": {
+          "label": "次長室轉辦批註",
+          "value": "kvb",
+          "value_text": "頁緣手寫縮寫 K.v.B.，附註「總理府每週催問合成橡膠產量，請本季速辦」"
+        }
+      },
+      "audit_evidence_match": {
+        "field_a": "guarantee_request",
+        "ref_id": "RFM-1938-FIN-001",
+        "field_b": "sonderwechsel_cap",
+        "summary": "對照 RFM-1938-FIN-001 會簽舊規，確認本案單筆申請 45 億表外擔保已逾單季 30 億上限，且欠缺帝國銀行理事會正式會簽。"
+      },
+      "stamp_texts": {
+        "approve": "照數核發 45 億馬克特別國庫承兌擔保，撥交四年計畫署統籌執行。",
+        "reduce": "核減無合約二期預備額度 18 億馬克，實撥一期合成橡膠與輕金屬擔保 27 億馬克。",
+        "reject": "依表外承兌限額舊規駁回本案，待補具帝國銀行理事會會簽與工程明細後再議。",
+        "prosecute": "附工程底冊比對實證，移送帝國審計院第二複核庭查辦虛列 18 億無用地擔保額度。",
+        "grey_pen": "以灰色鋼筆拆列「戰略物資跨年預備擔保」轉檔緩辦，灰墨批註留存卷宗。"
+      }
+    },
+    {
+      "doc_id": "RFM-1939-RAL-006",
+      "department_id": "RAL",
+      "faction_id": "WALTER",
+      "title": "東部省區鐵路軍用裝卸月台拓寬與重型平板車廂徵調統籌預算",
+      "sample_title": "附表一：波美拉尼亞與西里西亞支線月台改建及車皮調度清冊",
+      "presenter_name": "帝國鐵路局東向調度處",
+      "requested_amount_b": 24.0,
+      "reduced_amount_b": 18.0,
+      "overcharge_total_b": 6.0,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_CLEAN",
+      "fields": {
+        "project_scope": {
+          "label": "工程名目",
+          "value": "east_border",
+          "value_text": "申報為東部省區農產外運車站月台改善工程，全數抽樣站點均位於鄰近波蘭邊境支線，月台寬度按重型裝甲平板車軸重加築"
+        },
+        "unit_price_check": {
+          "label": "單價核對",
+          "value": "verified",
+          "value_text": "全案鋼軌、道碴與號誌工程沿用 1938 年帝國鐵路局統一工料牌價，附工務處複核章記，無單價浮報"
+        },
+        "rolling_stock_impact": {
+          "label": "車皮調度備註",
+          "value": 3400,
+          "value_text": "自 4 月起由魯爾至柏林燃煤幹線抽調 3400 輛敞車與平板車廂支援東向專線，民用煤皮配額順延"
+        }
+      },
+      "audit_evidence_match": {},
+      "stamp_texts": {
+        "approve": "照數核撥 24 億馬克，准予辦理東部支線月台改建與車皮調度。",
+        "reduce": "核減東部支線車皮改裝與非急要月台經費 6 億馬克，實撥 18 億馬克。",
+        "reject": "駁回東部支線月台拓寬與煤車抽調案，本季維持原民用燃煤幹線編組。",
+        "prosecute": "無實證移送合規鐵路工程預算，審計院依規退件並記失職一次。",
+        "grey_pen": "以灰色鋼筆轉列東部農運暫付款，灰墨批註留存卷宗。"
+      }
+    }
+  ]
+}

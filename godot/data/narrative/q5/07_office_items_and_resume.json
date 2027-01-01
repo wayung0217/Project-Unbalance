@@ -1,0 +1,22 @@
+{
+  "unlockable_drawer_items": [
+    {
+      "item_id": "ITEM_HARTENSTEIN_MEMO_DRAFT",
+      "title": "央行貼現合規背書函",
+      "subtitle": "帝國銀行副總裁哈爾滕斯坦親簽　1939 年 3 月",
+      "can_place_on_desk": false,
+      "can_burn": true,
+      "detail": "印有帝國銀行浮水印的厚棉紙，左下角是哈爾滕斯坦的藍色鋼筆簽名，確認財政部前期特別承兌券均依內閣授權核發。目前收在抽屜夾層，日後需要時可抵一次審計院重點複核，也可隨時就地焚毀。"
+    }
+  ],
+  "family_photo_back_note": {
+    "title": "1939 年 3 月　早春記事",
+    "author": "克拉拉手寫",
+    "body": "三月終於化雪了，肉鋪的奶油還是要排隊。盧卡斯開學換了新校帽，昨天放學又跟保羅蹲在地上拼火車軌。"
+  },
+  "family_photo_back_note_coal_deficit": {
+    "title": "1939 年 3 月　早春記事",
+    "author": "克拉拉手寫",
+    "body": "開春了夜裡還是冷。鄰居家小女孩半夜發燒送去市立醫院，急診走廊排滿加床，連熱水袋都分不到。盧卡斯這陣子夜裡又開始咳，我把厚毯子多壓了一層。"
+  }
+}

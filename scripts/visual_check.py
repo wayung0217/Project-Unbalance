@@ -55,6 +55,12 @@ EXPECTED_CAPTURES = [
     "41_q4_ledger_special_levy.png",
     "42_q4_night_winter_coal_3opts.png",
     "43_q4_night_meyer_tavern.png",
+    "44_q5_morning_paper.png",
+    "45_q5_ind_rubber_red_pencil.png",
+    "46_q5_night_hartenstein_study.png",
+    "47_q5_night_georg_no_favor.png",
+    "48_q5_night_georg_favor.png",
+    "49_q5_drawer_endorsement_burn.png",
 ]
 
 

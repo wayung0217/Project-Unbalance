@@ -1,0 +1,96 @@
+{
+  "phone_extensions": {
+    "101": {
+      "speaker_name": "貝爾格",
+      "role_title": "財政部次長",
+      "contact_card_title": "康拉德・馮・貝爾格",
+      "dept_label": "帝國財政部次長室",
+      "line_note": "分機 101　次長室優先接轉",
+      "routing_note": "僅限政務請示與急件協調",
+      "portrait_art_id": "PORTRAIT-01",
+      "opening": "韋伯，央行總裁一月已經換人了，以前那套老規矩現在沒人買帳。林德納那份 45 億合成橡膠擔保單，我簽了縮寫轉給你。總理府每週都在催橡膠噸數，你今天落章，別替央行那幫舊人扛雷。",
+      "choices": [
+        {
+          "choice_id": "Q5_WARN_DEBT_CEILING",
+          "label": "次長，單筆 45 億表外擔保已經超過舊限額，央行那邊也沒會簽。",
+          "reply_followup": "那是央行以前訂的線，現在經濟部代行核可就站得住腳。你要真把 45 億全壓下來，下禮拜去總理府聽訓的是你，不是哈爾滕斯坦。",
+          "flags": ["flag_q5_berg_override_warning"],
+          "trust_deltas": {},
+          "contact_note": "貝爾格直言央行舊限額已作廢，催促放行 45 億擔保",
+          "receipt": "次長辦公室已掛線，通話紀錄已記入備忘",
+          "memo": "貝爾格：現在經濟部代行核可就站得住腳，別替舊人扛雷。"
+        },
+        {
+          "choice_id": "Q5_ASK_EAST_RAIL",
+          "label": "明白，林德納的單子我會看著辦。不過鐵路局那份 24 億東部工程，抽走 3400 輛煤車皮，市區供暖會出缺口。",
+          "reply_followup": "那是軍方要修的線，掛個農產名目好過帳而已。煤車皮擠一擠總有辦法，東部那頭慢不得。",
+          "flags": ["flag_q5_berg_east_rail_hint"],
+          "trust_deltas": {"berg": 1},
+          "contact_note": "貝爾格默認東部鐵路為軍方急件，要求不得延誤",
+          "receipt": "次長辦公室已掛線，通話紀錄已記入備忘",
+          "memo": "貝爾格：東部鐵路只是掛農產名目，軍方那頭慢不得。"
+        }
+      ]
+    },
+    "102": {
+      "speaker_name": "馬丁",
+      "role_title": "首席副手",
+      "contact_card_title": "馬丁・克勞澤",
+      "dept_label": "總主計長室副手席",
+      "line_note": "外勤派查與卷宗歸檔專線",
+      "routing_note": "可指派跨部會調閱底冊",
+      "portrait_art_id": "PORTRAIT-02",
+      "opening": "長官，剛才央行副總裁哈爾滕斯坦的秘書託內部線遞了句話，說林德納這份 45 億擔保萬萬不能全放，請您至少壓下四成，還約您今晚去他私宅喝茶。另外，我聽物資處的熟人提了一嘴，這 45 億裡有一大截連地皮都還沒影——要我跑一趟抄個底冊回來嗎？",
+      "choices": [
+        {
+          "choice_id": "DISPATCH_SYNTHETIC_RUBBER_AUDIT",
+          "label": "你去物資處把一期合約跟用地清冊抄出來，看林德納到底虛報了多少。",
+          "reply_followup": "明白，我這就過去找舊熟人調底冊，四十分鐘內回來。",
+          "reply_followup_late": "快五點了，物資處檔案室馬上鎖門……行，我趕著跑一趟，看還攔不攔得住人。"
+        },
+        {
+          "choice_id": "Q5_SKIP_RUBBER_AUDIT",
+          "label": "不用跑了。卷宗櫃裡還有去年央行會簽的限額舊規，夠我判這份單子。",
+          "reply_followup": "是。只是審計院那頭現在盯得刁，光拿去年舊規去擋經濟部代行令，恐怕不太夠力。",
+          "flags": ["flag_q5_martin_warned_override"],
+          "trust_deltas": {},
+          "contact_note": "馬丁提醒單憑去年央行舊規未必擋得住經濟部代行令",
+          "receipt": "馬丁已收下指示，留在案頭待命",
+          "memo": "馬丁：哈爾滕斯坦託話請壓下四成，並約今晚私宅喝茶。"
+        }
+      ]
+    },
+    "103": {
+      "speaker_name": "迪特里希",
+      "role_title": "審計稽核官",
+      "contact_card_title": "海因里希・迪特里希",
+      "dept_label": "帝國審計院第二複核庭",
+      "line_note": "外部監督直通線",
+      "routing_note": "立案複核須備妥紅筆實證",
+      "portrait_art_id": "PORTRAIT-03",
+      "opening": "韋伯，央行一月備忘錄鬧完，總裁都換了人。林德納送進你桌上的那份 45 億擔保，少了央行會簽，卻蓋著經濟部代行章——別指望我們審計院替你打這場政治官司。",
+      "choices": [
+        {
+          "choice_id": "Q5_ASK_AUDIT_STANDARD",
+          "label": "所以去年那份 30 億表外限額舊規，你們審計院現在不認了？",
+          "reply_followup": "條文改了，我沒權力判經濟部違法。但要是合約裡真藏著沒簽地皮、沒開工的空頭額度，你拿出物資處的底冊憑證送過來，這案子我照樣立得住。",
+          "flags": ["flag_q5_dietrich_contract_hint"],
+          "trust_deltas": {"dietrich": 1},
+          "contact_note": "迪特里希明言不判代行令違法，但有空頭合約實證即可立案",
+          "receipt": "審計院第二複核庭已聽取回覆",
+          "memo": "迪特里希：有沒開工的空頭合約底冊，這案子我照樣立得住。"
+        },
+        {
+          "choice_id": "Q5_PROBE_DEBT_PRESSURE",
+          "label": "上頭一邊把梅福券無限展期，一邊換名目狂發特別承兌券，這帳遲早要爆。",
+          "reply_followup": "爆不爆是財政部跟央行的事。我只看你桌上每一筆錢有沒有對得上法令跟工地。",
+          "flags": ["flag_q5_dietrich_cold_reply"],
+          "trust_deltas": {},
+          "contact_note": "迪特里希拒絕談論發債後果，重申只認法令與憑證",
+          "receipt": "審計院已表明立場並掛線",
+          "memo": "迪特里希：只看桌上每筆錢對不對得上法令跟工地。"
+        }
+      ]
+    }
+  }
+}

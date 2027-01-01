@@ -34,6 +34,7 @@ const TRUST_CHAR_ERICH: String = "erich"
 const TRUST_CHAR_SCHMIDT: String = "schmidt"
 const TRUST_CHAR_LEHMANN: String = "lehmann"
 const TRUST_CHAR_MEYER: String = "meyer"
+const TRUST_CHAR_HARTENSTEIN: String = "hartenstein"
 const ALL_TRUST_CHARS: Array[String] = [
 	TRUST_CHAR_BERG,
 	TRUST_CHAR_MARTIN,
@@ -44,6 +45,7 @@ const ALL_TRUST_CHARS: Array[String] = [
 	TRUST_CHAR_SCHMIDT,
 	TRUST_CHAR_LEHMANN,
 	TRUST_CHAR_MEYER,
+	TRUST_CHAR_HARTENSTEIN,
 ]
 const TRUST_DELTA_PHONE: int = 1
 const TRUST_DELTA_KICKBACK_EXPOSED: int = 2
@@ -52,6 +54,12 @@ const WAR_CLEAN_CUT_W_DELTA: float = 0.5
 const Q4_WINKLER_APPROVE_AUDIT_PENALTY: float = 6.0
 const Q4_WINKLER_APPROVE_BANK_W_DELTA: float = 0.2
 const Q4_COAL_BLACK_MARKET_COST_RM: float = 320.0
+const Q5_OFF_BALANCE_ENDORSEMENT_CAP_B: float = 200.0
+const Q5_IND_RUBBER_PROSECUTE_AUDITOR_S_DELTA: float = 0.4
+const Q5_IND_RUBBER_PROSECUTE_IND_W_DELTA: float = 0.6
+const Q5_IND_RUBBER_CUT_IND_W_DELTA: float = 0.3
+const Q5_IND_RUBBER_APPROVE_HEAVY_CAP_BONUS: float = 15.0
+const Q5_RAL_EAST_CUT_WAR_W_DELTA: float = 0.3
 const KICKBACK_EXPOSED_AUDITOR_S_DELTA: float = 0.4
 const KICKBACK_EXPOSED_IND_W_DELTA: float = 0.5
 const DEPUTY_AUDIT_COPY_DOC_ID: String = "RFM-1938-IND-004-A"
@@ -198,11 +206,13 @@ const Q1_DATA_PATH: String = "res://data/q1_data.json"
 const Q2_DATA_PATH: String = "res://data/q2_data.json"
 const Q3_DATA_PATH: String = "res://data/q3_data.json"
 const Q4_DATA_PATH: String = "res://data/q4_data.json"
+const Q5_DATA_PATH: String = "res://data/q5_data.json"
 const QUARTER_DATA_PATHS: Dictionary = {
 	1: Q1_DATA_PATH,
 	2: Q2_DATA_PATH,
 	3: Q3_DATA_PATH,
 	4: Q4_DATA_PATH,
+	5: Q5_DATA_PATH,
 }
 
 
@@ -271,4 +281,10 @@ const METADATA: Dictionary = {
 	"Q4_WINKLER_APPROVE_AUDIT_PENALTY": {"purpose": "Q4 直接核准溫克勒違規流用案之審計裂痕增量", "unit": "裂痕點", "source": "已定（Stage 6）"},
 	"Q4_WINKLER_APPROVE_BANK_W_DELTA": {"purpose": "Q4 直接核准溫克勒違規流用案造成銀行派戒心增量", "unit": "戒心點", "source": "已定（Stage 6）"},
 	"Q4_COAL_BLACK_MARKET_COST_RM": {"purpose": "Q4 回家冬煤抉擇購買黑市好煤支出", "unit": "RM", "source": "已定（Stage 6）"},
+	"Q5_OFF_BALANCE_ENDORSEMENT_CAP_B": {"purpose": "Q5 哈爾滕斯坦簽發貼現合規背書函之表外暗帳門檻（120 億底倉＋80 億上限）", "unit": "億 RM", "source": "已定（Stage 7）"},
+	"Q5_IND_RUBBER_PROSECUTE_AUDITOR_S_DELTA": {"purpose": "Q5 憑抄件移送合成橡膠虛列案之審計庇護增量", "unit": "庇護點", "source": "已定（Stage 7）"},
+	"Q5_IND_RUBBER_PROSECUTE_IND_W_DELTA": {"purpose": "Q5 憑抄件移送合成橡膠虛列案之重工戒心增量", "unit": "戒心點", "source": "已定（Stage 7）"},
+	"Q5_IND_RUBBER_CUT_IND_W_DELTA": {"purpose": "Q5 核減或駁回合成橡膠擔保案之重工戒心增量", "unit": "戒心點", "source": "已定（Stage 7）"},
+	"Q5_IND_RUBBER_APPROVE_HEAVY_CAP_BONUS": {"purpose": "Q5 全額核准合成橡膠案後於 Q7 兌現之重工產能上限提升", "unit": "萬噸", "source": "已定（Stage 7）"},
+	"Q5_RAL_EAST_CUT_WAR_W_DELTA": {"purpose": "Q5 核減或駁回東部鐵路案之陸軍戒心增量", "unit": "戒心點", "source": "已定（Stage 7）"},
 }

@@ -40,16 +40,23 @@
 - `godot/data/narrative/q4/05_phone_dialogues.json`
 - `godot/data/narrative/q4/06_berlin_night.json`
 - `godot/data/narrative/q4/07_office_items_and_resume.json`
+- `godot/data/narrative/q5/02_morning_paper.json`
+- `godot/data/narrative/q5/03_budget_hints.json`
+- `godot/data/narrative/q5/04_dossiers_and_archives.json`
+- `godot/data/narrative/q5/05_phone_dialogues.json`
+- `godot/data/narrative/q5/06_berlin_night.json`
+- `godot/data/narrative/q5/07_office_items_and_resume.json`
 - `godot/data/narrative/STYLE_SHEET.md`
 - `godot/data/q1_data.json`
 - `godot/data/q2_data.json`
 - `godot/data/q3_data.json`
 - `godot/data/q4_data.json`
+- `godot/data/q5_data.json`
 - `godot/data/sim_constants.gd`：`class_name SimConstants`；函式：`get_quarter_data_path`, `has_next_quarter`
 
 ### `godot/sim/` — 純模擬狀態機、白箱公式、工時與結算（嚴禁引用 UI／場景）
 - `godot/sim/economy_engine.gd`：`class_name EconomyEngine`；函式：`get_season_coeff`, `calc_inflation_multiplier`, `calc_ration_rate`, `calc_scarcity_premium`, `calc_family_expense_rm`, `calc_requisition_cash_b`, `calc_deferred_audit_delta`, `calc_deferred_reversal_amount` 等 13 項公開函式
-- `godot/sim/game_session.gd`：`class_name GameSession`；函式：`load_quarter_data`, `get_loaded_narrative_files`, `get_prologue_pages`, `mark_prologue_seen`, `get_martin_budget_briefing`, `mark_onboarding_briefing_done`, `get_tutorial_coach_data`, `mark_tutorial_completed` 等 55 項公開函式
+- `godot/sim/game_session.gd`：`class_name GameSession`；函式：`load_quarter_data`, `get_loaded_narrative_files`, `get_prologue_pages`, `mark_prologue_seen`, `get_martin_budget_briefing`, `mark_onboarding_briefing_done`, `get_tutorial_coach_data`, `mark_tutorial_completed` 等 57 項公開函式
 - `godot/sim/game_state.gd`：`class_name GameState`；函式：`mark_ledger_falsified`, `adjust_audit_cracks`, `add_faction_hostility`, `add_faction_shelter`, `add_character_trust`, `advance_clock`, `get_total_allocated_b`, `to_dict` 等 9 項公開函式
 - `godot/sim/save_manager.gd`：`class_name SaveManager`；函式：`get_slot_path`, `save_slot`, `load_slot`, `list_slots`, `delete_slot`
 

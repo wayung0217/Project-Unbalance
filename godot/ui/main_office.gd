@@ -149,6 +149,8 @@ var _photo_is_back: bool = false
 var _narrative_drawer_title: Label
 var _narrative_drawer_detail: Label
 var _drawer_place_btn: Button
+var _drawer_burn_btn: Button
+var _drawer_burn_notice: String = ""
 var _selected_drawer_item_id: String = "ITEM_ARCHIVE_BRASS_KEY"
 
 var _open_cards: Dictionary = {}
@@ -897,6 +899,7 @@ func _rebuild_drawer_grid() -> void:
 			pick_btn.text = str(item.get("title", item_id))
 			ThemeScript.apply_button_style(pick_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 10, 4)
 			pick_btn.pressed.connect(func() -> void:
+				_drawer_burn_notice = ""
 				_selected_drawer_item_id = item_id
 				_refresh_drawer_detail()
 			)
@@ -2098,7 +2101,17 @@ func _build_desk_drawer_overlay() -> void:
 
 	var drawer_btn_row := HBoxContainer.new()
 	drawer_btn_row.alignment = BoxContainer.ALIGNMENT_END
+	drawer_btn_row.add_theme_constant_override("separation", 12)
 	dv.add_child(drawer_btn_row)
+
+	_drawer_burn_btn = Button.new()
+	_drawer_burn_btn.name = "BurnDrawerItemBtn"
+	_drawer_burn_btn.text = "焚入菸灰缸"
+	_drawer_burn_btn.visible = false
+	_drawer_burn_btn.custom_minimum_size = Vector2(160, 44)
+	ThemeScript.apply_button_style(_drawer_burn_btn, Color("#3A1D1B"), Color("#542825"), ThemeScript.STAMP_REJECT, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 14, 6)
+	_drawer_burn_btn.pressed.connect(_on_burn_drawer_item)
+	drawer_btn_row.add_child(_drawer_burn_btn)
 
 	_drawer_place_btn = Button.new()
 	_drawer_place_btn.name = "PlaceItemOnDeskBtn"
@@ -2222,7 +2235,25 @@ func open_desk_gift(gift_id: String = "LINDNER_CIGAR_BOX") -> void:
 	_show_focus_view(_desk_gift_overlay)
 
 
+func _on_burn_drawer_item() -> void:
+	if _selected_drawer_item_id.is_empty():
+		return
+	var res: Dictionary = session.burn_drawer_item(_selected_drawer_item_id)
+	if bool(res.get("ok", false)):
+		_drawer_burn_notice = "背書函已焚為灰燼，未動用工時。"
+		_selected_drawer_item_id = ""
+		_rebuild_drawer_grid()
+
+
 func _refresh_drawer_detail() -> void:
+	if not _drawer_burn_notice.is_empty():
+		_narrative_drawer_title.text = "灰燼"
+		_narrative_drawer_detail.text = _drawer_burn_notice
+		if _drawer_place_btn != null:
+			_drawer_place_btn.visible = false
+		if _drawer_burn_btn != null:
+			_drawer_burn_btn.visible = false
+		return
 	var item: Dictionary = session.get_drawer_item_meta(_selected_drawer_item_id)
 	if item.is_empty():
 		var item_ids: Array = session.get_state().drawer_items
@@ -2234,11 +2265,15 @@ func _refresh_drawer_detail() -> void:
 		_narrative_drawer_detail.text = str(item.get("detail", ""))
 		if _drawer_place_btn != null:
 			_drawer_place_btn.visible = bool(item.get("can_place_on_desk", false))
+		if _drawer_burn_btn != null:
+			_drawer_burn_btn.visible = bool(item.get("can_burn", false))
 	else:
 		_narrative_drawer_title.text = ""
 		_narrative_drawer_detail.text = ""
 		if _drawer_place_btn != null:
 			_drawer_place_btn.visible = false
+		if _drawer_burn_btn != null:
+			_drawer_burn_btn.visible = false
 
 
 func _on_prop_clicked(prop_id: String) -> void:
@@ -2256,6 +2291,7 @@ func _on_prop_clicked(prop_id: String) -> void:
 		"family_photo":
 			open_family_photo(false)
 		"drawer":
+			_drawer_burn_notice = ""
 			_rebuild_drawer_grid()
 			_show_focus_view(_desk_drawer_overlay)
 		"lindner_gift":
@@ -2342,7 +2378,7 @@ func _refresh_family_photo_content() -> void:
 	var st = session.get_state()
 	var ration_pct: float = st.last_ration_rate * 100.0
 	_ledger_ration_stub.text = "配給率 %.1f%%　預估家計 %.0f 馬克　季薪 %.0f 馬克" % [ration_pct, st.last_family_expense_rm, SimConst.QUARTERLY_SALARY_RM]
-	var q_note: Dictionary = session.get_quarter_data().get("family_photo_back_note", {})
+	var q_note: Dictionary = session.get_family_photo_back_note()
 	var letter: String = ""
 	if not q_note.is_empty():
 		letter = "%s\n\n%s\n　　　　　　　　　　　　　　%s" % [
@@ -2446,6 +2482,27 @@ func _collect_notices() -> Array:
 			"tone": "red",
 			"title": "市政道路結餘違規流用立案通報",
 			"body": "帝國審計院第二複核庭通報：憑 RFM-1938-BER-001 專款專用條款實證，已對溫克勒擅自流用道路結餘款 1.2 億馬克立案查辦。",
+		})
+	if bool(st.flags.get("flag_q5_ind_rubber_reduced", false)):
+		items.append({
+			"short_label": "催辦紅電",
+			"tone": "red",
+			"title": "四年計畫署合成橡膠擔保催辦電報",
+			"body": "四年計畫署重工擴產處急電：財政部核減合成橡膠與輕金屬二期融資擔保，將直接拖延全國擴產排程，本署已呈報總理府備查。",
+		})
+	if bool(st.flags.get("flag_q5_ind_rubber_prosecuted", false)):
+		items.append({
+			"short_label": str(fb.get("kickback_notice_short", "立案查辦")),
+			"tone": "red",
+			"title": str(fb.get("kickback_notice_title", "合成橡膠擔保虛列立案通報")),
+			"body": str(fb.get("kickback_notice_body", "")),
+		})
+	elif bool(st.flags.get("PROSECUTED_BASELINE_RFM-1939-IND-003", false)):
+		items.append({
+			"short_label": str(fb.get("baseline_notice_short", "授權爭議")),
+			"tone": "telegram",
+			"title": str(fb.get("baseline_notice_title", "擔保授權爭議覆函")),
+			"body": str(fb.get("baseline_notice_body", "")),
 		})
 	if bool(st.flags.get("Q1_BER_OVER_REDUCED", false)):
 		items.append({
@@ -4103,5 +4160,89 @@ func _run_visual_capture(target_dir: String) -> void:
 	_hide_transient_banners()
 	await _wait_frames(3)
 	await _save_shot(target_dir, "43_q4_night_meyer_tavern.png")
+
+	session.commit_night_dialogue_choice("PRESS_TAVERN_MEYER", "READ_DELETED_PROOF")
+	_on_advance_next_quarter()
+	_snap_focus_opaque(_morning_paper_overlay)
+	_hide_transient_banners()
+	await _save_shot(target_dir, "44_q5_morning_paper.png")
+
+	session.complete_morning_paper()
+	session.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 15, "BER": 11})
+	session.complete_morning_filing()
+	session.call_phone("102", "DISPATCH_SYNTHETIC_RUBBER_AUDIT")
+	open_desk_document("RFM-1939-IND-003")
+	_ensure_archive_card_on_desk("RFM-1939-IND-003-A", false)
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var q5_ind_card: PaperCardScript = _open_cards.get("RFM-1939-IND-003", null)
+	var q5_copy_card: PaperCardScript = _open_cards.get("RFM-1939-IND-003-A", null)
+	if q5_ind_card != null and q5_copy_card != null:
+		q5_ind_card.position = Vector2(90, 42)
+		q5_copy_card.position = Vector2(760, 48)
+		await _wait_frames(3)
+		var q5_cmp: Dictionary = session.red_pencil_compare("RFM-1939-IND-003", "guarantee_request", "RFM-1939-IND-003-A", "phase2_unallocated_fund")
+		if bool(q5_cmp.get("found_flaw", false)):
+			q5_ind_card.show_evidence_summary(str(q5_cmp.get("summary", "")))
+			await _wait_frames(2)
+			_red_pencil_overlay.add_bound_evidence_link(q5_ind_card, "guarantee_request", q5_copy_card, "phase2_unallocated_fund")
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _save_shot(target_dir, "45_q5_ind_rubber_red_pencil.png")
+
+	session.apply_stamp("RFM-1939-IND-003", SimConst.STAMP_REDUCE, {"reduce_amount_b": 18.0})
+	session.apply_stamp("RFM-1939-RAL-006", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	var q5_def: float = max(0.0, -session.get_state().cash_rm)
+	if q5_def > 0.0:
+		session.apply_settlement_poison(q5_def, 0.0, 0.0)
+	session.finalize_ledger_settlement()
+	session.get_state().off_balance_debt = SimConst.Q5_OFF_BALANCE_ENDORSEMENT_CAP_B
+
+	var hartenstein_data: Dictionary = session.get_night_choice_data("HARTENSTEIN_RESIDENCE")
+	_berlin_night_overlay.show_night_dialogue(session, hartenstein_data)
+	_show_focus_view(_berlin_night_overlay)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "46_q5_night_hartenstein_study.png")
+
+	var georg_data: Dictionary = session.get_night_choice_data("HOME_GEORG_PLEA")
+	session.get_state().flags.erase("TRIG_ACT1_LINDNER_FAVOR")
+	_berlin_night_overlay.show_night_dialogue(session, georg_data)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "47_q5_night_georg_no_favor.png")
+
+	session.get_state().flags["TRIG_ACT1_LINDNER_FAVOR"] = true
+	_berlin_night_overlay.show_night_dialogue(session, georg_data)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "48_q5_night_georg_favor.png")
+
+	session.commit_night_dialogue_choice("HARTENSTEIN_RESIDENCE", "ASK_PACKING_BOXES")
+	_drawer_burn_notice = ""
+	_selected_drawer_item_id = "ITEM_HARTENSTEIN_MEMO_DRAFT"
+	_rebuild_drawer_grid()
+	_show_focus_view(_desk_drawer_overlay)
+	_snap_focus_opaque(_desk_drawer_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "49_q5_drawer_endorsement_burn.png")
 
 	get_tree().quit(0)
