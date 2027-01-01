@@ -5,7 +5,7 @@
       "role_title": "財政部次長",
       "contact_card_title": "康拉德・馮・貝爾格",
       "dept_label": "帝國財政部次長室",
-      "line_note": "部長辦公室直通內線",
+      "line_note": "分機 101　次長室優先接轉",
       "routing_note": "僅限政務請示與急件協調",
       "portrait_art_id": "PORTRAIT-01",
       "opening": "韋伯，林德納那份築城補償案我今早在頁邊簽了縮寫。總理府工程督導處昨天打了兩通電話來，這筆錢壓不得。",
@@ -40,7 +40,7 @@
       "line_note": "外勤派查與卷宗歸檔專線",
       "routing_note": "可指派跨部會調閱底冊",
       "portrait_art_id": "PORTRAIT-02",
-      "opening": "長官，鐵路局那張煤運結算單多列了 2.4 億樞紐調車費。手邊要是查不到 36 年以前的舊運價底表，我就跑一趟運費覆核科把站務底冊抄回來。",
+      "opening": "長官，鐵路局那張煤運結算單裡另列了一筆 2.4 億的樞紐調車費，看著不對勁。手邊要是沒有 1936 年的舊運價底表，我就跑一趟運費覆核科調站務底冊。",
       "choices": [
         {
           "choice_id": "DISPATCH_COAL_FREIGHT_AUDIT",

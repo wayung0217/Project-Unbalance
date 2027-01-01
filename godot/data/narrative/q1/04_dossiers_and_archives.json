@@ -31,7 +31,7 @@
         "value_text": "萊茵工業運輸社（上月新設，簽收人為林德納連襟）"
       },
       "batch_subcontract_count": {
-        "label": "推算同批次抽水總額",
+        "label": "推算同批次抽成總額",
         "value": 6,
         "value_text": "160 份分包合計流向空殼代理行 6 億馬克"
       }
@@ -112,7 +112,7 @@
       "title": "內政市政管網暨大柏林直轄區公立醫療院所春季常規修繕統籌撥款",
       "sample_title": "大柏林直轄附冊：市立醫院內科大樓",
       "presenter_id": "CHAR_UNIT_WINKLER",
-      "presenter_name": "格哈德・溫克勒（首都圈市政財務科老科員）",
+      "presenter_name": "格哈德・溫克勒（首都圈市政財務科）",
       "requested_amount_b": 6.0,
       "reduced_amount_b": 6.0,
       "overcharge_total_b": 0.0,

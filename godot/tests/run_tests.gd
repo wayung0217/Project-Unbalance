@@ -1818,7 +1818,7 @@ func _test_stage5_q2_berlin_night_schmidt_and_lehmann() -> void:
 	_assert_true(bool(s_clean.get_state().flags.get("flag_has_price_index_1936", false)), "flag_has_price_index_1936 set")
 	_assert_eq(int(s_clean.get_state().character_trust.get("schmidt", 0)), 1, "schmidt trust +1")
 	_assert_true(bool(s_clean.get_drawer_item_meta("ITEM_PRICE_INDEX_1936").get("can_place_on_desk", false)), "price index marked can_place_on_desk")
-	_assert_true(str((r_sch_c.get("resolved_replies", [])[1] as Dictionary).get("text", "")).contains("手抄索引卡"), "clean Schmidt reply hands over card")
+	_assert_true(str((r_sch_c.get("resolved_replies", [])[1] as Dictionary).get("text", "")).contains("手抄物價卡"), "clean Schmidt reply hands over card")
 
 	var s_dirty := _complete_q1_for_q2(true, true)
 	s_dirty.advance_to_next_quarter()
@@ -2483,6 +2483,45 @@ func _test_stage66_year1_narrative_consistency_lock() -> void:
 
 		var night_root: Dictionary = _load_json_dict(qdir + "/06_berlin_night.json")
 		_check_narrative_node_recursive(night_root, "Q%d night" % q)
+
+		var forbidden_copy_terms: Array[String] = ["前三幕", "切餅", "黃油", "煙煤提貨券", "正規績效"]
+		var q_dir_access := DirAccess.open(qdir)
+		if q_dir_access != null:
+			for fname in q_dir_access.get_files():
+				if not fname.ends_with(".json"):
+					continue
+				var raw_json: Dictionary = _load_json_dict(qdir + "/" + fname)
+				_check_forbidden_terms_recursive(raw_json, forbidden_copy_terms, "Q%d/%s" % [q, fname])
+
+	var q1_items: Dictionary = _load_json_dict("res://data/narrative/q1/07_office_items_and_resume.json")
+	var resume_d: Dictionary = q1_items.get("personnel_resume", {})
+	_assert_true(str(resume_d.get("name_label", "")).contains("漢斯・韋伯"), "Q1 resume name_label contains 漢斯・韋伯")
+	_assert_false(str(resume_d.get("note_label", "")).contains("明暗帳"), "Q1 resume note_label free of 明暗帳")
+
+	var q2_night: Dictionary = _load_json_dict("res://data/narrative/q2/06_berlin_night.json")
+	var found_winter_coal_memo: bool = false
+	for ch in q2_night.get("berlin_night_choices", []):
+		for opt in (ch as Dictionary).get("round2_options", []):
+			var opt_d: Dictionary = opt as Dictionary
+			if str(opt_d.get("option_id", "")) == "ASK_WINTER_COAL":
+				found_winter_coal_memo = str(opt_d.get("memo", "")).contains("3000 噸")
+	_assert_true(found_winter_coal_memo, "Q2 ASK_WINTER_COAL memo contains 3000 噸")
+
+
+func _check_forbidden_terms_recursive(node: Variant, forbidden_terms: Array[String], ctx: String) -> void:
+	if node is String:
+		var s: String = node as String
+		for bad in forbidden_terms:
+			_assert_false(s.contains(bad), "%s free of '%s'" % [ctx, bad])
+		return
+	if node is Array:
+		for item in (node as Array):
+			_check_forbidden_terms_recursive(item, forbidden_terms, ctx)
+		return
+	if node is Dictionary:
+		var d: Dictionary = node as Dictionary
+		for k in d.keys():
+			_check_forbidden_terms_recursive(d[k], forbidden_terms, ctx + "." + str(k))
 
 
 func _check_narrative_node_recursive(node: Variant, ctx: String) -> void:

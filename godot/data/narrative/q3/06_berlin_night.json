@@ -3,7 +3,7 @@
     {
       "choice_id": "CHESS_DIETRICH",
       "title": "波茨坦棋社・迪特里希",
-      "body": "波茨坦廣場旁的老棋社裡，海因里希・迪特里希已在靠窗那桌擺好了木頭棋盤。",
+      "body": "波茨坦廣場旁的老棋社裡，迪特里希已在靠窗那桌擺好了木頭棋盤。",
       "background_art_id": "BG-POTSDAM-CHESS",
       "preview_portrait_art_id": "PORTRAIT-03",
       "preview_portrait_variant": "dietrich",
@@ -24,16 +24,16 @@
               "speaker_role": "審計稽核官",
               "portrait_art_id": "PORTRAIT-03",
               "portrait_variant": "dietrich",
-              "text": "法令寫得明白，表外承兌有總理府背書，我們院裡挑不出毛病。但跨年在途遞延不一樣——兩季後現金回沖對不上，那是白紙黑字的裂口。"
+              "text": "法令寫得明白，表外承兌有總理府背書，我們院裡動不了。可跨期遞延不一樣——兩季後帳上回沖對不上，那就是白紙黑字的洞。"
             }
           ],
-          "memo": "迪特里希點破表外承兌與跨期遞延的界線：兩季後現金回沖對不上，就是白紙黑字的裂口。",
+          "memo": "迪特里希點破表外承兌與跨期遞延的界線：兩季後帳上回沖對不上，就是白紙黑字的洞。",
           "flags": ["flag_q3_dietrich_chess"],
           "trust_deltas": {"dietrich": 1}
         },
         {
           "option_id": "KEEP_BOOKS_BALANCED",
-          "label": "我只管把每天進門的單子算平。印油夠不夠，得問總裁和次長。",
+          "label": "我只管把每天進門的單子算平。印油夠不夠，得問央行跟次長。",
           "replies": [
             {
               "speaker_name": "迪特里希",
@@ -69,7 +69,7 @@
           "speaker_role": "首席副手",
           "portrait_art_id": "PORTRAIT-02",
           "portrait_variant": "martin",
-          "text": "長官。昨天晚歸把晚飯都放涼了，今天本來打算早點去布店替女兒看件羊毛衫，這會兒人家早就打烊了。"
+          "text": "長官。上回趕外勤把家裡晚飯放涼了，今天本來想趁早去夏洛滕堡替女兒看件羊毛衫，結果一忙又錯過布店打烊。"
         }
       },
       "round2_options": [
@@ -137,7 +137,7 @@
           "speaker_role": "檔案管理員",
           "portrait_art_id": "PORTRAIT-SCHMIDT",
           "portrait_variant": "schmidt",
-          "text": "韋伯？上季沒見你過來，我還當你忘了收發處這間小酒館。收發室的小夥子說你查帳沒亂改過一筆歸檔文號。"
+          "text": "韋伯？上季沒見你過來，我還當你忘了後巷這間小酒館。收發處的小夥子說你查帳沒亂改過一筆歸檔文號。"
         },
         "if_falsified": {
           "speaker_name": "施密特",
@@ -150,7 +150,7 @@
       "round2_options": [
         {
           "option_id": "ASK_1936_INDEX_Q3",
-          "label": "上季跑去市立醫院替孩子拿藥了。今天來是想問，1936 年以前各部會的採購底價表，檔案室還留著嗎？",
+          "label": "前陣子事多抽不開身。今天來是想問，1936 年以前各部會的採購底價表，檔案室還留著嗎？",
           "replies_by_branch": {
             "if_clean": [
               {
@@ -158,7 +158,7 @@
                 "speaker_role": "檔案管理員",
                 "portrait_art_id": "PORTRAIT-SCHMIDT",
                 "portrait_variant": "schmidt",
-                "text": "早替你抄好一份了。這本活頁夾裡記著 1936 年鐵路、燃煤跟五金的乾淨底價，塞進抽屜，以後比對單據省得滿樓跑。"
+                "text": "早替你抄好一份了。這張硬卡上記著 1936 年鐵路、燃煤跟五金的乾淨底價，塞進抽屜，以後比對單據省得滿樓跑。"
               }
             ],
             "if_falsified": [
@@ -191,7 +191,7 @@
                 "speaker_role": "檔案管理員",
                 "portrait_art_id": "PORTRAIT-SCHMIDT",
                 "portrait_variant": "schmidt",
-                "text": "規矩就一條：別讓單據上的數字自己長腳。這本 1936 年的物價手抄卡你拿去，留著對照各部會的胃口。"
+                "text": "規矩就一條：別讓單據上的數字自己長腳。這張 1936 年的物價手抄卡你拿去，留著對照各部會的胃口。"
               }
             ],
             "if_falsified": [

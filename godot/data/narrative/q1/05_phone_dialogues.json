@@ -37,7 +37,7 @@
       "contact_card_title": "馬丁・克勞澤",
       "role_title": "首席副手",
       "dept_label": "總主計長室　機要收發科",
-      "routing_note": "承辦卷宗索引預標、收發封袋與前三幕跨部會現場調卷。",
+      "routing_note": "承辦卷宗索引預標、收發封袋與跨部會現場調卷。",
       "line_note": "分機 102　同層直撥",
       "portrait_art_id": "PORTRAIT-02",
       "portrait_path": "res://assets/portraits/martin.png",
@@ -46,7 +46,7 @@
         {
           "choice_id": "ASK_PREDECESSOR",
           "label": "克萊斯特走之前，有沒有提過今年哪筆帳最難平？",
-          "reply_followup": "他最後一晚把所有灰筆底稿都燒了，只留了一句——「四年計畫署的帳不是算錯，是有人在中間抽水」。您要是真碰上平不了的盤，別一個人扛，讓我去查。"
+          "reply_followup": "他最後一晚把所有灰筆底稿都燒了，只留了一句——「四年計畫署的帳不是算錯，是有人在中間抽成」。您要是真碰上平不了的盤，別一個人扛，讓我去查。"
         },
         {
           "choice_id": "HOLD_IND_COURIER",

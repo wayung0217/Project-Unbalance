@@ -23,7 +23,7 @@
       "actual_usage_check": {
         "label": "實際去向覆核",
         "value": "verified",
-        "value_text": "1.2 億馬克流用款全數按官方牌價購入無煙塊煤，逐批運抵市立醫院兒科鍋爐房、威丁區孤兒院及十二處公立救濟院，無任何經手人抽成或虛開紀錄"
+        "value_text": "1.2 億馬克流用款全數按官方牌價購入無煙塊煤，逐批運抵市立醫院兒科鍋爐房、威丁區孤兒院，以及大柏林各區公立診所、救濟院與市政供暖站，無任何經手人抽成或虛開紀錄"
       },
       "staff_background_note": {
         "label": "科員背景註記",
@@ -99,7 +99,7 @@
       "faction_id": "WALTER",
       "title": "蘇台德接收部隊冬季駐防加給暨摩托化師團編裝追加統籌案",
       "sample_title": "附表一：蘇台德邊境防線冬防加給與野戰被服配額",
-      "presenter_name": "馮・瓦爾特將軍（陸軍總司令部軍需與後勤總監）",
+      "presenter_name": "弗里德里希・馮・瓦爾特（陸軍總司令部軍需總監）",
       "requested_amount_b": 32.0,
       "reduced_amount_b": 28.0,
       "overcharge_total_b": 4.0,

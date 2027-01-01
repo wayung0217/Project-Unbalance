@@ -105,3 +105,8 @@
 - 逐字精修序章第 2–3 頁、前任交接便箋、馬丁簡報第 2 句、Q1 餐桌與咖啡館對白、Q2 施密特對白、Q3–Q4 馬丁稱呼統一「長官」、Q4 克拉拉冬煤對白與梅耶收尾。
 - 完成兩項小外觀順修：`berlin_night_view.gd` 3 選項壓緊垂直內距與間距避免遮擋克拉拉立繪下巴；`office_props.gd` 抬頭牆面卷宗櫃補齊為 5 層抽屜標牌（`IND`、`RAL`、`BER`、`WAR`、`FIN`）。
 - 同步更新 2 處既有測試子字串斷言，新增第 52 組跨 Q1–Q4 敘事一致性防呆測試；通過 `lint_redlines.py`（0 violations）、52 組無頭測試全綠與 `1920×1080`／`1280×720` 雙解析度目視複檢（`01`、`42`）。
+
+## Stage 6.7：1938 第一年（Q1–Q4）獨立冷讀終版文案鎖稿
+- 逐字套用 15 份 Q1–Q4 敘事 JSON 定稿文案（含 `q4/07_office_items_and_resume.json` 內 `desk_gift_items` 與 `unlockable_drawer_items` 兩處 `LINDNER_CIGAR_BOX` 同步更新），統一「漢斯・韋伯」、`5 噸無煙塊煤提貨券`、`3000 噸`、`奶油`、`抽成`、`預算配額表`等用語，未更動任何玩法數值或 UI 排版。
+- 同步更新 `run_tests.gd` 內 `clean Schmidt reply hands over card` 舊子字串斷言（`手抄索引卡` → `手抄物價卡`），並於第 52 組測試擴充全 Q1–Q4 禁詞掃描（`前三幕`、`切餅`、`黃油`、`煙煤提貨券`、`正規績效`）與 `q1/07` 履歷卡、`q2/06` `ASK_WINTER_COAL` 備註守門。
+- 通過 `python scripts/lint_redlines.py`（0 violations）與 Godot 4.8 無頭測試 `52/52` 全綠。
