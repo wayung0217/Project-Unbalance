@@ -46,6 +46,8 @@ var _ledger_bond_lbl: Label
 var _ledger_special_levy_row: HBoxContainer
 var _ledger_special_levy_key_lbl: Label
 var _ledger_special_levy_lbl: Label
+var _ledger_forfeiture_row: HBoxContainer
+var _ledger_forfeiture_lbl: Label
 var _ledger_reversal_lbl: Label
 var _doc_lines_box: VBoxContainer
 var _ledger_issued_debt_lbl: Label
@@ -378,6 +380,20 @@ func _build_left_page(parent: PanelContainer) -> void:
 	ThemeScript.apply_label_style(_ledger_special_levy_lbl, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
 	_ledger_special_levy_row.add_child(_ledger_special_levy_lbl)
 	vbox.add_child(_ledger_special_levy_row)
+	_ledger_forfeiture_row = HBoxContainer.new()
+	_ledger_forfeiture_row.name = "LedgerForfeitureRow"
+	_ledger_forfeiture_row.visible = false
+	var forfeit_key_lbl := Label.new()
+	forfeit_key_lbl.text = "審計院查封罰沒入庫"
+	forfeit_key_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(forfeit_key_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_APPROVE, false, true)
+	_ledger_forfeiture_row.add_child(forfeit_key_lbl)
+	_ledger_forfeiture_lbl = Label.new()
+	_ledger_forfeiture_lbl.name = "ledger_forfeiture_val"
+	_ledger_forfeiture_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ThemeScript.apply_label_style(_ledger_forfeiture_lbl, ThemeScript.FONT_MONO, ThemeScript.STAMP_APPROVE)
+	_ledger_forfeiture_row.add_child(_ledger_forfeiture_lbl)
+	vbox.add_child(_ledger_forfeiture_row)
 	_ledger_reversal_lbl = _add_ledger_row(vbox, "到期跨期回沖")
 
 	vbox.add_child(_make_rule(ThemeScript.PAPER_BORDER, 1))
@@ -755,6 +771,11 @@ func refresh_from_session(session: RefCounted) -> void:
 		if special_levy_b > 0.0:
 			_ledger_special_levy_key_lbl.text = str(s.quarter_special_levy_label)
 			_ledger_special_levy_lbl.text = "+%.1f" % special_levy_b
+	var forfeiture_b: float = float(s.quarter_forfeiture_b)
+	if _ledger_forfeiture_row != null and _ledger_forfeiture_lbl != null:
+		_ledger_forfeiture_row.visible = forfeiture_b > 0.0
+		if forfeiture_b > 0.0:
+			_ledger_forfeiture_lbl.text = "+%.1f" % forfeiture_b
 	_ledger_reversal_lbl.text = "0.0" if abs(due_rev) < 0.05 else "-%.1f" % due_rev
 	_ledger_issued_debt_lbl.text = "+%.1f" % float(s.quarter_issued_debt_b)
 	_ledger_deferred_lbl.text = "+%.1f" % float(s.quarter_deferred_b)
@@ -768,7 +789,8 @@ func refresh_from_session(session: RefCounted) -> void:
 		var ds: Dictionary = s.document_states.get(doc_id, {})
 		var alloc_b: float = float(ds.get("allocated_b", 0.0))
 		var via_default: bool = bool(ds.get("via_1800_default", false))
-		var stamp_zh: String = _stamp_to_zh(str(ds.get("stamp_type", "")))
+		var stamp_type: String = str(ds.get("stamp_type", ""))
+		var stamp_zh: String = _stamp_to_zh(stamp_type)
 		var suffix: String = "　副手預設" if via_default else ""
 
 		var line_row := HBoxContainer.new()
@@ -780,7 +802,11 @@ func refresh_from_session(session: RefCounted) -> void:
 		line_row.add_child(ledger_left)
 
 		var ledger_right := Label.new()
-		ledger_right.text = "-%.1f" % alloc_b
+		ledger_right.name = "ledger_doc_amt_" + doc_id
+		if alloc_b <= 0.001 and (stamp_type == SimConst.STAMP_REJECT or stamp_type == SimConst.STAMP_PROSECUTE):
+			ledger_right.text = "停撥"
+		else:
+			ledger_right.text = "-%.1f" % alloc_b
 		ledger_right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		ThemeScript.apply_label_style(ledger_right, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
 		line_row.add_child(ledger_right)

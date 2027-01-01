@@ -48,6 +48,8 @@ var _receipt_memo_panel: PanelContainer
 var _receipt_memo_lbl: Label
 var _receipt_docs_box: VBoxContainer
 var _receipt_metrics_box: VBoxContainer
+var _receipt_household_box: VBoxContainer
+var _receipt_klara_note_lbl: Label
 var _receipt_next_quarter_btn: Button
 var _receipt_sealed_lbl: Label
 
@@ -319,21 +321,90 @@ func _build_receipt_box() -> void:
 	ThemeScript.apply_label_style(_receipt_memo_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
 	_receipt_memo_panel.add_child(_receipt_memo_lbl)
 
-	var docs_panel := PanelContainer.new()
-	docs_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.PAPER_BORDER, 2, 18, 14))
-	_receipt_box.add_child(docs_panel)
+	var dual_cols := HBoxContainer.new()
+	dual_cols.name = "ReceiptDualColumns"
+	dual_cols.add_theme_constant_override("separation", 18)
+	_receipt_box.add_child(dual_cols)
+
+	var left_col_panel := PanelContainer.new()
+	left_col_panel.name = "ImperialLedgerCol"
+	left_col_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_col_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_col_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.PAPER_BORDER, 2, 20, 16))
+	dual_cols.add_child(left_col_panel)
+
+	var left_col_v := VBoxContainer.new()
+	left_col_v.add_theme_constant_override("separation", 10)
+	left_col_panel.add_child(left_col_v)
+
+	var imp_head := Label.new()
+	imp_head.text = "帝國明帳總表"
+	ThemeScript.apply_label_style(imp_head, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY, false, true)
+	left_col_v.add_child(imp_head)
+
+	var imp_rule := ColorRect.new()
+	imp_rule.color = ThemeScript.PAPER_BORDER
+	imp_rule.custom_minimum_size = Vector2(0, 2)
+	left_col_v.add_child(imp_rule)
 
 	_receipt_docs_box = VBoxContainer.new()
 	_receipt_docs_box.add_theme_constant_override("separation", 6)
-	docs_panel.add_child(_receipt_docs_box)
+	left_col_v.add_child(_receipt_docs_box)
 
-	var metrics_panel := PanelContainer.new()
-	metrics_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.PAPER_BORDER, 2, 18, 14))
-	_receipt_box.add_child(metrics_panel)
+	var mid_rule := ColorRect.new()
+	mid_rule.color = ThemeScript.PAPER_BORDER
+	mid_rule.custom_minimum_size = Vector2(0, 1)
+	left_col_v.add_child(mid_rule)
 
 	_receipt_metrics_box = VBoxContainer.new()
 	_receipt_metrics_box.add_theme_constant_override("separation", 8)
-	metrics_panel.add_child(_receipt_metrics_box)
+	left_col_v.add_child(_receipt_metrics_box)
+
+	var right_col_panel := PanelContainer.new()
+	right_col_panel.name = "HouseholdBillCol"
+	right_col_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_col_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_col_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#EFE3C8"), ThemeScript.BRASS_SHADOW, 2, 20, 16))
+	dual_cols.add_child(right_col_panel)
+
+	var right_col_v := VBoxContainer.new()
+	right_col_v.add_theme_constant_override("separation", 10)
+	right_col_panel.add_child(right_col_v)
+
+	var house_head := Label.new()
+	house_head.text = "柏林街頭與自家餐桌"
+	ThemeScript.apply_label_style(house_head, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY, false, true)
+	right_col_v.add_child(house_head)
+
+	var house_sub := Label.new()
+	house_sub.text = "克拉拉手寫家計帳單"
+	ThemeScript.apply_label_style(house_sub, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY, false, true)
+	right_col_v.add_child(house_sub)
+
+	var house_rule := ColorRect.new()
+	house_rule.color = ThemeScript.BRASS_SHADOW
+	house_rule.custom_minimum_size = Vector2(0, 2)
+	right_col_v.add_child(house_rule)
+
+	_receipt_household_box = VBoxContainer.new()
+	_receipt_household_box.add_theme_constant_override("separation", 8)
+	right_col_v.add_child(_receipt_household_box)
+
+	var note_rule := ColorRect.new()
+	note_rule.color = ThemeScript.BRASS_SHADOW
+	note_rule.custom_minimum_size = Vector2(0, 1)
+	right_col_v.add_child(note_rule)
+
+	var note_panel := PanelContainer.new()
+	note_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#E9D9B8"), ThemeScript.BRASS_SHADOW, 2, 14, 10))
+	right_col_v.add_child(note_panel)
+
+	_receipt_klara_note_lbl = Label.new()
+	_receipt_klara_note_lbl.name = "narrative_klara_bill_note"
+	_receipt_klara_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_receipt_klara_note_lbl.add_theme_constant_override("line_spacing", 6)
+	ThemeScript.apply_label_style(_receipt_klara_note_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
+	note_panel.add_child(_receipt_klara_note_lbl)
 
 	_receipt_sealed_lbl = Label.new()
 	_receipt_sealed_lbl.name = "receipt_sealed_lbl"
@@ -802,7 +873,7 @@ func show_quarter_receipt(session: SessionScript) -> void:
 	_beat_stage = BeatStage.IDLE
 	_rpg_stage.visible = false
 	_center_overlay.visible = true
-	_outer_frame.custom_minimum_size = Vector2(1080, 0)
+	_outer_frame.custom_minimum_size = Vector2(1260, 0)
 	var s = session.get_state()
 	_story_title_lbl.text = "季末歸檔回執"
 	_story_sub_lbl.text = "1938 年第 %d 季　總主計長室存查" % int(s.quarter_index)
@@ -833,20 +904,37 @@ func show_quarter_receipt(session: SessionScript) -> void:
 	for child in _receipt_docs_box.get_children():
 		child.queue_free()
 
-	var doc_head := Label.new()
-	doc_head.text = "公文審批總覽"
-	ThemeScript.apply_label_style(doc_head, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
-	_receipt_docs_box.add_child(doc_head)
-
 	for doc_entry in session.get_quarter_data().get("desk_documents", []):
 		var doc_id: String = str(doc_entry.get("doc_id", ""))
 		var ds: Dictionary = s.document_states.get(doc_id, {})
 		var alloc_b: float = float(ds.get("allocated_b", 0.0))
-		var stamp_zh: String = _stamp_to_zh(str(ds.get("stamp_type", "")))
+		var stamp_type: String = str(ds.get("stamp_type", ""))
+		var stamp_zh: String = _stamp_to_zh(stamp_type)
 		var receipt_row := Label.new()
-		receipt_row.text = "%s　%s　實撥 %.1f 億馬克" % [doc_id, stamp_zh, alloc_b]
+		receipt_row.name = "receipt_doc_row_" + doc_id
+		if alloc_b <= 0.001 and (stamp_type == SimConst.STAMP_REJECT or stamp_type == SimConst.STAMP_PROSECUTE):
+			receipt_row.text = "%s　%s　停撥" % [doc_id, stamp_zh]
+		else:
+			receipt_row.text = "%s　%s　實撥 %.1f 億馬克" % [doc_id, stamp_zh, alloc_b]
 		ThemeScript.apply_label_style(receipt_row, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
 		_receipt_docs_box.add_child(receipt_row)
+
+	var forfeit_b: float = float(s.quarter_forfeiture_b)
+	if forfeit_b > 0.0:
+		var forfeit_row := HBoxContainer.new()
+		var forfeit_k := Label.new()
+		forfeit_k.name = "receipt_forfeiture_key"
+		forfeit_k.text = "審計院查封罰沒入庫"
+		forfeit_k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ThemeScript.apply_label_style(forfeit_k, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_APPROVE, false, true)
+		forfeit_row.add_child(forfeit_k)
+		var forfeit_v := Label.new()
+		forfeit_v.name = "receipt_forfeiture_val"
+		forfeit_v.text = "+%.1f 億馬克" % forfeit_b
+		forfeit_v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		ThemeScript.apply_label_style(forfeit_v, ThemeScript.FONT_MONO, ThemeScript.STAMP_APPROVE)
+		forfeit_row.add_child(forfeit_v)
+		_receipt_docs_box.add_child(forfeit_row)
 
 	if bool(s.flags.get("flag_ind_kickback_exposed", false)) and int(s.quarter_index) == 1:
 		var receipt_kickback_lbl := Label.new()
@@ -882,18 +970,54 @@ func show_quarter_receipt(session: SessionScript) -> void:
 	for child in _receipt_metrics_box.get_children():
 		child.queue_free()
 
-	var metrics_head := Label.new()
-	metrics_head.text = "季末帳務結算"
-	ThemeScript.apply_label_style(metrics_head, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
-	_receipt_metrics_box.add_child(metrics_head)
-
 	_add_metric_row(_receipt_metrics_box, "國庫明帳餘額", "%.1f 億馬克" % float(s.cash_rm))
-	_add_metric_row(_receipt_metrics_box, "表外總負債", "%.1f 億馬克" % float(s.off_balance_debt))
-	_add_metric_row(_receipt_metrics_box, "審計裂痕", "%.2f" % float(s.audit_cracks))
-	_add_metric_row(_receipt_metrics_box, "風險總值", "%.2f" % float(s.risk_score))
-	_add_metric_row(_receipt_metrics_box, "帳簿造假紀錄", "已寫入" if bool(s.ever_falsified_ledger) else "清白")
-	_add_metric_row(_receipt_metrics_box, "家庭現金餘額", "%.0f 馬克" % float(s.family_cash))
-	_add_metric_row(_receipt_metrics_box, "民生配給率", "%.1f%%" % (float(s.last_ration_rate) * 100.0))
+	_add_metric_row(_receipt_metrics_box, "表外承兌總額", "%.1f 億馬克" % float(s.off_balance_debt))
+	var audit_status_txt: String = "已有留底紀錄" if (bool(s.ever_falsified_ledger) or float(s.audit_cracks) > 0.0) else "清白無異狀"
+	_add_metric_row(_receipt_metrics_box, "審計院存查狀態", audit_status_txt)
+
+	for child in _receipt_household_box.get_children():
+		child.queue_free()
+
+	_add_metric_row(_receipt_household_box, "本季薪俸（依法凍漲）", "+%.0f 馬克" % SimConst.QUARTERLY_SALARY_RM)
+	var exp_rm: float = float(s.last_family_expense_rm)
+	var is_overdraft: bool = exp_rm > SimConst.QUARTERLY_SALARY_RM
+	var exp_row := HBoxContainer.new()
+	var exp_k := Label.new()
+	exp_k.text = "煤糧與家用實支"
+	exp_k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(exp_k, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
+	exp_row.add_child(exp_k)
+	if is_overdraft:
+		var overdraft_badge := PanelContainer.new()
+		overdraft_badge.name = "HouseholdOverdraftBadge"
+		overdraft_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.STAMP_REJECT, ThemeScript.INK_PRIMARY, 2, 8, 2))
+		var od_lbl := Label.new()
+		od_lbl.text = "本季透支"
+		ThemeScript.apply_label_style(od_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK, false, true)
+		overdraft_badge.add_child(od_lbl)
+		exp_row.add_child(overdraft_badge)
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(8, 0)
+		exp_row.add_child(gap)
+	var exp_v := Label.new()
+	exp_v.name = "receipt_family_expense_val"
+	exp_v.text = "-%.0f 馬克" % exp_rm
+	exp_v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ThemeScript.apply_label_style(exp_v, ThemeScript.FONT_MONO, ThemeScript.STAMP_REJECT if is_overdraft else ThemeScript.INK_PRIMARY)
+	exp_row.add_child(exp_v)
+	_receipt_household_box.add_child(exp_row)
+
+	_add_metric_row(_receipt_household_box, "家用現金餘額", "%.0f 馬克" % float(s.family_cash))
+	var ration_r: float = float(s.last_ration_rate)
+	_add_metric_row(_receipt_household_box, "柏林市面官價配給", "%.1f%%" % (ration_r * 100.0))
+
+	var inf_idx: float = float(s.last_inflation_index)
+	if is_overdraft or ration_r < 0.85:
+		_receipt_klara_note_lbl.text = "克拉拉記：煤棧的官價無煙煤斷了三天，黑市翻了快一倍。我把壓箱的銀茶匙當了，才把盧卡斯的藥錢湊齊。"
+	elif inf_idx > 1.02 or exp_rm > SimConst.QUARTERLY_SALARY_RM * 0.88:
+		_receipt_klara_note_lbl.text = "克拉拉記：肉舖說官價豬肉一早就空了，後門買貴了兩成。這回買菜差點超支，入秋爐子得省著燒。"
+	else:
+		_receipt_klara_note_lbl.text = "克拉拉記：這季煤棧還買得到官價煤，剩的零錢先壓在抽屜底，秋天給盧卡斯換雙厚底鞋。"
 
 	visible = true
 	_fade_in_content(_content_stack)

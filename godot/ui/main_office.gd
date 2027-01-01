@@ -90,6 +90,8 @@ var _tutorial_coach: TutorialCoachScript
 var _doc_paper_date_lbl: Label
 var _doc_paper_head_lbl: Label
 var _doc_paper_brief_lbl: Label
+var _morning_plain_brief_panel: PanelContainer
+var _narrative_morning_plain_brief: Label
 var _ledger_budget_header_note_lbl: Label
 var _budget_rows_box: VBoxContainer
 var _dossier_doc_btns_box: HBoxContainer
@@ -782,6 +784,10 @@ func _refresh_quarter_ui() -> void:
 		_doc_paper_head_lbl.text = str(mp.get("headline", ""))
 	if _doc_paper_brief_lbl != null:
 		_doc_paper_brief_lbl.text = str(mp.get("cold_brief", ""))
+	var plain_brief_txt: String = str(mp.get("plain_brief", ""))
+	if _morning_plain_brief_panel != null and _narrative_morning_plain_brief != null:
+		_narrative_morning_plain_brief.text = plain_brief_txt
+		_morning_plain_brief_panel.visible = not plain_brief_txt.is_empty()
 	_rebuild_budget_rows()
 	_rebuild_dossier_doc_buttons()
 	_rebuild_drawer_grid()
@@ -1080,6 +1086,47 @@ func _build_morning_paper_overlay() -> void:
 	vbox.add_child(_doc_paper_brief_lbl)
 
 	vbox.add_child(_make_newspaper_illustration())
+
+	var plain_brief_init: String = str(mp.get("plain_brief", ""))
+	_morning_plain_brief_panel = PanelContainer.new()
+	_morning_plain_brief_panel.name = "MorningPaperPlainBriefPanel"
+	_morning_plain_brief_panel.visible = not plain_brief_init.is_empty()
+	_morning_plain_brief_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#F0E4C8"), ThemeScript.BRASS_SHADOW, 2, 0, 0))
+	vbox.add_child(_morning_plain_brief_panel)
+
+	var pb_row := HBoxContainer.new()
+	pb_row.add_theme_constant_override("separation", 0)
+	_morning_plain_brief_panel.add_child(pb_row)
+
+	var pb_accent := ColorRect.new()
+	pb_accent.color = ThemeScript.RED_PENCIL_LINE
+	pb_accent.custom_minimum_size = Vector2(5.0, 0.0)
+	pb_row.add_child(pb_accent)
+
+	var pb_pad := MarginContainer.new()
+	pb_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb_pad.add_theme_constant_override("margin_left", 16)
+	pb_pad.add_theme_constant_override("margin_right", 16)
+	pb_pad.add_theme_constant_override("margin_top", 10)
+	pb_pad.add_theme_constant_override("margin_bottom", 10)
+	pb_row.add_child(pb_pad)
+
+	var pb_vbox := VBoxContainer.new()
+	pb_vbox.add_theme_constant_override("separation", 4)
+	pb_pad.add_child(pb_vbox)
+
+	var pb_hdr := Label.new()
+	pb_hdr.text = "馬丁手記・今晨局勢速記"
+	ThemeScript.apply_label_style(pb_hdr, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
+	pb_vbox.add_child(pb_hdr)
+
+	_narrative_morning_plain_brief = Label.new()
+	_narrative_morning_plain_brief.name = "narrative_morning_plain_brief"
+	_narrative_morning_plain_brief.text = plain_brief_init
+	_narrative_morning_plain_brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_morning_plain_brief.add_theme_constant_override("line_spacing", 4)
+	ThemeScript.apply_label_style(_narrative_morning_plain_brief, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
+	pb_vbox.add_child(_narrative_morning_plain_brief)
 
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
@@ -1754,28 +1801,28 @@ func _show_prosecute_receipt(_doc_id: String, outcome: String, note_text: String
 		return
 	var bar_color := Color("#1F3B5C")
 	var title_txt := "帝國審計院調卷複核回執"
-	var conseq_txt := "撥款 0 億馬克　審計院收卷留底。"
+	var conseq_txt := "本案暫緩撥付，審計院收卷留底。"
 	match outcome:
 		"UNPROVEN":
 			bar_color = ThemeScript.STAMP_REJECT
 			title_txt = "帝國審計院退件警誡單"
-			conseq_txt = "撥款 0 億馬克　審計院記失職一次，呈報部會對財政部敵意上升。"
+			conseq_txt = "本案停撥。未附紅筆比對憑證，移送不予受理，本庭依規記失職一次。"
 		"BASELINE_DISPUTE":
 			bar_color = Color("#9C6D1F")
 			title_txt = "帝國審計院調卷複核回執"
-			conseq_txt = "撥款 0 億馬克　審計院收卷留底並提供微幅庇護，惟尚缺金流鐵證，未正式立案。"
+			conseq_txt = "本案暫緩撥付。呈報單位已就核價口徑遞交異議，本庭暫列調卷複核，尚未正式立案。"
 		"BASELINE_NO_OVERCHARGE":
 			bar_color = Color("#9C6D1F")
 			title_txt = "帝國審計院退回補證覆函"
-			conseq_txt = "維持原撥款額　單價與官價相符，審計院退回要求補具他項實證。"
+			conseq_txt = "退回原呈報單位按原額辦理。單價與官定基準相符，請補具他項違規憑證後再行移送。"
 		"KICKBACK_EXPOSED":
 			bar_color = Color("#1F3B5C")
 			title_txt = "帝國審計院正式立案查辦通報"
-			conseq_txt = "撥款 0 億馬克　審計院正式立案查辦、大幅提升審計院庇護與迪特里希信任，呈報派系將展開報復。"
+			conseq_txt = "本案停撥，本庭已正式立案查辦並查封追繳罰沒款 1.5 億馬克入庫。呈報單位已遞交書面強烈異議，併案歸檔。"
 		"SEAL_EXEMPTION_BLOCKED":
 			bar_color = ThemeScript.PEN_GREY_INK
 			title_txt = "特別治安機密免附退回單"
-			conseq_txt = "撥款 0 億馬克　單據加蓋特別治安機密免附令，審計院依法無權調閱。"
+			conseq_txt = "本案暫緩撥付。單據已蓋特別治安機密免附令，本庭依法無權調閱用工底冊，原卷退回。"
 	_prosecute_receipt_stamp_bar.add_theme_stylebox_override("panel", ThemeScript.make_box(bar_color, ThemeScript.BRASS_PRIMARY, 2, 18, 10))
 	_receipt_prosecute_title_lbl.text = title_txt
 	_receipt_prosecute_conseq_lbl.text = conseq_txt
@@ -4863,9 +4910,26 @@ func _run_visual_capture(target_dir: String) -> void:
 
 	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
 	session.stop_at_1800()
+	_stamp_dock.visible = false
+	_dock_visible = false
+	_dossier_overlay.visible = false
+	_ledger_overlay.open_for_session(session, "settle")
+	_ledger_overlay.visible = true
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "60_stage8_3_ledger_forfeiture.png")
+	_ledger_overlay.visible = false
+
 	session.apply_settlement_poison(0.0, 0.0, 0.0)
 	session.finalize_ledger_settlement()
 	session.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+	_berlin_night_overlay.show_quarter_receipt(session)
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "61_stage8_3_dual_receipt_forfeiture.png")
+	_berlin_night_overlay.visible = false
+
 	_on_advance_next_quarter()
 	session.complete_morning_paper()
 	session.submit_five_dept_budget({"WAR": 32, "IND": 24, "RAL": 14, "CIV": 20, "BER": 10})

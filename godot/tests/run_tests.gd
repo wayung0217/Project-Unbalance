@@ -85,6 +85,9 @@ func _initialize() -> void:
 	_run_test("stage8_2_5_martin_direct_conclusion_and_prosecute", _test_stage8_2_5_martin_direct_conclusion_and_prosecute)
 	_run_test("stage8_2_5_cross_quarter_archived_past_docs", _test_stage8_2_5_cross_quarter_archived_past_docs)
 	_run_test("stage8_2_5_prosecute_receipt_and_dept_archive_ui", _test_stage8_2_5_prosecute_receipt_and_dept_archive_ui)
+	_run_test("stage8_3_prosecute_forfeiture_and_ledger_math", _test_stage8_3_prosecute_forfeiture_and_ledger_math)
+	_run_test("stage8_3_morning_plain_brief_and_dedup_martin_strip", _test_stage8_3_morning_plain_brief_and_dedup_martin_strip)
+	_run_test("stage8_3_dual_column_receipt_and_klara_bill", _test_stage8_3_dual_column_receipt_and_klara_bill)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1185,8 +1188,9 @@ func _test_stage42_prologue_four_pages_and_skip() -> void:
 	_assert_false(sess.get_state().prologue_seen, "fresh Q1 starts with prologue_seen false")
 	var pages: Array = sess.get_prologue_pages()
 	_assert_eq(pages.size(), 4, "prologue has exactly 4 pages")
-	_assert_true(str(pages[0]).begins_with("1923 年，柏林。"), "prologue page 1 verbatim start")
-	_assert_true(str(pages[3]).contains("1938 年 3 月 31 日，上午 09:00。"), "prologue page 4 verbatim date")
+	_assert_true(str(pages[0]).begins_with("克萊斯特昨晚臨時調去統計局"), "prologue page 1 verbatim start")
+	_assert_true(str(pages[2]).contains("盧卡斯開春的支氣管藥也快見底"), "prologue page 3 personal stakes")
+	_assert_true(str(pages[3]).contains("1938 年 3 月 31 日，上午 09:00。威廉街的掛鐘響了。"), "prologue page 4 verbatim date")
 
 	var packed: Resource = load("res://scenes/main_office.tscn")
 	var instance: Control = (packed as PackedScene).instantiate() as Control
@@ -3419,4 +3423,204 @@ func _test_stage8_2_5_prosecute_receipt_and_dept_archive_ui() -> void:
 	var ind_badge: Label = instance.find_child("narrative_intake_badge_RFM-1938-IND-004", true, false) as Label
 	_assert_true(ind_badge != null and ind_badge.text == "第 1 季已批歸檔", "IND-004 row renders quarter archive badge")
 
-	instance.queue_free()
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage8_3_prosecute_forfeiture_and_ledger_math() -> void:
+	var legacy_cash: float = EconomyScript.calc_cash_end_b(0.0, 10.0, 6.0, 6.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+	_assert_approx(legacy_cash, 10.0, 0.001, "calc_cash_end_b backward compatible 9-arg default 0.0")
+	var forfeit_cash: float = EconomyScript.calc_cash_end_b(0.0, 10.0, 6.0, 6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5)
+	_assert_approx(forfeit_cash, 11.5, 0.001, "calc_cash_end_b includes forfeiture_b +1.5")
+
+	var s_kick := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(s_kick)
+	var before_snap: Dictionary = s_kick.get_desk_treasury_snapshot()
+	_assert_approx(float(before_snap.get("inflow_b", 0.0)), 16.0, 0.001, "Q1 initial inflow_b is 16.0")
+	s_kick.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	var pros_res: Dictionary = s_kick.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(pros_res.get("prosecute_outcome", "")), "KICKBACK_EXPOSED", "Q1 kickback exposed")
+	_assert_approx(float(pros_res.get("forfeiture_b", 0.0)), 1.5, 0.001, "apply_stamp returns forfeiture_b 1.5")
+	_assert_approx(s_kick.get_state().quarter_forfeiture_b, 1.5, 0.001, "state.quarter_forfeiture_b is 1.5")
+	_assert_approx(s_kick.get_state().cash_rm, 17.5, 0.001, "state.cash_rm reflects +1.5 forfeiture bonus")
+	var after_snap: Dictionary = s_kick.get_desk_treasury_snapshot()
+	_assert_approx(float(after_snap.get("inflow_b", 0.0)), 17.5, 0.001, "treasury snapshot inflow_b includes +1.5 forfeiture")
+
+	var saved_json: String = JSON.stringify(s_kick.save_state_dict())
+	var reloaded := SessionScript.new()
+	reloaded.load_state_dict(JSON.parse_string(saved_json) as Dictionary)
+	_assert_approx(reloaded.get_state().quarter_forfeiture_b, 1.5, 0.001, "quarter_forfeiture_b survives save/load")
+	_assert_approx(reloaded.get_state().cash_rm, 17.5, 0.001, "reloaded cash_rm keeps +1.5 forfeiture")
+
+	reloaded.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(reloaded, "HOME_DINNER", "WARN_GEORG_STEEL")
+	var adv_res: Dictionary = reloaded.advance_to_next_quarter()
+	_assert_true(bool(adv_res.get("ok", false)), "advance to Q2 ok")
+	_assert_approx(reloaded.get_state().quarter_forfeiture_b, 0.0, 0.001, "quarter_forfeiture_b resets to 0.0 in Q2")
+
+	var s_base := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(s_base)
+	s_base.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	var base_res: Dictionary = s_base.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(base_res.get("prosecute_outcome", "")), "BASELINE_DISPUTE", "baseline-only returns BASELINE_DISPUTE")
+	_assert_approx(float(base_res.get("forfeiture_b", -1.0)), 0.0, 0.001, "baseline-only forfeiture_b is 0.0")
+	_assert_approx(s_base.get_state().quarter_forfeiture_b, 0.0, 0.001, "baseline-only state.quarter_forfeiture_b is 0.0")
+	_assert_approx(s_base.get_state().cash_rm, 16.0, 0.001, "baseline-only cash_rm unchanged")
+
+	var s_rej := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(s_rej)
+	var rej_res: Dictionary = s_rej.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REJECT, {})
+	_assert_approx(float(rej_res.get("forfeiture_b", -1.0)), 0.0, 0.001, "reject forfeiture_b is 0.0")
+	_assert_approx(s_rej.get_state().quarter_forfeiture_b, 0.0, 0.001, "reject state.quarter_forfeiture_b is 0.0")
+
+	var fb: Dictionary = s_kick.get_prosecute_feedback_data()
+	_assert_eq(
+		str(fb.get("kickback_notice_body", "")),
+		"帝國審計院第二複核庭通報：憑馬丁現場密查便條揭發萊茵工業運輸社抽成鐵證，本案已正式立案查辦並查封追繳罰沒款 1.5 億馬克入庫。四年計畫署林德納處長已就本案遞交書面異議，本庭已併案存查。",
+		"Q1 kickback_notice_body matches verbatim lock"
+	)
+	var ind_doc: Dictionary = s_kick.get_doc_data("RFM-1938-IND-004")
+	_assert_eq(
+		str((ind_doc.get("stamp_texts", {}) as Dictionary).get("prosecute", "")),
+		"全案停撥，附紅筆實證移送審計院查辦分包商並查封追繳罰沒款入庫。",
+		"IND-004 prosecute stamp text matches verbatim lock"
+	)
+
+
+func _test_stage8_3_morning_plain_brief_and_dedup_martin_strip() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var pb_panel: Control = instance.find_child("MorningPaperPlainBriefPanel", true, false) as Control
+	var pb_lbl: Label = instance.find_child("narrative_morning_plain_brief", true, false) as Label
+	_assert_true(pb_panel != null and pb_lbl != null, "MorningPaperPlainBriefPanel and label exist")
+	_assert_true(pb_panel.visible, "Q1 plain_brief panel visible")
+	_assert_eq(
+		pb_lbl.text,
+		"長官，今早收發處送進兩份急件，合計 40 億；本季稅收與公債進帳只得 16 億。四年計畫署的催辦條已經壓在最上面，市立醫院那份也等著開春動工。",
+		"Q1 morning plain_brief verbatim"
+	)
+
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	sess.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_sync_all_visuals")
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var dep_strip: Control = ind_card.find_child("DeputyAuditStrip", true, false) as Control
+	var ev_lbl: Label = ind_card.find_child("narrative_doc_evidence", true, false) as Label
+	_assert_true(dep_strip != null and dep_strip.visible, "DeputyAuditStrip visible after Martin dispatch")
+	_assert_false(ev_lbl.visible, "duplicate narrative_doc_evidence hidden when DeputyAuditStrip visible")
+	ind_card.call("show_evidence_summary", "重複測試文字")
+	_assert_false(ev_lbl.visible, "show_evidence_summary does not re-show duplicate line after Martin audit")
+
+	var s_manual := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(s_manual)
+	s_manual.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	var inst_manual: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(inst_manual)
+	inst_manual.set("session", s_manual)
+	inst_manual.call("open_desk_document", "RFM-1938-IND-004")
+	inst_manual.call("_sync_all_visuals")
+	var manual_card: Control = inst_manual.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var manual_dep: Control = manual_card.find_child("DeputyAuditStrip", true, false) as Control
+	var manual_ev: Label = manual_card.find_child("narrative_doc_evidence", true, false) as Label
+	_assert_false(manual_dep.visible, "DeputyAuditStrip hidden when only manual red pencil used")
+	_assert_true(manual_ev.visible, "narrative_doc_evidence visible when only manual red pencil used")
+	root.remove_child(inst_manual)
+	inst_manual.free()
+
+	var s_q2 := SessionScript.new(SimConst.Q2_DATA_PATH)
+	instance.set("session", s_q2)
+	instance.call("_refresh_quarter_ui")
+	_assert_true(pb_panel.visible, "Q2 plain_brief panel visible")
+	_assert_eq(
+		pb_lbl.text,
+		"長官，維也納的帳剛併進總冊，本季進帳增至 24 億。可鐵路併軌與第三軍區演訓兩份急單合起來仍是 40 億；城裡煤肉的市面實價，也比開春又漲了一截。",
+		"Q2 morning plain_brief verbatim"
+	)
+
+	var s_q3 := SessionScript.new(SimConst.Q3_DATA_PATH)
+	instance.set("session", s_q3)
+	instance.call("_refresh_quarter_ui")
+	_assert_false(pb_panel.visible, "Q3 plain_brief panel safely hidden")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage8_3_dual_column_receipt_and_klara_bill() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	sess.call_phone("102", "DISPATCH_RUHR_AUDIT")
+
+	instance.call("_execute_stamp", "RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	var receipt_conseq: Label = instance.find_child("receipt_prosecute_consequence", true, false) as Label
+	var receipt_body: Label = instance.find_child("receipt_prosecute_body", true, false) as Label
+	_assert_false(receipt_conseq.text.contains("撥款 0 億馬克"), "prosecute receipt consequence has no 撥款 0 億馬克")
+	_assert_false(receipt_body.text.contains("留心後續施壓"), "prosecute receipt body has no 留心後續施壓")
+	_assert_true(receipt_conseq.text.contains("1.5 億馬克入庫"), "prosecute receipt consequence mentions 1.5B forfeiture")
+
+	var close_btn: Button = instance.find_child("CloseProsecuteReceiptBtn", true, false) as Button
+	close_btn.pressed.emit()
+
+	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	sess.stop_at_1800()
+	var ledger_ov: Control = instance.find_child("LedgerSettlementOverlay", true, false) as Control
+	ledger_ov.call("open_for_session", sess, "settle")
+	var forfeit_row: Control = ledger_ov.find_child("LedgerForfeitureRow", true, false) as Control
+	var forfeit_val: Label = ledger_ov.find_child("ledger_forfeiture_val", true, false) as Label
+	var ind_amt_lbl: Label = ledger_ov.find_child("ledger_doc_amt_RFM-1938-IND-004", true, false) as Label
+	_assert_true(forfeit_row != null and forfeit_row.visible, "LedgerForfeitureRow visible on settlement")
+	_assert_eq(forfeit_val.text, "+1.5", "LedgerForfeitureRow displays +1.5")
+	_assert_eq(ind_amt_lbl.text, "停撥", "ledger doc detail prints 停撥 instead of -0.0")
+
+	sess.apply_settlement_poison(0.0, 0.0, 0.0)
+	sess.finalize_ledger_settlement()
+	sess.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+	var night_ov: Control = instance.find_child("BerlinNightOverlay", true, false) as Control
+	night_ov.call("show_quarter_receipt", sess)
+	var imp_col: Control = night_ov.find_child("ImperialLedgerCol", true, false) as Control
+	var house_col: Control = night_ov.find_child("HouseholdBillCol", true, false) as Control
+	var rec_ind_row: Label = night_ov.find_child("receipt_doc_row_RFM-1938-IND-004", true, false) as Label
+	var rec_forf_val: Label = night_ov.find_child("receipt_forfeiture_val", true, false) as Label
+	var klara_note: Label = night_ov.find_child("narrative_klara_bill_note", true, false) as Label
+	_assert_true(imp_col != null and house_col != null, "dual columns ImperialLedgerCol and HouseholdBillCol exist")
+	_assert_true(rec_ind_row != null and rec_ind_row.text.contains("停撥"), "receipt doc row shows 停撥")
+	_assert_false(rec_ind_row.text.contains("0.0 億馬克"), "receipt doc row does not show 0.0 億馬克")
+	_assert_true(rec_forf_val != null and rec_forf_val.text == "+1.5 億馬克", "receipt shows forfeiture bonus +1.5 億馬克")
+	_assert_true(klara_note != null and klara_note.text.begins_with("克拉拉記："), "klara bill note rendered")
+	var all_labels: Array = night_ov.find_children("*", "Label", true, false)
+	var has_risk_word: bool = false
+	var has_audit_status: bool = false
+	for raw_l in all_labels:
+		var l_txt: String = (raw_l as Label).text
+		if l_txt.contains("風險總值"):
+			has_risk_word = true
+		if l_txt.contains("審計院存查狀態"):
+			has_audit_status = true
+	_assert_false(has_risk_word, "receipt removes raw 風險總值 system term")
+	_assert_true(has_audit_status, "receipt shows human-readable 審計院存查狀態")
+
+	sess.get_state().last_family_expense_rm = 1800.0
+	sess.get_state().last_ration_rate = 0.95
+	sess.get_state().last_inflation_index = 1.0
+	night_ov.call("show_quarter_receipt", sess)
+	_assert_true(klara_note.text.contains("盧卡斯換雙厚底鞋"), "stable tier Klara note")
+
+	sess.get_state().last_family_expense_rm = 2250.0
+	sess.get_state().last_inflation_index = 1.05
+	night_ov.call("show_quarter_receipt", sess)
+	_assert_true(klara_note.text.contains("入秋爐子得省著燒"), "tight tier Klara note")
+
+	sess.get_state().last_family_expense_rm = 2700.0
+	sess.get_state().last_ration_rate = 0.75
+	night_ov.call("show_quarter_receipt", sess)
+	_assert_true(klara_note.text.contains("銀茶匙當了"), "overdraft tier Klara note")
+	_assert_true(night_ov.find_child("HouseholdOverdraftBadge", true, false) != null, "overdraft badge visible when family expense exceeds salary")
+
+	root.remove_child(instance)
+	instance.free()

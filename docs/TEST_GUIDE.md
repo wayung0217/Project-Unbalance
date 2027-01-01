@@ -29,7 +29,7 @@
 
 ## 二、Godot 4.8 自動化核心與互動測試（`godot/tests/run_tests.gd`）
 
-在無畫面模式下自動模擬玩家整季操作，共有 72 組測試：
+在無畫面模式下自動模擬玩家整季操作，共有 75 組測試：
 
 1. **Q1 標準流程與存讀檔完整還原**
    - 走完早報、切餅、翻閱統一檔號 `RFM-1937-IND-001`、紅筆抓包、核減、撥打電話、18:00 平帳、柏林之夜，並確認整份進度轉成存檔再讀回來完全一模一樣。
@@ -175,6 +175,12 @@
     - 確認 Q1 兩份已批公文推進至 Q2 後自動寫入 `archived_past_documents`（`doc_kind == "PAST_STAMPED_DOC"`、保留原批覆紀錄金額與部門），可由 `get_all_archive_docs()` 查得並經存讀檔完整還原；同時驗證 `RFM-1937-RAL-002` 具 `intake_badge == "本季收發處新歸檔"`。
 72. **Stage 8.2.5 審計院回執單、結論條與分部門檔案櫃介面驗證**
     - 確認實例化主場景後，派馬丁外勤會立即顯示 `DeputyAuditStrip`；移送查辦會彈出 `ProsecuteReceiptOverlay` 顯示對應色票標題、即時後果與 `收執歸檔` 關閉鈕；進入 Q2 檔案櫃顯示 `全部底冊　4 份` 與各部門正確份數，切換部門抽屜可精準篩選並顯示暖銅色 `本季收發處新歸檔`／`第 1 季已批歸檔` 標籤。
+73. **Stage 8.3 移送立案罰沒入庫、公式相容與序列化驗證**
+    - 確認 `EconomyEngine.calc_cash_end_b` 舊版 9 參數呼叫相容且帶入 `forfeiture_b = 1.5` 正確加總；Q1 附馬丁鐵證移送立案（`KICKBACK_EXPOSED`）後回傳 `forfeiture_b == 1.5`、`state.quarter_forfeiture_b == 1.5`、`state.cash_rm == 17.5` 且案頭國庫壓力條同步計入 `+1.5`；存讀檔保留罰沒金額，跨季進 Q2 重置為 `0.0`；純基準表移送或駁回皆為 `0.0`。同步驗證 Q1 `kickback_notice_body` 與 `RFM-1938-IND-004` 移送落章文案逐字一致。
+74. **Stage 8.3 晨報馬丁速記與外勤結論去重複驗證**
+    - 確認 Q1–Q2 `MorningPaperPlainBriefPanel` 逐字顯示 `plain_brief` 且 Q3 安全隱藏；派馬丁外勤後 `PaperCard` 顯示 `DeputyAuditStrip` 並自動隱藏重複之 `narrative_doc_evidence`（後續再呼叫 `show_evidence_summary` 亦不重複亮出），而未派馬丁僅以手動紅筆比對時仍正常顯示 `narrative_doc_evidence`。
+75. **Stage 8.3 雙欄季末回執、克拉拉三檔短箋與停撥顯示驗證**
+    - 確認移送回執單無「撥款 0 億馬克」與「留心後續施壓」字樣並載明查封罰沒 `1.5 億馬克入庫`；結算帳簿顯示綠字 `LedgerForfeitureRow`（`+1.5`）且零撥款移送案顯示「停撥」而非 `-0.0`；雙欄季末回執同時呈現 `ImperialLedgerCol` 與 `HouseholdBillCol`（移除「風險總值」改顯示「審計院存查狀態」），並驗證平穩、吃緊與透支／缺煤（含 `HouseholdOverdraftBadge`）三檔克拉拉短箋正確切換。
 
 ---
 
@@ -243,6 +249,8 @@
 - `57_stage8_2_5_martin_direct_conclusion.png`（額外檢視截圖）：Q1 `IND-004` 派馬丁外勤後直接掛載 `DeputyAuditStrip` 結論條
 - `58_stage8_2_5_prosecute_receipt.png`（額外檢視截圖）：`ProsecuteReceiptOverlay` 深藍火漆立案查辦即時回執單
 - `59_stage8_2_5_q2_dept_archive.png`（額外檢視截圖）：Q2 分部門檔案櫃（`本季收發處新歸檔` 與第 1 季已批歸檔卷宗）
+- `60_stage8_3_ledger_forfeiture.png`（額外檢視截圖）：Stage 8.3 平帳結算帳簿（綠字 `審計院查封罰沒入庫 +1.5` 與零撥款移送案顯示 `停撥`）
+- `61_stage8_3_dual_receipt_forfeiture.png`（額外檢視截圖）：Stage 8.3 左右雙欄《季末歸檔回執》（帝國明帳總表含罰沒入庫與停撥＋克拉拉手寫家計帳單與動態短箋）
 
 ---
 
@@ -251,4 +259,4 @@
 每次推送到 `main` 或 `stage-**` 分支時，雲端機器會自動依序執行：
 
 1. **紅線靜態掃描**（上述第 一 大項全部規則）。
-2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 72 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。
+2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 75 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。

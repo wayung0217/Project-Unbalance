@@ -382,6 +382,7 @@ func _setup_initial_state() -> void:
 	state.quarter_bond_b = float(quarter_data.get("base_voluntary_bond_b", SimConst.Q1_BASE_VOLUNTARY_BOND_B))
 	state.quarter_special_levy_b = float(quarter_data.get("special_levy_inflow_b", 0.0))
 	state.quarter_special_levy_label = str(quarter_data.get("special_levy_label", ""))
+	state.quarter_forfeiture_b = 0.0
 	state.heavy_ind_cap = SimConst.Q1_HEAVY_IND_CAP
 	state.civil_goods = SimConst.Q1_CIVIL_GOODS_POOL
 	state.civil_alloc = SimConst.Q1_CIVIL_GOODS_POOL
@@ -435,6 +436,7 @@ func advance_to_next_quarter() -> Dictionary:
 	state.quarter_bond_b = float(quarter_data.get("base_voluntary_bond_b", SimConst.Q1_BASE_VOLUNTARY_BOND_B))
 	state.quarter_special_levy_b = float(quarter_data.get("special_levy_inflow_b", 0.0))
 	state.quarter_special_levy_label = str(quarter_data.get("special_levy_label", ""))
+	state.quarter_forfeiture_b = 0.0
 	state.quarter_reversal_b = 0.0
 	state.quarter_issued_debt_b = 0.0
 	state.quarter_deferred_b = 0.0
@@ -1117,6 +1119,7 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 	var faction_id: String = str(doc.get("faction_id", ""))
 	var allocated_b: float = 0.0
 	var reduced_b: float = 0.0
+	var forfeiture_b: float = 0.0
 	var prosecute_outcome: String = ""
 	var prosecute_note: String = ""
 
@@ -1314,6 +1317,10 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		elif doc_id == "RFM-1939-BER-017":
 			state.flags["flag_q6_wolf_dest_grey_pen"] = true
 
+	if stamp_type == SimConst.STAMP_PROSECUTE and prosecute_outcome == "KICKBACK_EXPOSED":
+		forfeiture_b = SimConst.PROSECUTE_FORFEITURE_BONUS_B
+		state.quarter_forfeiture_b += forfeiture_b
+
 	var cost: int = get_stamp_cost_min(stamp_type)
 	state.advance_clock(cost)
 	doc_state["status"] = "STAMPED"
@@ -1332,6 +1339,7 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		"stamp_type": stamp_type,
 		"allocated_b": allocated_b,
 		"reduced_b": reduced_b,
+		"forfeiture_b": forfeiture_b,
 		"prosecute_outcome": prosecute_outcome,
 		"prosecute_note": prosecute_note,
 		"time_spent_min": cost,
@@ -1703,7 +1711,7 @@ func get_due_reversals_for_quarter(target_quarter: int) -> float:
 
 
 func get_desk_treasury_snapshot(preview_doc_id: String = "", preview_stamp_type: String = "") -> Dictionary:
-	var inflow_b: float = state.quarter_start_cash_b + state.quarter_tax_b + state.quarter_bond_b + state.quarter_special_levy_b - state.quarter_reversal_b
+	var inflow_b: float = state.quarter_start_cash_b + state.quarter_tax_b + state.quarter_bond_b + state.quarter_special_levy_b + state.quarter_forfeiture_b - state.quarter_reversal_b
 	var allocated_b: float = state.get_total_allocated_b()
 	var balance_b: float = inflow_b - allocated_b
 	var has_preview: bool = false

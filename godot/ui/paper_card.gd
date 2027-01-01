@@ -984,6 +984,9 @@ func get_field_global_rect(field_key: String) -> Rect2:
 func show_evidence_summary(summary: String) -> void:
 	if _doc_evidence_lbl == null:
 		return
+	if _deputy_audit_panel != null and _deputy_audit_panel.visible:
+		_doc_evidence_lbl.visible = false
+		return
 	_doc_evidence_lbl.text = "紅筆實證：%s" % summary
 	_doc_evidence_lbl.visible = true
 
@@ -1006,6 +1009,8 @@ func show_deputy_audit_conclusion(conclusion_text: String) -> void:
 	_narrative_deputy_audit_lbl.text = conclusion_text
 	_narrative_deputy_audit_lbl.visible = true
 	_deputy_audit_panel.visible = true
+	if _doc_evidence_lbl != null:
+		_doc_evidence_lbl.visible = false
 	call_deferred("_enforce_card_size")
 
 
