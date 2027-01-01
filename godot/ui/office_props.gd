@@ -1481,14 +1481,18 @@ class RedPencilButton extends Button:
 
 
 class PortraitSilhouette extends Control:
+	const REF_INNER_W: float = 188.0
+	const REF_INNER_H: float = 228.0
+
 	var art_id: String = "PORTRAIT-01"
 	var variant: String = "berg"
 	var _tex: Texture2D
 
-	func _init(p_art_id: String = "PORTRAIT-01", p_variant: String = "berg") -> void:
+	func _init(p_art_id: String = "PORTRAIT-01", p_variant: String = "berg", p_size: Vector2 = Vector2(210, 250)) -> void:
 		art_id = p_art_id
 		variant = p_variant
-		custom_minimum_size = Vector2(210, 250)
+		custom_minimum_size = p_size
+		size = p_size
 		_tex = LoaderScript.load_texture_if_present(art_id)
 
 	func set_portrait(p_art_id: String, p_variant: String) -> void:
@@ -1499,23 +1503,46 @@ class PortraitSilhouette extends Control:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
+		var border_w: float = 2.0 if size.x < 140.0 else 3.0
+		var inset_1: float = 4.0 if size.x < 140.0 else 7.0
+		var inset_2: float = 7.0 if size.x < 140.0 else 11.0
 		draw_rect(r, ThemeScript.PAPER_LEDGER, true)
-		draw_rect(r, ThemeScript.BG_WALNUT_DARK, false, 3.0)
-		draw_rect(r.grow(-7.0), ThemeScript.BRASS_SHADOW, false, 1.5)
-		var inner := r.grow(-11.0)
+		draw_rect(r, ThemeScript.BG_WALNUT_DARK, false, border_w)
+		draw_rect(r.grow(-inset_1), ThemeScript.BRASS_SHADOW, false, 1.5)
+		var inner := r.grow(-inset_2)
 
 		if _tex != null:
 			draw_texture_rect(_tex, inner, false)
 			return
 
-		draw_rect(inner, Color("#D6CBB4"), true)
-		var cx: float = inner.get_center().x
-		var bot: float = inner.end.y
-		var sil := ThemeScript.INK_PRIMARY
+		var bg_col := Color("#D6CBB4")
+		if variant == "klara":
+			bg_col = Color("#E1D6C0")
+		elif variant == "georg":
+			bg_col = Color("#D3C8B2")
+		elif variant == "erich":
+			bg_col = Color("#CFC8BA")
+		draw_rect(inner, bg_col, true)
 
-		for stripe in range(0, int(inner.size.y), 14):
-			var sy: float = inner.position.y + float(stripe)
-			draw_line(Vector2(inner.position.x, sy), Vector2(inner.end.x, sy), Color(0.32, 0.27, 0.22, 0.08), 1.0)
+		var sc: float = min(inner.size.x / REF_INNER_W, inner.size.y / REF_INNER_H)
+		var draw_w: float = REF_INNER_W * sc
+		var draw_h: float = REF_INNER_H * sc
+		var origin := Vector2(
+			inner.position.x + (inner.size.x - draw_w) * 0.5,
+			inner.end.y - draw_h
+		)
+		draw_set_transform(origin, 0.0, Vector2(sc, sc))
+
+		var cx: float = REF_INNER_W * 0.5
+		var bot: float = REF_INNER_H
+		var sil := ThemeScript.INK_PRIMARY
+		var charcoal_mid := Color("#4A443E")
+		var charcoal_soft := Color("#6E665C")
+		var chalk := Color("#EAE0C8")
+
+		for stripe in range(0, int(REF_INNER_H), 14):
+			var sy: float = float(stripe)
+			draw_line(Vector2(0.0, sy), Vector2(REF_INNER_W, sy), Color(0.32, 0.27, 0.22, 0.08), 1.0)
 
 		if variant == "berg":
 			var shoulders := PackedVector2Array([
@@ -1580,6 +1607,292 @@ class PortraitSilhouette extends Control:
 			draw_arc(Vector2(cx - 13, bot - 136), 9.0, 0.0, TAU, 16, ThemeScript.PAPER_LEDGER, 2.2)
 			draw_arc(Vector2(cx + 13, bot - 136), 9.0, 0.0, TAU, 16, ThemeScript.PAPER_LEDGER, 2.2)
 			draw_line(Vector2(cx - 4, bot - 136), Vector2(cx + 4, bot - 136), ThemeScript.PAPER_LEDGER, 2.0)
+		elif variant == "klara":
+			var skin_k := Color("#8B8175")
+			var skin_k_light := Color("#B8AC9B")
+			for h_i in range(6):
+				var hx: float = 16.0 + float(h_i) * 26.0
+				draw_line(Vector2(hx, 14.0), Vector2(hx - 14.0, 74.0), Color(0.45, 0.39, 0.32, 0.14), 1.4)
+			var cardigan := PackedVector2Array([
+				Vector2(cx - 68, bot),
+				Vector2(cx - 58, bot - 44),
+				Vector2(cx - 40, bot - 68),
+				Vector2(cx - 16, bot - 78),
+				Vector2(cx + 16, bot - 78),
+				Vector2(cx + 40, bot - 68),
+				Vector2(cx + 58, bot - 44),
+				Vector2(cx + 68, bot),
+			])
+			draw_colored_polygon(cardigan, charcoal_mid)
+			var blouse := PackedVector2Array([
+				Vector2(cx - 22, bot - 78),
+				Vector2(cx + 22, bot - 78),
+				Vector2(cx + 14, bot - 42),
+				Vector2(cx, bot - 30),
+				Vector2(cx - 14, bot - 42),
+			])
+			draw_colored_polygon(blouse, chalk)
+			draw_arc(Vector2(cx - 13, bot - 72), 14.0, 0.15, PI * 0.95, 16, sil, 2.0)
+			draw_arc(Vector2(cx + 13, bot - 72), 14.0, 0.05, PI * 0.85, 16, sil, 2.0)
+			draw_circle(Vector2(cx, bot - 54), 5.0, ThemeScript.BRASS_PRIMARY)
+			draw_circle(Vector2(cx, bot - 54), 2.5, ThemeScript.BRASS_HOVER)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 42, bot - 64),
+				Vector2(cx - 28, bot - 64),
+				Vector2(cx - 32, bot),
+				Vector2(cx - 50, bot),
+			]), sil)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx + 28, bot - 64),
+				Vector2(cx + 42, bot - 64),
+				Vector2(cx + 50, bot),
+				Vector2(cx + 32, bot),
+			]), sil)
+			draw_rect(Rect2(cx - 11, bot - 106, 22, 34), skin_k, true)
+			draw_circle(Vector2(cx + 30, bot - 130), 21.0, sil)
+			draw_arc(Vector2(cx + 30, bot - 130), 16.0, -PI * 0.8, PI * 0.25, 16, charcoal_soft, 2.2)
+			draw_circle(Vector2(cx - 2, bot - 144), 34.0, sil)
+			draw_circle(Vector2(cx - 24, bot - 128), 6.0, skin_k)
+			draw_circle(Vector2(cx + 20, bot - 128), 5.5, skin_k)
+			var face_k := PackedVector2Array([
+				Vector2(cx - 23, bot - 150),
+				Vector2(cx - 21, bot - 122),
+				Vector2(cx - 12, bot - 103),
+				Vector2(cx - 1, bot - 97),
+				Vector2(cx + 10, bot - 103),
+				Vector2(cx + 19, bot - 122),
+				Vector2(cx + 21, bot - 148),
+			])
+			draw_colored_polygon(face_k, skin_k_light)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 1, bot - 146),
+				Vector2(cx + 21, bot - 148),
+				Vector2(cx + 19, bot - 122),
+				Vector2(cx + 10, bot - 103),
+				Vector2(cx - 1, bot - 97),
+			]), skin_k)
+			var hair_wave := PackedVector2Array([
+				Vector2(cx - 33, bot - 134),
+				Vector2(cx - 32, bot - 166),
+				Vector2(cx - 14, bot - 181),
+				Vector2(cx + 16, bot - 179),
+				Vector2(cx + 32, bot - 160),
+				Vector2(cx + 34, bot - 130),
+				Vector2(cx + 19, bot - 142),
+				Vector2(cx - 3, bot - 154),
+				Vector2(cx - 22, bot - 142),
+			])
+			draw_colored_polygon(hair_wave, sil)
+			draw_line(Vector2(cx - 16, bot - 169), Vector2(cx + 14, bot - 167), charcoal_soft, 2.4)
+			draw_line(Vector2(cx - 15, bot - 137), Vector2(cx - 6, bot - 138), sil, 1.8)
+			draw_line(Vector2(cx + 4, bot - 138), Vector2(cx + 13, bot - 137), sil, 1.8)
+			draw_line(Vector2(cx - 14, bot - 132), Vector2(cx - 7, bot - 132), sil, 2.0)
+			draw_line(Vector2(cx + 5, bot - 132), Vector2(cx + 12, bot - 132), sil, 2.0)
+			draw_line(Vector2(cx - 1, bot - 130), Vector2(cx - 2, bot - 119), Color("#635A50"), 1.6)
+			draw_line(Vector2(cx - 6, bot - 111), Vector2(cx + 4, bot - 111), Color("#5E4B44"), 2.0)
+			draw_circle(Vector2(cx - 23, bot - 119), 2.8, ThemeScript.BRASS_HOVER)
+		elif variant == "georg":
+			var skin_g := Color("#7E7367")
+			var skin_g_light := Color("#A89C8C")
+			for h_i in range(7):
+				var hx: float = 12.0 + float(h_i) * 26.0
+				draw_line(Vector2(hx, 24.0), Vector2(hx + 16.0, 96.0), Color(0.28, 0.24, 0.20, 0.14), 1.6)
+			var jacket := PackedVector2Array([
+				Vector2(cx - 84, bot),
+				Vector2(cx - 76, bot - 60),
+				Vector2(cx - 56, bot - 80),
+				Vector2(cx - 24, bot - 88),
+				Vector2(cx + 24, bot - 88),
+				Vector2(cx + 56, bot - 80),
+				Vector2(cx + 76, bot - 60),
+				Vector2(cx + 84, bot),
+			])
+			draw_colored_polygon(jacket, sil)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 28, bot - 88),
+				Vector2(cx + 28, bot - 88),
+				Vector2(cx + 22, bot - 48),
+				Vector2(cx - 22, bot - 48),
+			]), charcoal_mid)
+			draw_arc(Vector2(cx, bot - 78), 24.0, 0.0, PI, 20, chalk, 4.0)
+			draw_arc(Vector2(cx, bot - 78), 24.0, 0.0, PI, 20, charcoal_soft, 1.8)
+			draw_line(Vector2(cx - 48, bot - 42), Vector2(cx - 18, bot - 42), charcoal_soft, 2.0)
+			draw_rect(Rect2(cx - 46, bot - 42, 26, 28), charcoal_mid, false, 1.8)
+			draw_circle(Vector2(cx - 33, bot - 34), 2.5, ThemeScript.BRASS_SHADOW)
+			draw_line(Vector2(cx, bot - 50), Vector2(cx, bot), charcoal_soft, 2.0)
+			draw_circle(Vector2(cx + 10, bot - 34), 3.0, chalk)
+			draw_circle(Vector2(cx + 10, bot - 14), 3.0, chalk)
+			draw_rect(Rect2(cx - 17, bot - 108, 34, 28), skin_g, true)
+			draw_circle(Vector2(cx - 29, bot - 134), 7.5, skin_g_light)
+			draw_circle(Vector2(cx + 29, bot - 134), 7.5, skin_g)
+			var face_g := PackedVector2Array([
+				Vector2(cx - 27, bot - 154),
+				Vector2(cx - 24, bot - 178),
+				Vector2(cx - 10, bot - 188),
+				Vector2(cx + 12, bot - 188),
+				Vector2(cx + 25, bot - 178),
+				Vector2(cx + 27, bot - 154),
+				Vector2(cx + 24, bot - 110),
+				Vector2(cx + 11, bot - 96),
+				Vector2(cx - 11, bot - 96),
+				Vector2(cx - 24, bot - 110),
+			])
+			draw_colored_polygon(face_g, skin_g_light)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx, bot - 188),
+				Vector2(cx + 12, bot - 188),
+				Vector2(cx + 25, bot - 178),
+				Vector2(cx + 27, bot - 154),
+				Vector2(cx + 24, bot - 110),
+				Vector2(cx + 11, bot - 96),
+				Vector2(cx, bot - 96),
+			]), skin_g)
+			var hair_g := PackedVector2Array([
+				Vector2(cx - 30, bot - 146),
+				Vector2(cx - 28, bot - 176),
+				Vector2(cx - 14, bot - 191),
+				Vector2(cx + 14, bot - 191),
+				Vector2(cx + 28, bot - 176),
+				Vector2(cx + 30, bot - 146),
+				Vector2(cx + 24, bot - 158),
+				Vector2(cx + 18, bot - 166),
+				Vector2(cx - 18, bot - 166),
+				Vector2(cx - 24, bot - 158),
+			])
+			draw_colored_polygon(hair_g, sil)
+			draw_line(Vector2(cx - 16, bot - 179), Vector2(cx + 14, bot - 181), charcoal_soft, 2.2)
+			draw_line(Vector2(cx - 19, bot - 150), Vector2(cx - 6, bot - 148), sil, 2.8)
+			draw_line(Vector2(cx + 6, bot - 148), Vector2(cx + 19, bot - 150), sil, 2.8)
+			draw_line(Vector2(cx - 17, bot - 142), Vector2(cx - 8, bot - 142), sil, 2.4)
+			draw_line(Vector2(cx + 8, bot - 142), Vector2(cx + 17, bot - 142), sil, 2.4)
+			draw_line(Vector2(cx, bot - 142), Vector2(cx - 2, bot - 129), Color("#5B5248"), 2.0)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 18, bot - 121),
+				Vector2(cx - 5, bot - 125),
+				Vector2(cx + 5, bot - 125),
+				Vector2(cx + 18, bot - 121),
+				Vector2(cx + 13, bot - 115),
+				Vector2(cx - 13, bot - 115),
+			]), sil)
+			var beard_g := PackedVector2Array([
+				Vector2(cx - 25, bot - 120),
+				Vector2(cx - 18, bot - 114),
+				Vector2(cx - 11, bot - 107),
+				Vector2(cx, bot - 104),
+				Vector2(cx + 11, bot - 107),
+				Vector2(cx + 18, bot - 114),
+				Vector2(cx + 25, bot - 120),
+				Vector2(cx + 24, bot - 108),
+				Vector2(cx + 11, bot - 95),
+				Vector2(cx - 11, bot - 95),
+				Vector2(cx - 24, bot - 108),
+			])
+			draw_colored_polygon(beard_g, Color("#342E29"))
+			draw_line(Vector2(cx - 7, bot - 110), Vector2(cx + 7, bot - 110), Color("#63594F"), 1.6)
+		elif variant == "erich":
+			var skin_e := Color("#888076")
+			var skin_e_light := Color("#B5ACA0")
+			for h_i in range(8):
+				var hx: float = 10.0 + float(h_i) * 24.0
+				draw_line(Vector2(hx, 8.0), Vector2(hx - 20.0, 108.0), Color(0.24, 0.22, 0.20, 0.14), 1.3)
+			var coat := PackedVector2Array([
+				Vector2(cx - 78, bot),
+				Vector2(cx - 70, bot - 58),
+				Vector2(cx - 46, bot - 82),
+				Vector2(cx - 22, bot - 90),
+				Vector2(cx + 22, bot - 90),
+				Vector2(cx + 46, bot - 82),
+				Vector2(cx + 70, bot - 58),
+				Vector2(cx + 78, bot),
+			])
+			draw_colored_polygon(coat, charcoal_mid)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 56, bot - 78),
+				Vector2(cx - 32, bot - 86),
+				Vector2(cx - 34, bot - 70),
+				Vector2(cx - 60, bot - 62),
+			]), sil)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx + 56, bot - 78),
+				Vector2(cx + 32, bot - 86),
+				Vector2(cx + 34, bot - 70),
+				Vector2(cx + 60, bot - 62),
+			]), sil)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 18, bot - 92),
+				Vector2(cx + 18, bot - 92),
+				Vector2(cx + 8, bot - 38),
+				Vector2(cx - 8, bot - 38),
+			]), chalk)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 4, bot - 86),
+				Vector2(cx + 4, bot - 86),
+				Vector2(cx + 6, bot - 48),
+				Vector2(cx, bot - 38),
+				Vector2(cx - 6, bot - 48),
+			]), Color("#3A4750"))
+			var collar_l := PackedVector2Array([
+				Vector2(cx - 48, bot - 76),
+				Vector2(cx - 36, bot - 116),
+				Vector2(cx - 16, bot - 108),
+				Vector2(cx - 16, bot - 68),
+			])
+			var collar_r := PackedVector2Array([
+				Vector2(cx + 48, bot - 76),
+				Vector2(cx + 36, bot - 116),
+				Vector2(cx + 16, bot - 108),
+				Vector2(cx + 16, bot - 68),
+			])
+			draw_colored_polygon(collar_l, sil)
+			draw_colored_polygon(collar_r, sil)
+			draw_line(Vector2(cx - 36, bot - 116), Vector2(cx - 16, bot - 108), chalk, 1.8)
+			draw_line(Vector2(cx + 36, bot - 116), Vector2(cx + 16, bot - 108), chalk, 1.8)
+			draw_line(Vector2(cx - 44, bot - 76), Vector2(cx - 12, bot), sil, 2.5)
+			draw_line(Vector2(cx + 44, bot - 76), Vector2(cx + 12, bot), sil, 2.5)
+			draw_circle(Vector2(cx - 18, bot - 34), 3.2, ThemeScript.BRASS_SHADOW)
+			draw_circle(Vector2(cx + 18, bot - 34), 3.2, ThemeScript.BRASS_SHADOW)
+			draw_rect(Rect2(cx - 13, bot - 112, 26, 26), skin_e, true)
+			draw_circle(Vector2(cx - 26, bot - 138), 6.5, skin_e_light)
+			draw_circle(Vector2(cx + 26, bot - 138), 6.5, skin_e)
+			var face_e := PackedVector2Array([
+				Vector2(cx - 24, bot - 154),
+				Vector2(cx - 22, bot - 178),
+				Vector2(cx - 4, bot - 190),
+				Vector2(cx + 16, bot - 186),
+				Vector2(cx + 25, bot - 172),
+				Vector2(cx + 24, bot - 140),
+				Vector2(cx + 16, bot - 114),
+				Vector2(cx, bot - 102),
+				Vector2(cx - 16, bot - 114),
+				Vector2(cx - 24, bot - 140),
+			])
+			draw_colored_polygon(face_e, skin_e_light)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx, bot - 190),
+				Vector2(cx + 16, bot - 186),
+				Vector2(cx + 25, bot - 172),
+				Vector2(cx + 24, bot - 140),
+				Vector2(cx + 16, bot - 114),
+				Vector2(cx, bot - 102),
+			]), skin_e)
+			var erich_hair := PackedVector2Array([
+				Vector2(cx - 27, bot - 146),
+				Vector2(cx - 27, bot - 180),
+				Vector2(cx - 10, bot - 197),
+				Vector2(cx + 18, bot - 195),
+				Vector2(cx + 32, bot - 177),
+				Vector2(cx + 26, bot - 146),
+				Vector2(cx + 14, bot - 165),
+				Vector2(cx - 10, bot - 161),
+			])
+			draw_colored_polygon(erich_hair, sil)
+			draw_line(Vector2(cx - 18, bot - 184), Vector2(cx + 14, bot - 187), charcoal_soft, 2.2)
+			draw_line(Vector2(cx - 16, bot - 148), Vector2(cx - 5, bot - 146), sil, 2.2)
+			draw_line(Vector2(cx + 5, bot - 146), Vector2(cx + 16, bot - 148), sil, 2.2)
+			draw_line(Vector2(cx - 14, bot - 140), Vector2(cx - 6, bot - 140), sil, 2.2)
+			draw_line(Vector2(cx + 6, bot - 140), Vector2(cx + 14, bot - 140), sil, 2.2)
+			draw_line(Vector2(cx, bot - 140), Vector2(cx - 2, bot - 127), Color("#625B53"), 1.8)
+			draw_line(Vector2(cx - 6, bot - 118), Vector2(cx + 6, bot - 119), Color("#594E48"), 1.8)
 		else:
 			var shoulders_d := PackedVector2Array([
 				Vector2(cx - 76, bot),
@@ -1626,3 +1939,5 @@ class PortraitSilhouette extends Control:
 			draw_line(Vector2(cx - 22, bot - 158), Vector2(cx + 22, bot - 158), ThemeScript.PAPER_BORDER, 2.0)
 			draw_line(Vector2(cx - 16, bot - 134), Vector2(cx - 6, bot - 134), ThemeScript.PAPER_BORDER, 2.0)
 			draw_line(Vector2(cx + 6, bot - 134), Vector2(cx + 16, bot - 134), ThemeScript.PAPER_BORDER, 2.0)
+
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

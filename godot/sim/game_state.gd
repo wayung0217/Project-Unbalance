@@ -49,6 +49,7 @@ var has_deputy_index_tabs: bool = true
 var overtime_used: bool = false
 var night_locked_by_overtime: bool = false
 var night_choice_id: String = ""
+var night_memo_text: String = ""
 
 var last_inflation_index: float = SimConst.INFLATION_BASE
 var last_ration_rate: float = SimConst.RATION_MAX
@@ -74,6 +75,9 @@ func _init() -> void:
 		SimConst.TRUST_CHAR_BERG: 0,
 		SimConst.TRUST_CHAR_MARTIN: 0,
 		SimConst.TRUST_CHAR_DIETRICH: 0,
+		SimConst.TRUST_CHAR_KLARA: 0,
+		SimConst.TRUST_CHAR_GEORG: 0,
+		SimConst.TRUST_CHAR_ERICH: 0,
 	}
 	budget_alloc_ratios = SimConst.DEFAULT_BUDGET_ALLOC_RATIOS.duplicate(true)
 
@@ -156,6 +160,7 @@ func to_dict() -> Dictionary:
 		"overtime_used": overtime_used,
 		"night_locked_by_overtime": night_locked_by_overtime,
 		"night_choice_id": night_choice_id,
+		"night_memo_text": night_memo_text,
 		"last_inflation_index": last_inflation_index,
 		"last_ration_rate": last_ration_rate,
 		"last_family_expense_rm": last_family_expense_rm,
@@ -215,7 +220,14 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	s.faction_s = (data.get("faction_s", {}) as Dictionary).duplicate(true)
 	s.character_trust = {}
 	var raw_trust: Dictionary = data.get("character_trust", {})
-	for char_key in [SimConst.TRUST_CHAR_BERG, SimConst.TRUST_CHAR_MARTIN, SimConst.TRUST_CHAR_DIETRICH]:
+	for char_key in [
+		SimConst.TRUST_CHAR_BERG,
+		SimConst.TRUST_CHAR_MARTIN,
+		SimConst.TRUST_CHAR_DIETRICH,
+		SimConst.TRUST_CHAR_KLARA,
+		SimConst.TRUST_CHAR_GEORG,
+		SimConst.TRUST_CHAR_ERICH,
+	]:
 		s.character_trust[char_key] = int(raw_trust.get(char_key, 0))
 	for extra_key in raw_trust.keys():
 		var k_str: String = str(extra_key)
@@ -233,6 +245,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	s.overtime_used = bool(data.get("overtime_used", false))
 	s.night_locked_by_overtime = bool(data.get("night_locked_by_overtime", false))
 	s.night_choice_id = str(data.get("night_choice_id", ""))
+	s.night_memo_text = str(data.get("night_memo_text", ""))
 	s.last_inflation_index = float(data.get("last_inflation_index", SimConst.INFLATION_BASE))
 	s.last_ration_rate = float(data.get("last_ration_rate", SimConst.RATION_MAX))
 	s.last_family_expense_rm = float(data.get("last_family_expense_rm", 0.0))
