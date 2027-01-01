@@ -78,3 +78,10 @@
 - 移除獨立「派馬丁協查」按鈕，將 `DISPATCH_RUHR_AUDIT` 併入 `102 馬丁` 電話三選一互斥選項（`05_phone_dialogues.json`），派查耗時 40 分鐘並將密查便條送入卷宗櫃與案頭，選任一項後本季 102 即完成不可重覆操作。
 - 新增跨視角時間推進鐘面回饋：掛鐘與懷錶指針平滑撥動並泛起短暫黃銅光暈，右上角浮出 1.8 秒自動淡出之暖銅提示條（附同步小鐘圖示與自然中文，無括號數字）。
 - 擴充無頭測試至 37 組全綠、紅線靜態掃描 0 violations，完成 `1920×1080` 與 `1280×720` 共 24 張雙解析度截圖目視檢查，同步更新 `docs/REPO_MAP.md` 與 `docs/TEST_GUIDE.md`。
+
+## Stage 5：多季推進底盤 ＋ Q1 馬丁分步實體教學 ＋ 1938 Q2 完整可玩
+- 建立 Q2–Q4 共通多季推進底盤：`SimConstants` 納入季別資料路徑對照表，`GameState` 擴充並完整序列化 `tutorial_completed`、`desk_gifts` 與 `character_trust`（新增 `schmidt`、`lehmann`），`GameSession` 實作 `advance_to_next_quarter()` 與依存檔季別自動還原資料檔。
+- 將 102 馬丁現場協查、紅筆取證與移送查辦全面資料驅動化（`deputy_audit_config`），並新增跨季抽屜道具解鎖與中繼查詢（含 `can_place_on_desk` 預留 Q3 證物上桌）。
+- 實作 Q1 馬丁非阻斷式 8 步實體教學便條（`godot/ui/tutorial_coach.gd`＋`08_tutorial_coach.json`），附黃銅微亮框與「略過教學」按鈕；案頭與 18:00 總帳採緊湊佈局零遮擋。
+- 完成 1938 Q2 全套 6 份鎖稿敘事 JSON（`q2_data.json`＋`godot/data/narrative/q2/`）：Q2《柏林晨報》、五部門切餅、`RFM-1938-RAL-011`／`WAR-007`／`RAL-002`／`RAL-011-A` 查核鏈、102 派查 `DISPATCH_RAIL_AUDIT`、以及《柏林之夜》施密特（後巷小酒館，清白版解鎖《1936 帝國基準物價手抄索引卡》）與萊曼醫師（市立醫院，回應 Q1 醫院修繕處置）兩條 RPG 演出與對應 2D 向量美術；卷宗櫃擴充 `RAL 鐵路總局` 抽屜、季末回執加入「進入下一季」按鈕。
+- 擴充無頭測試至 42 組全綠、紅線靜態掃描 0 violations，完成 `1920×1080` 與 `1280×720` 共 34 張雙解析度實機截圖目視檢查（修正教學便條緊湊模式與過期提示條遮擋），同步更新 `docs/REPO_MAP.md` 與 `docs/TEST_GUIDE.md`。

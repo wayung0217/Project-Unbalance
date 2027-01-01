@@ -1,0 +1,132 @@
+{
+  "prosecute_feedback": {
+    "unproven_doc_note": "審計院退件：未附紅筆比對憑證，移送不予受理，記失職一次",
+    "unproven_notice_short": "退件警誡",
+    "unproven_notice_title": "無證移送退件警誡單",
+    "unproven_notice_body": "帝國審計院第二複核庭海因里希・迪特里希簽發：本案因缺乏紅筆比對憑證，遭第二複核庭退回不予受理，記失職一次。請於再行移送前務必備妥實證底單。",
+    "baseline_doc_note": "審計院覆函：機車頭每輛 18.5 萬馬克與去年基準相符，未見單價浮報，退回補具他項實證",
+    "baseline_notice_short": "退回補證",
+    "baseline_notice_title": "鐵路局機車頭核價覆函",
+    "baseline_notice_body": "帝國審計院第二複核庭覆函：德奧併軌機車頭單價每輛 18.5 萬馬克與 1937 年度基準表相符，尚未構成浮報要件，請補具機務處原始開支明細後再議。",
+    "kickback_doc_note": "已附鐵路局機務處內部抄件移送審計院正式立案，追回混報之 1.5 億馬克",
+    "kickback_notice_short": "立案查辦",
+    "kickback_notice_title": "鐵路局公務專列混報立案通報",
+    "kickback_notice_body": "帝國審計院第二複核庭通報：憑機務處內部抄件揭發首長公務專列裝潢費混入機車頭科目報銷，本案已正式立案查辦，追回混報之 1.5 億馬克。"
+  },
+  "deputy_audit_copy_doc": {
+    "doc_id": "RFM-1938-RAL-011-A",
+    "department_id": "RAL",
+    "title": "鐵路局機務處內部抄件：南向幹線公務專列裝潢明細",
+    "category_label": "馬丁手寫密查",
+    "private_note": "機務處的老書記跟我是同鄉，只肯借我抄兩行。他說那批紅木車廂和沿線行館修繕，上頭交代全部塞進機車頭科目報銷。",
+    "fields": {
+      "misclassified_detail": {
+        "label": "混報科目明細",
+        "value": "首長公務專列裝潢與沿線行館修繕",
+        "value_text": "各部會首長公務專列紅木裝潢與沿線行館修繕，共計 1.5 億馬克"
+      },
+      "original_account": {
+        "label": "實際入帳歸屬",
+        "value": "各部會行政交際費",
+        "value_text": "原屬各部會行政交際費，經口頭批示併入德奧併軌機車頭統籌案"
+      }
+    }
+  },
+  "archive_docs": [
+    {
+      "doc_id": "RFM-1937-RAL-002",
+      "department_id": "RAL",
+      "title": "1937 年度帝國鐵路局重型機車頭與幹線號誌核價基準表",
+      "category_label": "鐵路局年度採購基準",
+      "fields": {
+        "locomotive_unit_price": {
+          "label": "重型貨運機車頭基準價",
+          "value": 18.5,
+          "value_text": "每輛 18.5 萬馬克"
+        },
+        "scope_note": {
+          "label": "基準表涵蓋範圍",
+          "value": "不含公務專列與行館裝潢",
+          "value_text": "僅列載幹線機車頭與號誌硬體基準價，未含公務專列與行館裝潢項目"
+        }
+      }
+    }
+  ],
+  "desk_documents": [
+    {
+      "doc_id": "RFM-1938-RAL-011",
+      "department_id": "RAL",
+      "faction_id": "RAIL",
+      "title": "德奧併軌全國幹線號誌統一與重型貨運機車頭緊急採購統籌案",
+      "sample_title": "附表二：南向幹線重型機車頭與附屬車廂採購明細",
+      "presenter_name": "帝國鐵路局採購處長",
+      "requested_amount_b": 18.0,
+      "reduced_amount_b": 16.5,
+      "overcharge_total_b": 1.5,
+      "has_flaw": true,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_WITH_FAKE",
+      "fields": {
+        "locomotive_unit_price": {
+          "label": "重型貨運機車頭單價",
+          "value": 18.5,
+          "value_text": "每輛 18.5 萬馬克，共採購 420 輛"
+        },
+        "special_cars_misc": {
+          "label": "附屬特種車廂與沿線設施項",
+          "value": 1.5,
+          "value_text": "列支 1.5 億馬克，註記「併軌號誌機房與調度公務車廂整備」"
+        }
+      },
+      "audit_evidence_match": {
+        "field_a": "special_cars_misc",
+        "ref_id": "RFM-1938-RAL-011-A",
+        "field_b": "misclassified_detail",
+        "summary": "對照 RFM-1938-RAL-011-A 機務處內部抄件，鐵路局將 1.5 億馬克首長公務專列裝潢與沿線行館修繕費混入戰備機車頭科目報銷，核減後本案應撥 16.5 億馬克。"
+      },
+      "stamp_texts": {
+        "approve": "全額放行 18 億馬克，德奧併軌採購按原表撥付國庫現金。",
+        "reduce": "憑機務處內部抄件剔除混報之 1.5 億馬克，實撥 16.5 億馬克。",
+        "reject": "駁回整份德奧併軌採購統籌案，本季不予動支國庫現金。",
+        "prosecute": "附紅筆實證移送帝國審計院第二複核庭立案查辦科目混報。",
+        "grey_pen": "以灰色鋼筆轉列併軌特別整備科目存查，灰墨批註隨卷歸檔。"
+      }
+    },
+    {
+      "doc_id": "RFM-1938-WAR-007",
+      "department_id": "WAR",
+      "faction_id": "WALTER",
+      "title": "陸軍各軍區預備役夏季野營演習油料與工兵器材補充統籌撥款",
+      "sample_title": "附表一：第三軍區夏季演訓油料與浮橋工兵配額",
+      "presenter_name": "弗里德里希・馮・瓦爾特（陸軍總司令部軍需總監）",
+      "requested_amount_b": 22.0,
+      "reduced_amount_b": 22.0,
+      "overcharge_total_b": 0.0,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_CLEAN",
+      "fields": {
+        "diesel_unit_price": {
+          "label": "軍用柴油核定價",
+          "value": 210,
+          "value_text": "每噸 210 馬克，符合 1938 年軍需統購牌價"
+        },
+        "engineer_batch_total": {
+          "label": "預備役工兵器材批次",
+          "value": 22,
+          "value_text": "核定 22 億馬克，附陸軍總司令部正式核簽印鑑"
+        }
+      },
+      "audit_evidence_match": {},
+      "stamp_texts": {
+        "approve": "照數核撥 22 億馬克，各軍區夏季演訓油料與工兵器材如期發放。",
+        "reduce": "強行核減陸軍夏季演訓撥款，陸軍總司令部將另函質詢欠額。",
+        "reject": "駁回陸軍夏季演訓統籌撥款，軍需總監處立即向總理府呈報。",
+        "prosecute": "無實證移送合規軍需撥款，審計院依規退件並記失職一次。",
+        "grey_pen": "以灰色鋼筆改列國防預備金暫付款，灰墨批註留存卷宗。"
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ const BerlinNightViewScript = preload("res://ui/berlin_night_view.gd")
 const PrologueViewScript = preload("res://ui/prologue_view.gd")
 const MartinBriefingViewScript = preload("res://ui/martin_briefing_view.gd")
 const SaveLoadPanelScript = preload("res://ui/save_load_panel.gd")
+const TutorialCoachScript = preload("res://ui/tutorial_coach.gd")
 
 var session: SessionScript
 var _world_host: Control
@@ -77,6 +78,15 @@ var _system_menu_overlay: ColorRect
 var _ledger_overlay: LedgerViewScript
 var _berlin_night_overlay: BerlinNightViewScript
 var _save_load_overlay: SaveLoadPanelScript
+var _tutorial_coach: TutorialCoachScript
+
+var _doc_paper_date_lbl: Label
+var _doc_paper_head_lbl: Label
+var _doc_paper_brief_lbl: Label
+var _ledger_budget_header_note_lbl: Label
+var _budget_rows_box: VBoxContainer
+var _dossier_doc_btns_box: HBoxContainer
+var _drawer_grid: GridContainer
 
 var _review_desk_area: Control
 var _red_pencil_overlay: RedPencilOverlayScript
@@ -153,6 +163,7 @@ func _ready() -> void:
 	_build_world_host()
 	_build_guide_bars()
 	_build_focus_layer()
+	_build_tutorial_coach()
 	_build_system_menu_overlay()
 	_build_toast()
 	_build_clock_feedback_banner()
@@ -450,6 +461,7 @@ func set_camera_view(head_up: bool, instant: bool = false) -> void:
 		_camera_tween.set_ease(Tween.EASE_OUT)
 		_camera_tween.tween_property(_world_host, "position:y", target_y, 0.34)
 	_update_guide_bars()
+	_evaluate_tutorial_coach()
 
 
 func _update_guide_bars() -> void:
@@ -532,6 +544,7 @@ func _build_focus_layer() -> void:
 	_berlin_night_overlay.night_option_selected.connect(_on_night_option_selected)
 	_berlin_night_overlay.open_save_requested.connect(open_save_load)
 	_berlin_night_overlay.restart_requested.connect(_on_restart_quarter)
+	_berlin_night_overlay.advance_quarter_requested.connect(_on_advance_next_quarter)
 	_focus_layer.add_child(_berlin_night_overlay)
 
 	_save_load_overlay = SaveLoadPanelScript.new()
@@ -541,6 +554,332 @@ func _build_focus_layer() -> void:
 	_save_load_overlay.delete_slot_requested.connect(_on_delete_slot_requested)
 	_save_load_overlay.close_requested.connect(_on_save_load_closed)
 	add_child(_save_load_overlay)
+
+
+func _build_tutorial_coach() -> void:
+	_tutorial_coach = TutorialCoachScript.new()
+	_tutorial_coach.z_index = 65
+	_tutorial_coach.skip_requested.connect(_on_skip_tutorial_requested)
+	_tutorial_coach.configure(session.get_tutorial_coach_data())
+	add_child(_tutorial_coach)
+
+
+func _on_skip_tutorial_requested() -> void:
+	session.mark_tutorial_completed()
+	if _tutorial_coach != null:
+		_tutorial_coach.hide_coach()
+	_show_toast("已略過教學")
+
+
+func _evaluate_tutorial_coach() -> void:
+	if _tutorial_coach == null:
+		return
+	var st = session.get_state()
+	if st.quarter_index != 1 or bool(st.tutorial_completed) or _sys_menu_open or (_save_load_overlay != null and _save_load_overlay.visible):
+		_tutorial_coach.hide_coach()
+		return
+	if st.phase == SimConst.PHASE_LEDGER_SETTLEMENT:
+		if _ledger_overlay != null and _ledger_overlay.visible:
+			_tutorial_coach.update_step("BALANCE_LEDGER", Rect2(), Vector2(170.0, 6.0), 1200.0, true)
+		elif not _focus_open:
+			var l_rect: Rect2 = _ledger_prop.get_global_rect() if _ledger_prop != null else Rect2()
+			_tutorial_coach.update_step("BALANCE_LEDGER", l_rect, Vector2(60.0, 82.0), 980.0, false)
+		else:
+			_tutorial_coach.hide_coach()
+		return
+	if st.phase != SimConst.PHASE_DESK_REVIEW:
+		_tutorial_coach.hide_coach()
+		return
+	if _prologue_overlay.visible or _martin_briefing_overlay.visible or _handover_intro_overlay.visible or _morning_paper_overlay.visible or _budget_overlay.visible or _filing_overlay.visible or _berlin_night_overlay.visible:
+		_tutorial_coach.hide_coach()
+		return
+
+	var ind_ds: Dictionary = st.document_states.get("RFM-1938-IND-004", {})
+	var ber_ds: Dictionary = st.document_states.get("RFM-1938-BER-002", {})
+	var ind_stamped: bool = str(ind_ds.get("status", "PENDING")) == "STAMPED"
+	var ber_stamped: bool = str(ber_ds.get("status", "PENDING")) == "STAMPED"
+	var ind_evidence: bool = bool(ind_ds.get("evidence_found", false))
+	var ind_opened: bool = _open_cards.has("RFM-1938-IND-004")
+	var base_pulled: bool = st.pulled_archive_docs.has(SimConst.Q1_BASELINE_ARCHIVE_DOC_ID)
+	var base_opened: bool = _open_cards.has(SimConst.Q1_BASELINE_ARCHIVE_DOC_ID)
+	var call_102_key: String = "%d_%s_102" % [st.quarter_index, st.phase]
+	var called_102: bool = st.phone_call_log.has(call_102_key)
+
+	var step_id: String = ""
+	var hl_rect := Rect2()
+	var note_pos := Vector2(36.0, 816.0)
+	var note_w: float = 1080.0
+	var use_compact: bool = false
+
+	if not ind_stamped:
+		if not base_pulled and not ind_opened:
+			step_id = "OPEN_FIRST_DOC"
+			if _dossier_overlay.visible:
+				var btn1 := _dossier_doc_btns_box.find_child("OpenDocBtn_RFM-1938-IND-004", true, false) as Control
+				hl_rect = btn1.get_global_rect() if btn1 != null else Rect2()
+				note_pos = Vector2(36.0, 818.0)
+				use_compact = true
+			elif not _focus_open and not _is_head_up:
+				hl_rect = _pending_tray_prop.get_global_rect() if _pending_tray_prop != null else Rect2()
+				note_pos = Vector2(880.0, 76.0)
+				note_w = 880.0
+			elif not _focus_open and _is_head_up:
+				hl_rect = _view_guide_down_btn.get_global_rect() if _view_guide_down_btn != null else Rect2()
+				note_pos = Vector2(56.0, 848.0)
+				note_w = 760.0
+		elif not base_pulled and ind_opened:
+			step_id = "PULL_ARCHIVE"
+			if _archive_overlay.visible:
+				var pull_btn := _archive_list_box.find_child("PullArchiveBtn_RFM-1937-IND-001", true, false) as Control
+				hl_rect = pull_btn.get_global_rect() if pull_btn != null else Rect2()
+				note_pos = Vector2(450.0, 836.0)
+				note_w = 1020.0
+			elif _dossier_overlay.visible:
+				var cab_btn := _dossier_overlay.find_child("OpenCabinetFromDeskBtn", true, false) as Control
+				hl_rect = cab_btn.get_global_rect() if cab_btn != null else Rect2()
+				note_pos = Vector2(36.0, 818.0)
+				note_w = 1140.0
+				use_compact = true
+			elif not _focus_open and _is_head_up:
+				hl_rect = _archive_prop.get_global_rect() if _archive_prop != null else Rect2()
+				note_pos = Vector2(56.0, 848.0)
+			elif not _focus_open and not _is_head_up:
+				hl_rect = _view_guide_up_btn.get_global_rect() if _view_guide_up_btn != null else Rect2()
+				note_pos = Vector2(880.0, 76.0)
+				note_w = 880.0
+		elif base_pulled and (_is_head_up and not _focus_open or not _dossier_overlay.visible or not ind_opened or not base_opened):
+			if _phone_overlay.visible:
+				if ind_evidence and not called_102:
+					step_id = "CALL_MARTIN_102"
+					var ext_btn := _phone_overlay.find_child("ExtBtn_102", true, false) as Control
+					hl_rect = ext_btn.get_global_rect() if ext_btn != null else Rect2()
+					note_pos = Vector2(460.0, 882.0)
+					note_w = 1000.0
+				else:
+					_tutorial_coach.hide_coach()
+					return
+			else:
+				step_id = "ARRANGE_DESK"
+				if _is_head_up and not _focus_open:
+					hl_rect = _view_guide_down_btn.get_global_rect() if _view_guide_down_btn != null else Rect2()
+					note_pos = Vector2(56.0, 848.0)
+					note_w = 760.0
+				elif not _focus_open:
+					hl_rect = _pending_tray_prop.get_global_rect() if _pending_tray_prop != null else Rect2()
+					note_pos = Vector2(880.0, 76.0)
+					note_w = 880.0
+				else:
+					var ob := _dossier_doc_btns_box.find_child("OpenDocBtn_RFM-1938-IND-004", true, false) as Control
+					hl_rect = ob.get_global_rect() if ob != null else Rect2()
+					note_pos = Vector2(36.0, 818.0)
+					use_compact = true
+		elif not ind_evidence:
+			step_id = "RED_PENCIL_LINK"
+			hl_rect = _red_pencil_btn.get_global_rect() if (_red_pencil_btn != null and _stamp_dock.visible) else Rect2()
+			note_pos = Vector2(36.0, 818.0)
+			note_w = 1140.0
+			use_compact = true
+		elif not called_102:
+			step_id = "CALL_MARTIN_102"
+			if _phone_overlay.visible:
+				var ext_btn2 := _phone_overlay.find_child("ExtBtn_102", true, false) as Control
+				hl_rect = ext_btn2.get_global_rect() if ext_btn2 != null else Rect2()
+				note_pos = Vector2(460.0, 882.0)
+				note_w = 1000.0
+			elif not _focus_open and not _is_head_up:
+				hl_rect = _phone_prop.get_global_rect() if _phone_prop != null else Rect2()
+				note_pos = Vector2(880.0, 76.0)
+				note_w = 880.0
+			else:
+				var back_btn := _dossier_overlay.find_child("BackToOfficeBtn", true, false) as Control
+				hl_rect = back_btn.get_global_rect() if back_btn != null else Rect2()
+				note_pos = Vector2(36.0, 818.0)
+				note_w = 1140.0
+				use_compact = true
+		else:
+			step_id = "STAMP_FIRST_DOC"
+			hl_rect = _stamp_dock.get_global_rect() if _stamp_dock.visible else Rect2()
+			note_pos = Vector2(36.0, 818.0)
+			note_w = 1140.0
+			use_compact = true
+	elif not ber_stamped:
+		step_id = "REVIEW_CLEAN_DOC"
+		if _dossier_overlay.visible:
+			var ber_btn := _dossier_doc_btns_box.find_child("OpenDocBtn_RFM-1938-BER-002", true, false) as Control
+			hl_rect = ber_btn.get_global_rect() if ber_btn != null else Rect2()
+			note_pos = Vector2(36.0, 818.0)
+			note_w = 1140.0
+			use_compact = true
+		elif not _focus_open and not _is_head_up:
+			hl_rect = _pending_tray_prop.get_global_rect() if _pending_tray_prop != null else Rect2()
+			note_pos = Vector2(880.0, 76.0)
+			note_w = 880.0
+		else:
+			_tutorial_coach.hide_coach()
+			return
+	else:
+		_tutorial_coach.hide_coach()
+		return
+
+	_tutorial_coach.update_step(step_id, hl_rect, note_pos, note_w, use_compact)
+
+
+func _refresh_quarter_ui() -> void:
+	var qdata: Dictionary = session.get_quarter_data()
+	if _doc_paper_date_lbl != null:
+		_doc_paper_date_lbl.text = str(qdata.get("period_title", ""))
+	var mp: Dictionary = qdata.get("morning_paper", {})
+	if _doc_paper_head_lbl != null:
+		_doc_paper_head_lbl.text = str(mp.get("headline", ""))
+	if _doc_paper_brief_lbl != null:
+		_doc_paper_brief_lbl.text = str(mp.get("cold_brief", ""))
+	_rebuild_budget_rows()
+	_rebuild_dossier_doc_buttons()
+	_rebuild_drawer_grid()
+	_select_default_archive_dept()
+	_refresh_archive_drawer()
+	_refresh_phone_view()
+	_refresh_notice_board()
+	_refresh_family_photo_content()
+	if _tutorial_coach != null:
+		_tutorial_coach.configure(session.get_tutorial_coach_data())
+
+
+func _rebuild_budget_rows() -> void:
+	if _budget_rows_box == null:
+		return
+	for child in _budget_rows_box.get_children():
+		child.queue_free()
+	var hints_data: Dictionary = session.get_budget_hints_data()
+	if _ledger_budget_header_note_lbl != null:
+		_ledger_budget_header_note_lbl.text = str(hints_data.get("header_note", ""))
+	_budget_sliders.clear()
+	_budget_val_labels.clear()
+	_budget_effect_labels.clear()
+	_budget_dept_hint_labels.clear()
+	_budget_dept_baselines.clear()
+	for entry in hints_data.get("departments", []):
+		var item: Dictionary = entry as Dictionary
+		var key: String = str(item.get("department_id", ""))
+		var zh: String = str(item.get("label", key))
+		var init_v: float = float(item.get("baseline_pct", 20.0))
+		var accent: Color = Color(str(item.get("accent", "#6E5A35")))
+		_budget_dept_baselines[key] = init_v
+		var block := VBoxContainer.new()
+		block.add_theme_constant_override("separation", 3)
+		_budget_rows_box.add_child(block)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		block.add_child(row)
+		var lbl := Label.new()
+		lbl.text = zh
+		lbl.custom_minimum_size = Vector2(88, 0)
+		ThemeScript.apply_label_style(lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY, false, true)
+		row.add_child(lbl)
+		var slider := HSlider.new()
+		slider.name = "BudgetSlider_" + key
+		slider.min_value = 0.0
+		slider.max_value = 60.0
+		slider.step = 1.0
+		slider.value = init_v
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ThemeScript.apply_slider_style(slider, accent)
+		slider.value_changed.connect(func(_v: float) -> void: _update_budget_readout())
+		row.add_child(slider)
+		var ledger_v := Label.new()
+		ledger_v.custom_minimum_size = Vector2(72, 0)
+		ledger_v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		ThemeScript.apply_label_style(ledger_v, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY, true)
+		row.add_child(ledger_v)
+		var ledger_eff := Label.new()
+		ledger_eff.custom_minimum_size = Vector2(260, 0)
+		ledger_eff.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		ThemeScript.apply_label_style(ledger_eff, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+		row.add_child(ledger_eff)
+		var ledger_hint := Label.new()
+		ledger_hint.name = "ledger_budget_hint_" + key
+		ledger_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_label_style(ledger_hint, ThemeScript.FONT_META, ThemeScript.PENCIL_HINT)
+		block.add_child(ledger_hint)
+		_budget_sliders[key] = slider
+		_budget_val_labels[key] = ledger_v
+		_budget_effect_labels[key] = ledger_eff
+		_budget_dept_hint_labels[key] = ledger_hint
+	_update_budget_readout()
+
+
+func _rebuild_dossier_doc_buttons() -> void:
+	if _dossier_doc_btns_box == null:
+		return
+	for child in _dossier_doc_btns_box.get_children():
+		child.queue_free()
+	for doc_entry in session.get_quarter_data().get("desk_documents", []):
+		var doc_id: String = str(doc_entry.get("doc_id", ""))
+		var tab_btn := Button.new()
+		tab_btn.name = "OpenDocBtn_" + doc_id
+		tab_btn.text = doc_id
+		ThemeScript.apply_button_style(tab_btn, ThemeScript.FOLDER_KRAFT, ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 12, 6)
+		tab_btn.pressed.connect(func() -> void: open_desk_document(doc_id))
+		_dossier_doc_btns_box.add_child(tab_btn)
+
+
+func _select_default_archive_dept() -> void:
+	var arch_list: Array = session.get_all_archive_docs()
+	if arch_list.is_empty():
+		return
+	var has_current: bool = false
+	for arch in arch_list:
+		if str((arch as Dictionary).get("department_id", "")) == _archive_selected_dept:
+			has_current = true
+			break
+	if not has_current:
+		_archive_selected_dept = str((arch_list[0] as Dictionary).get("department_id", "IND"))
+
+
+func _rebuild_drawer_grid() -> void:
+	if _drawer_grid == null:
+		return
+	for child in _drawer_grid.get_children():
+		child.queue_free()
+	var item_ids: Array = session.get_state().drawer_items
+	if not item_ids.is_empty() and not item_ids.has(_selected_drawer_item_id):
+		_selected_drawer_item_id = str(item_ids[0])
+	for slot_idx in range(6):
+		var slot_panel := PanelContainer.new()
+		slot_panel.custom_minimum_size = Vector2(310, 150)
+		slot_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D2119"), ThemeScript.BRASS_SHADOW, 2, 12, 10))
+		_drawer_grid.add_child(slot_panel)
+
+		var sv := VBoxContainer.new()
+		sv.alignment = BoxContainer.ALIGNMENT_CENTER
+		sv.add_theme_constant_override("separation", 6)
+		slot_panel.add_child(sv)
+
+		if slot_idx < item_ids.size():
+			var item_id: String = str(item_ids[slot_idx])
+			var item: Dictionary = session.get_drawer_item_meta(item_id)
+			var icon := PropsScript.DrawerItemIcon.new(item_id)
+			icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			sv.add_child(icon)
+			var pick_btn := Button.new()
+			pick_btn.name = "choice_drawer_" + item_id
+			pick_btn.text = str(item.get("title", item_id))
+			ThemeScript.apply_button_style(pick_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 10, 4)
+			pick_btn.pressed.connect(func() -> void:
+				_selected_drawer_item_id = item_id
+				_refresh_drawer_detail()
+			)
+			sv.add_child(pick_btn)
+		else:
+			var empty_icon := PropsScript.DrawerItemIcon.new("")
+			empty_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			sv.add_child(empty_icon)
+			var empty_lbl := Label.new()
+			empty_lbl.text = "預留格位"
+			empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			ThemeScript.apply_label_style(empty_lbl, ThemeScript.FONT_META, ThemeScript.INK_MUTED)
+			sv.add_child(empty_lbl)
+	_refresh_drawer_detail()
 
 
 func _build_system_menu_overlay() -> void:
@@ -597,6 +936,7 @@ func toggle_system_menu() -> void:
 	_sys_menu_open = not _sys_menu_open
 	_system_menu_overlay.visible = _sys_menu_open
 	_update_guide_bars()
+	_evaluate_tutorial_coach()
 
 
 func _open_save_from_sys() -> void:
@@ -654,11 +994,11 @@ func _build_morning_paper_overlay() -> void:
 	ThemeScript.apply_label_style(masthead, ThemeScript.FONT_HEADLINE, ThemeScript.INK_PRIMARY)
 	vbox.add_child(masthead)
 
-	var doc_date_lbl := Label.new()
-	doc_date_lbl.text = str(session.get_quarter_data().get("period_title", ""))
-	doc_date_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(doc_date_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
-	vbox.add_child(doc_date_lbl)
+	_doc_paper_date_lbl = Label.new()
+	_doc_paper_date_lbl.text = str(session.get_quarter_data().get("period_title", ""))
+	_doc_paper_date_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_doc_paper_date_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+	vbox.add_child(_doc_paper_date_lbl)
 
 	var rule := ColorRect.new()
 	rule.color = ThemeScript.INK_PRIMARY
@@ -666,17 +1006,17 @@ func _build_morning_paper_overlay() -> void:
 	vbox.add_child(rule)
 
 	var mp: Dictionary = session.get_quarter_data().get("morning_paper", {})
-	var doc_head_lbl := Label.new()
-	doc_head_lbl.text = str(mp.get("headline", ""))
-	doc_head_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(doc_head_lbl, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
-	vbox.add_child(doc_head_lbl)
+	_doc_paper_head_lbl = Label.new()
+	_doc_paper_head_lbl.text = str(mp.get("headline", ""))
+	_doc_paper_head_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(_doc_paper_head_lbl, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
+	vbox.add_child(_doc_paper_head_lbl)
 
-	var doc_brief_lbl := Label.new()
-	doc_brief_lbl.text = str(mp.get("cold_brief", ""))
-	doc_brief_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(doc_brief_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_SECONDARY)
-	vbox.add_child(doc_brief_lbl)
+	_doc_paper_brief_lbl = Label.new()
+	_doc_paper_brief_lbl.text = str(mp.get("cold_brief", ""))
+	_doc_paper_brief_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(_doc_paper_brief_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_SECONDARY)
+	vbox.add_child(_doc_paper_brief_lbl)
 
 	vbox.add_child(_make_newspaper_illustration())
 
@@ -764,73 +1104,21 @@ func _build_budget_overlay() -> void:
 	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
 	vbox.add_child(title)
 
-	var hints_data: Dictionary = session.get_budget_hints_data()
-	var header_note_lbl := Label.new()
-	header_note_lbl.name = "ledger_budget_header_note"
-	header_note_lbl.text = str(hints_data.get("header_note", ""))
-	header_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	header_note_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(header_note_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.PENCIL_HINT)
-	vbox.add_child(header_note_lbl)
+	_ledger_budget_header_note_lbl = Label.new()
+	_ledger_budget_header_note_lbl.name = "ledger_budget_header_note"
+	_ledger_budget_header_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ledger_budget_header_note_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_ledger_budget_header_note_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.PENCIL_HINT)
+	vbox.add_child(_ledger_budget_header_note_lbl)
 
 	var header_rule := ColorRect.new()
 	header_rule.color = ThemeScript.BRASS_SHADOW
 	header_rule.custom_minimum_size = Vector2(0, 2)
 	vbox.add_child(header_rule)
 
-	_budget_sliders.clear()
-	_budget_val_labels.clear()
-	_budget_effect_labels.clear()
-	_budget_dept_hint_labels.clear()
-	_budget_dept_baselines.clear()
-
-	for entry in hints_data.get("departments", []):
-		var item: Dictionary = entry as Dictionary
-		var key: String = str(item.get("department_id", ""))
-		var zh: String = str(item.get("label", key))
-		var init_v: float = float(item.get("baseline_pct", 20.0))
-		var accent: Color = Color(str(item.get("accent", "#6E5A35")))
-		_budget_dept_baselines[key] = init_v
-		var block := VBoxContainer.new()
-		block.add_theme_constant_override("separation", 3)
-		vbox.add_child(block)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		block.add_child(row)
-		var lbl := Label.new()
-		lbl.text = zh
-		lbl.custom_minimum_size = Vector2(88, 0)
-		ThemeScript.apply_label_style(lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY, false, true)
-		row.add_child(lbl)
-		var slider := HSlider.new()
-		slider.name = "BudgetSlider_" + key
-		slider.min_value = 0.0
-		slider.max_value = 60.0
-		slider.step = 1.0
-		slider.value = init_v
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ThemeScript.apply_slider_style(slider, accent)
-		slider.value_changed.connect(func(_v: float) -> void: _update_budget_readout())
-		row.add_child(slider)
-		var ledger_v := Label.new()
-		ledger_v.custom_minimum_size = Vector2(72, 0)
-		ledger_v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		ThemeScript.apply_label_style(ledger_v, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY, true)
-		row.add_child(ledger_v)
-		var ledger_eff := Label.new()
-		ledger_eff.custom_minimum_size = Vector2(260, 0)
-		ledger_eff.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		ThemeScript.apply_label_style(ledger_eff, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
-		row.add_child(ledger_eff)
-		var ledger_hint := Label.new()
-		ledger_hint.name = "ledger_budget_hint_" + key
-		ledger_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ThemeScript.apply_label_style(ledger_hint, ThemeScript.FONT_META, ThemeScript.PENCIL_HINT)
-		block.add_child(ledger_hint)
-		_budget_sliders[key] = slider
-		_budget_val_labels[key] = ledger_v
-		_budget_effect_labels[key] = ledger_eff
-		_budget_dept_hint_labels[key] = ledger_hint
+	_budget_rows_box = VBoxContainer.new()
+	_budget_rows_box.add_theme_constant_override("separation", 12)
+	vbox.add_child(_budget_rows_box)
 
 	var helper_row := HBoxContainer.new()
 	helper_row.add_theme_constant_override("separation", 12)
@@ -863,7 +1151,7 @@ func _build_budget_overlay() -> void:
 	ThemeScript.apply_button_style(_budget_submit_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_SUBHEAD, 2, 18, 10)
 	_budget_submit_btn.pressed.connect(_on_budget_submitted)
 	vbox.add_child(_budget_submit_btn)
-	_update_budget_readout()
+	_rebuild_budget_rows()
 
 
 func _build_filing_overlay() -> void:
@@ -1020,14 +1308,10 @@ func _build_dossier_review_overlay() -> void:
 	ThemeScript.apply_label_style(bar_title, ThemeScript.FONT_SUBHEAD, ThemeScript.BRASS_HOVER)
 	top_row.add_child(bar_title)
 
-	for doc_entry in session.get_quarter_data().get("desk_documents", []):
-		var doc_id: String = str(doc_entry.get("doc_id", ""))
-		var tab_btn := Button.new()
-		tab_btn.name = "OpenDocBtn_" + doc_id
-		tab_btn.text = doc_id
-		ThemeScript.apply_button_style(tab_btn, ThemeScript.FOLDER_KRAFT, ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 12, 6)
-		tab_btn.pressed.connect(func() -> void: open_desk_document(doc_id))
-		top_row.add_child(tab_btn)
+	_dossier_doc_btns_box = HBoxContainer.new()
+	_dossier_doc_btns_box.add_theme_constant_override("separation", 12)
+	top_row.add_child(_dossier_doc_btns_box)
+	_rebuild_dossier_doc_buttons()
 
 	var arch_btn := Button.new()
 	arch_btn.name = "OpenCabinetFromDeskBtn"
@@ -1237,6 +1521,7 @@ func _build_archive_cabinet_overlay() -> void:
 
 	var depts: Array[Array] = [
 		["IND", "IND 工業部"],
+		["RAL", "RAL 鐵路總局"],
 		["BER", "BER 柏林市政"],
 		["WAR", "WAR 國防軍務"],
 		["FIN", "FIN 財政總署"],
@@ -1748,48 +2033,11 @@ func _build_desk_drawer_overlay() -> void:
 	close_btn.pressed.connect(close_focus)
 	top_row.add_child(close_btn)
 
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 14)
-	root_v.add_child(grid)
-
-	var items: Array = session.get_quarter_data().get("drawer_items", [])
-	for slot_idx in range(6):
-		var slot_panel := PanelContainer.new()
-		slot_panel.custom_minimum_size = Vector2(310, 150)
-		slot_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D2119"), ThemeScript.BRASS_SHADOW, 2, 12, 10))
-		grid.add_child(slot_panel)
-
-		var sv := VBoxContainer.new()
-		sv.alignment = BoxContainer.ALIGNMENT_CENTER
-		sv.add_theme_constant_override("separation", 6)
-		slot_panel.add_child(sv)
-
-		if slot_idx < items.size():
-			var item: Dictionary = items[slot_idx]
-			var item_id: String = str(item.get("item_id", ""))
-			var icon := PropsScript.DrawerItemIcon.new(item_id)
-			icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			sv.add_child(icon)
-			var pick_btn := Button.new()
-			pick_btn.name = "choice_drawer_" + item_id
-			pick_btn.text = str(item.get("title", ""))
-			ThemeScript.apply_button_style(pick_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 1, 10, 4)
-			pick_btn.pressed.connect(func() -> void:
-				_selected_drawer_item_id = item_id
-				_refresh_drawer_detail()
-			)
-			sv.add_child(pick_btn)
-		else:
-			var empty_icon := PropsScript.DrawerItemIcon.new("")
-			empty_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			sv.add_child(empty_icon)
-			var empty_lbl := Label.new()
-			empty_lbl.text = "預留格位"
-			empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			ThemeScript.apply_label_style(empty_lbl, ThemeScript.FONT_META, ThemeScript.INK_MUTED)
-			sv.add_child(empty_lbl)
+	_drawer_grid = GridContainer.new()
+	_drawer_grid.columns = 3
+	_drawer_grid.add_theme_constant_override("h_separation", 14)
+	_drawer_grid.add_theme_constant_override("v_separation", 14)
+	root_v.add_child(_drawer_grid)
 
 	var detail_panel := PanelContainer.new()
 	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1809,15 +2057,22 @@ func _build_desk_drawer_overlay() -> void:
 	_narrative_drawer_detail.add_theme_constant_override("line_spacing", 6)
 	ThemeScript.apply_label_style(_narrative_drawer_detail, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
 	dv.add_child(_narrative_drawer_detail)
-	_refresh_drawer_detail()
+	_rebuild_drawer_grid()
 
 
 func _refresh_drawer_detail() -> void:
-	for item in session.get_quarter_data().get("drawer_items", []):
-		if str(item.get("item_id", "")) == _selected_drawer_item_id:
-			_narrative_drawer_title.text = "%s　%s" % [str(item.get("title", "")), str(item.get("subtitle", ""))]
-			_narrative_drawer_detail.text = str(item.get("detail", ""))
-			return
+	var item: Dictionary = session.get_drawer_item_meta(_selected_drawer_item_id)
+	if item.is_empty():
+		var item_ids: Array = session.get_state().drawer_items
+		if not item_ids.is_empty():
+			_selected_drawer_item_id = str(item_ids[0])
+			item = session.get_drawer_item_meta(_selected_drawer_item_id)
+	if not item.is_empty():
+		_narrative_drawer_title.text = "%s　%s" % [str(item.get("title", "")), str(item.get("subtitle", ""))]
+		_narrative_drawer_detail.text = str(item.get("detail", ""))
+	else:
+		_narrative_drawer_title.text = ""
+		_narrative_drawer_detail.text = ""
 
 
 func _on_prop_clicked(prop_id: String) -> void:
@@ -1835,7 +2090,7 @@ func _on_prop_clicked(prop_id: String) -> void:
 		"family_photo":
 			open_family_photo(false)
 		"drawer":
-			_refresh_drawer_detail()
+			_rebuild_drawer_grid()
 			_show_focus_view(_desk_drawer_overlay)
 		"archive":
 			if st.phase != SimConst.PHASE_DESK_REVIEW:
@@ -1919,8 +2174,15 @@ func _refresh_family_photo_content() -> void:
 	var st = session.get_state()
 	var ration_pct: float = st.last_ration_rate * 100.0
 	_ledger_ration_stub.text = "配給率 %.1f%%　預估家計 %.0f 馬克　季薪 %.0f 馬克" % [ration_pct, st.last_family_expense_rm, SimConst.QUARTERLY_SALARY_RM]
+	var q_note: Dictionary = session.get_quarter_data().get("family_photo_back_note", {})
 	var letter: String = ""
-	if st.quarter_requisitioned_tons > 0.0 or st.last_ration_rate < 0.75:
+	if not q_note.is_empty():
+		letter = "%s\n\n%s\n　　　　　　　　　　　　　　%s" % [
+			str(q_note.get("title", "")),
+			str(q_note.get("body", "")),
+			str(q_note.get("author", "")),
+		]
+	elif st.quarter_requisitioned_tons > 0.0 or st.last_ration_rate < 0.75:
 		letter = "親愛的：\n　　今早去街口煤店，配給牌排了 2 條街，老闆說民用煤又縮了一截。鄰居提議去黑市換豬油，我先算了算你抽屜裡拿回來的薪袋，還是忍住沒買。晚上別太晚回家，爐火還溫著。\n　　　　　　　　　　　　　　克拉拉"
 	elif st.overtime_used:
 		letter = "親愛的：\n　　豬肩肉替你留到 20:30 才收進冷櫥。盧卡斯把發條火車修好了，問你明天還會不會留在部裡。部裡的帳永遠算不完，但也別讓自己忘了家門在哪兒。\n　　　　　　　　　　　　　　克拉拉"
@@ -1982,6 +2244,20 @@ func _collect_notices() -> Array:
 				"title": str(fb.get("baseline_notice_title", "魯爾鋼管核價爭議複核通報")),
 				"body": str(fb.get("baseline_notice_body", "")),
 			})
+	if bool(st.flags.get("flag_q2_ral_kickback_exposed", false)):
+		items.append({
+			"short_label": str(fb.get("kickback_notice_short", "立案查辦")),
+			"tone": "red",
+			"title": str(fb.get("kickback_notice_title", "鐵路局公務專列混報立案通報")),
+			"body": str(fb.get("kickback_notice_body", "")),
+		})
+	elif bool(st.flags.get("PROSECUTED_BASELINE_RFM-1938-RAL-011", false)):
+		items.append({
+			"short_label": str(fb.get("baseline_notice_short", "退回補證")),
+			"tone": "telegram",
+			"title": str(fb.get("baseline_notice_title", "鐵路局機車頭核價覆函")),
+			"body": str(fb.get("baseline_notice_body", "")),
+		})
 	if bool(st.flags.get("Q1_BER_OVER_REDUCED", false)):
 		items.append({
 			"short_label": "市政呈函",
@@ -2073,6 +2349,7 @@ func open_desk_document(doc_id: String) -> void:
 	card.set_red_pencil_mode(_red_pencil_active)
 	_select_doc(doc_id)
 	_update_stamp_dock_visibility()
+	_evaluate_tutorial_coach()
 
 
 func _ensure_archive_card_on_desk(arch_id: String, bring_to_front: bool = true) -> void:
@@ -2101,6 +2378,7 @@ func _ensure_archive_card_on_desk(arch_id: String, bring_to_front: bool = true) 
 
 
 func open_archive_cabinet() -> void:
+	_select_default_archive_dept()
 	_refresh_archive_drawer()
 	_show_focus_view(_archive_overlay)
 
@@ -2158,6 +2436,7 @@ func _show_focus_view(target: CanvasItem) -> void:
 	_focus_tween.set_trans(Tween.TRANS_CUBIC)
 	_focus_tween.set_ease(Tween.EASE_OUT)
 	_focus_tween.tween_property(target, "modulate:a", 1.0, ThemeScript.VIEW_TRANS_DURATION)
+	_evaluate_tutorial_coach()
 
 
 func _on_ledger_close_requested() -> void:
@@ -2181,6 +2460,7 @@ func close_focus() -> void:
 	_focus_open = false
 	_update_guide_bars()
 	_sync_all_visuals()
+	_evaluate_tutorial_coach()
 
 
 func collapse_paper_card(doc_id: String) -> void:
@@ -2900,6 +3180,8 @@ func _on_finalize_ledger_requested() -> void:
 	if not bool(res.get("ok", false)):
 		_show_toast("明帳尚有赤字")
 		return
+	if session.get_state().quarter_index == 1:
+		session.mark_tutorial_completed()
 	if session.get_state().phase == SimConst.PHASE_BERLIN_NIGHT:
 		_berlin_night_overlay.show_night_choices(session)
 		_show_focus_view(_berlin_night_overlay)
@@ -2907,6 +3189,44 @@ func _on_finalize_ledger_requested() -> void:
 		_berlin_night_overlay.show_quarter_receipt(session)
 		_show_focus_view(_berlin_night_overlay)
 	_sync_all_visuals()
+
+
+func _hide_transient_banners() -> void:
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	if _toast_panel != null:
+		_toast_panel.visible = false
+	if _clock_feedback_tween != null and _clock_feedback_tween.is_valid():
+		_clock_feedback_tween.kill()
+	if _clock_feedback_panel != null:
+		_clock_feedback_panel.visible = false
+
+
+func _on_advance_next_quarter() -> void:
+	var res: Dictionary = session.advance_to_next_quarter()
+	if not bool(res.get("ok", false)):
+		_show_toast("尚無下一季資料")
+		return
+	for id in _open_cards.keys():
+		var card: PaperCardScript = _open_cards[id]
+		if is_instance_valid(card):
+			card.queue_free()
+	_open_cards.clear()
+	_selected_doc_id = ""
+	_last_desk_doc_id = ""
+	_pending_stamp_target_doc = ""
+	if _phone_memo_prop != null:
+		_phone_memo_prop.set_unread_highlight(false)
+	_red_pencil_overlay.clear_evidence_links()
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	_hide_transient_banners()
+	_phone_selected_ext = "101"
+	_selected_notice_idx = 0
+	_refresh_quarter_ui()
+	set_camera_view(false, true)
+	close_focus()
+	_sync_all_visuals()
+	_show_focus_view(_morning_paper_overlay)
 
 
 func _on_night_choice_selected(choice_id: String) -> void:
@@ -2941,6 +3261,7 @@ func _on_restart_quarter() -> void:
 	_last_synced_clock_minutes = session.get_state().clock_minutes
 	if _clock_feedback_panel != null:
 		_clock_feedback_panel.visible = false
+	_refresh_quarter_ui()
 	set_camera_view(false, true)
 	close_focus()
 	_sync_all_visuals()
@@ -2976,6 +3297,7 @@ func _on_load_slot_requested(slot_id: int) -> void:
 	_last_synced_clock_minutes = session.get_state().clock_minutes
 	if _clock_feedback_panel != null:
 		_clock_feedback_panel.visible = false
+	_refresh_quarter_ui()
 	_save_opened_from_sys = false
 	_save_load_overlay.visible = false
 	_sys_menu_open = false
@@ -3034,6 +3356,7 @@ func _sync_all_visuals() -> void:
 		_paper_prop.set_highlight_cue(st.phase == SimConst.PHASE_MORNING_PAPER)
 	if _ledger_prop != null:
 		_ledger_prop.set_highlight_cue(st.phase == SimConst.PHASE_LEDGER_SETTLEMENT or (st.phase == SimConst.PHASE_DESK_REVIEW and pending_ids.is_empty()))
+	_evaluate_tutorial_coach()
 
 
 func _show_toast(msg: String) -> void:
@@ -3135,6 +3458,7 @@ func _run_visual_capture(target_dir: String) -> void:
 
 	session.submit_budget_allocation(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS)
 	session.complete_morning_filing()
+	session.mark_tutorial_completed()
 	close_focus()
 	set_camera_view(true, true)
 	_sync_all_visuals()
@@ -3316,5 +3640,144 @@ func _run_visual_capture(target_dir: String) -> void:
 	open_notice_board()
 	_snap_focus_opaque(_notice_board_overlay)
 	await _save_shot(target_dir, "23_notice_unproven_warning.png")
+
+	var tut_sess := SessionScript.new()
+	tut_sess.mark_prologue_seen()
+	tut_sess.mark_onboarding_briefing_done()
+	tut_sess.complete_morning_paper()
+	tut_sess.submit_five_dept_budget({"WAR": 30, "IND": 25, "RAL": 10, "CIV": 25, "BER": 10})
+	tut_sess.complete_morning_filing()
+	session = tut_sess
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	for id in _open_cards.keys():
+		var c_t: PaperCardScript = _open_cards[id]
+		if is_instance_valid(c_t):
+			c_t.queue_free()
+	_open_cards.clear()
+	_red_pencil_overlay.clear_evidence_links()
+	_refresh_quarter_ui()
+	open_desk_document("RFM-1938-IND-004")
+	_ensure_archive_card_on_desk("RFM-1937-IND-001", false)
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	if _open_cards.has("RFM-1938-IND-004"):
+		(_open_cards["RFM-1938-IND-004"] as PaperCardScript).position = Vector2(90, 18)
+	if _open_cards.has("RFM-1937-IND-001"):
+		(_open_cards["RFM-1937-IND-001"] as PaperCardScript).position = Vector2(760, 28)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	_evaluate_tutorial_coach()
+	if _tutorial_coach != null:
+		_tutorial_coach.snap_opaque()
+	await _save_shot(target_dir, "24_q1_tutorial_desk.png")
+
+	session.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	session.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	_ledger_overlay.reset_inputs()
+	_ledger_overlay.open_for_session(session, "settle")
+	_show_focus_view(_ledger_overlay)
+	_snap_focus_opaque(_ledger_overlay)
+	_sync_all_visuals()
+	_hide_transient_banners()
+	_evaluate_tutorial_coach()
+	if _tutorial_coach != null:
+		_tutorial_coach.snap_opaque()
+	await _wait_frames(2)
+	await _save_shot(target_dir, "25_q1_tutorial_ledger.png")
+
+	session.apply_settlement_poison(18.0, 0.0, 0.0)
+	session.finalize_ledger_settlement()
+	session.mark_tutorial_completed()
+	session.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+	_berlin_night_overlay.show_quarter_receipt(session)
+	_show_focus_view(_berlin_night_overlay)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _save_shot(target_dir, "26_q1_receipt_next_quarter.png")
+
+	_on_advance_next_quarter()
+	_snap_focus_opaque(_morning_paper_overlay)
+	_hide_transient_banners()
+	await _save_shot(target_dir, "27_q2_morning_paper.png")
+
+	session.complete_morning_paper()
+	_show_focus_view(_budget_overlay)
+	_snap_focus_opaque(_budget_overlay)
+	_hide_transient_banners()
+	await _save_shot(target_dir, "28_q2_budget_alloc.png")
+
+	session.submit_five_dept_budget({"WAR": 32, "IND": 24, "RAL": 14, "CIV": 20, "BER": 10})
+	session.complete_morning_filing()
+	_phone_selected_ext = "102"
+	open_phone_dialogue()
+	_snap_focus_opaque(_phone_overlay)
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _save_shot(target_dir, "30_q2_phone_102.png")
+
+	session.call_phone("102", "DISPATCH_RAIL_AUDIT")
+	open_desk_document("RFM-1938-RAL-011")
+	_ensure_archive_card_on_desk("RFM-1938-RAL-011-A", false)
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var ral_card: PaperCardScript = _open_cards.get("RFM-1938-RAL-011", null)
+	var rala_card: PaperCardScript = _open_cards.get("RFM-1938-RAL-011-A", null)
+	if ral_card != null and rala_card != null:
+		ral_card.position = Vector2(90, 42)
+		rala_card.position = Vector2(760, 48)
+		await _wait_frames(3)
+		var q2_cmp: Dictionary = session.red_pencil_compare("RFM-1938-RAL-011", "special_cars_misc", "RFM-1938-RAL-011-A", "misclassified_detail")
+		if bool(q2_cmp.get("found_flaw", false)):
+			ral_card.show_evidence_summary(str(q2_cmp.get("summary", "")))
+			await _wait_frames(2)
+			_red_pencil_overlay.add_bound_evidence_link(ral_card, "special_cars_misc", rala_card, "misclassified_detail")
+	_sync_all_visuals()
+	if _toast_panel != null:
+		_toast_panel.visible = false
+	await _save_shot(target_dir, "29_q2_ral_audit_red_pencil.png")
+
+	session.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_REDUCE, {"reduce_amount_b": 1.5})
+	session.apply_stamp("RFM-1938-WAR-007", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	session.apply_settlement_poison(14.5, 0.0, 0.0)
+	session.finalize_ledger_settlement()
+	var schmidt_data: Dictionary = session.get_night_choice_data("TAVERN_SCHMIDT")
+	_berlin_night_overlay.show_night_dialogue(session, schmidt_data)
+	_show_focus_view(_berlin_night_overlay)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "31_q2_night_tavern_schmidt.png")
+
+	var lehmann_data: Dictionary = session.get_night_choice_data("HOSPITAL_LEHMANN")
+	_berlin_night_overlay.show_night_dialogue(session, lehmann_data)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "32_q2_night_hospital_lehmann.png")
+
+	session.commit_night_dialogue_choice("TAVERN_SCHMIDT", "ASK_1923_INFLATION")
+	_selected_drawer_item_id = "ITEM_PRICE_INDEX_1936"
+	_rebuild_drawer_grid()
+	_show_focus_view(_desk_drawer_overlay)
+	_snap_focus_opaque(_desk_drawer_overlay)
+	_hide_transient_banners()
+	await _save_shot(target_dir, "33_q2_drawer_price_index.png")
 
 	get_tree().quit(0)

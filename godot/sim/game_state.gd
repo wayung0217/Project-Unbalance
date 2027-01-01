@@ -48,6 +48,8 @@ var family_size_coeff: float = SimConst.DEFAULT_FAMILY_SIZE_COEFF
 var has_deputy_index_tabs: bool = true
 var prologue_seen: bool = false
 var onboarding_briefing_done: bool = false
+var tutorial_completed: bool = false
+var desk_gifts: Dictionary = {}
 var overtime_used: bool = false
 var night_locked_by_overtime: bool = false
 var night_choice_id: String = ""
@@ -73,14 +75,9 @@ func _init() -> void:
 	for faction_id in SimConst.ALL_FACTIONS:
 		faction_w[faction_id] = 0.0
 		faction_s[faction_id] = 0.0
-	character_trust = {
-		SimConst.TRUST_CHAR_BERG: 0,
-		SimConst.TRUST_CHAR_MARTIN: 0,
-		SimConst.TRUST_CHAR_DIETRICH: 0,
-		SimConst.TRUST_CHAR_KLARA: 0,
-		SimConst.TRUST_CHAR_GEORG: 0,
-		SimConst.TRUST_CHAR_ERICH: 0,
-	}
+	character_trust = {}
+	for char_key in SimConst.ALL_TRUST_CHARS:
+		character_trust[char_key] = 0
 	budget_alloc_ratios = SimConst.DEFAULT_BUDGET_ALLOC_RATIOS.duplicate(true)
 
 
@@ -161,6 +158,8 @@ func to_dict() -> Dictionary:
 		"has_deputy_index_tabs": has_deputy_index_tabs,
 		"prologue_seen": prologue_seen,
 		"onboarding_briefing_done": onboarding_briefing_done,
+		"tutorial_completed": tutorial_completed,
+		"desk_gifts": desk_gifts.duplicate(true),
 		"overtime_used": overtime_used,
 		"night_locked_by_overtime": night_locked_by_overtime,
 		"night_choice_id": night_choice_id,
@@ -224,14 +223,7 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	s.faction_s = (data.get("faction_s", {}) as Dictionary).duplicate(true)
 	s.character_trust = {}
 	var raw_trust: Dictionary = data.get("character_trust", {})
-	for char_key in [
-		SimConst.TRUST_CHAR_BERG,
-		SimConst.TRUST_CHAR_MARTIN,
-		SimConst.TRUST_CHAR_DIETRICH,
-		SimConst.TRUST_CHAR_KLARA,
-		SimConst.TRUST_CHAR_GEORG,
-		SimConst.TRUST_CHAR_ERICH,
-	]:
+	for char_key in SimConst.ALL_TRUST_CHARS:
 		s.character_trust[char_key] = int(raw_trust.get(char_key, 0))
 	for extra_key in raw_trust.keys():
 		var k_str: String = str(extra_key)
@@ -246,9 +238,11 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	s.family_estrangement = int(data.get("family_estrangement", 0))
 	s.family_size_coeff = float(data.get("family_size_coeff", SimConst.DEFAULT_FAMILY_SIZE_COEFF))
 	s.has_deputy_index_tabs = bool(data.get("has_deputy_index_tabs", true))
-	var legacy_progressed: bool = (s.phase != SimConst.PHASE_MORNING_PAPER) or (s.clock_minutes > 0)
+	var legacy_progressed: bool = (s.phase != SimConst.PHASE_MORNING_PAPER) or (s.clock_minutes > 0) or (s.quarter_index > 1)
 	s.prologue_seen = bool(data.get("prologue_seen", legacy_progressed))
 	s.onboarding_briefing_done = bool(data.get("onboarding_briefing_done", legacy_progressed))
+	s.tutorial_completed = bool(data.get("tutorial_completed", legacy_progressed))
+	s.desk_gifts = (data.get("desk_gifts", {}) as Dictionary).duplicate(true)
 	s.overtime_used = bool(data.get("overtime_used", false))
 	s.night_locked_by_overtime = bool(data.get("night_locked_by_overtime", false))
 	s.night_choice_id = str(data.get("night_choice_id", ""))

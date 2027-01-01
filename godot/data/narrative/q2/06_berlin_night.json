@@ -1,0 +1,210 @@
+{
+  "berlin_night_choices": [
+    {
+      "choice_id": "TAVERN_SCHMIDT",
+      "title": "後巷小酒館・老檔案員施密特",
+      "body": "威廉街後巷的小酒館裡，退休前最後一任老檔案員施密特正守著半杯黑啤酒。",
+      "background_art_id": "BG-ALLEY-TAVERN",
+      "preview_portrait_art_id": "PORTRAIT-SCHMIDT",
+      "preview_portrait_variant": "schmidt",
+      "round1_opening": {
+        "speaker_name": "施密特",
+        "speaker_role": "檔案管理員",
+        "portrait_art_id": "PORTRAIT-SCHMIDT",
+        "portrait_variant": "schmidt",
+        "text": "韋伯，坐吧。克萊斯特那間屋子的檯燈我剛看見熄了——你比他早半小時下班，算還沉得住氣。"
+      },
+      "round1_dynamic": {
+        "if_clean": {
+          "speaker_name": "施密特",
+          "speaker_role": "檔案管理員",
+          "portrait_art_id": "PORTRAIT-SCHMIDT",
+          "portrait_variant": "schmidt",
+          "text": "剛才收發處的小夥子說，你今天把舊基準表按原號歸回鐵櫃，連鉛筆印都擦乾淨了。這棟樓裡，現在還肯照威瑪老規矩歸檔的人沒剩幾個。"
+        },
+        "if_falsified": {
+          "speaker_name": "施密特",
+          "speaker_role": "檔案管理員",
+          "portrait_art_id": "PORTRAIT-SCHMIDT",
+          "portrait_variant": "schmidt",
+          "text": "你袖口上沾著灰墨水。1923 年那陣子，我也見過幾個年輕專員拿灰筆改科目——那時候我們推著獨輪車去領薪水，上午一袋馬克能買兩條麵包，下午只買得起半根香腸，可帳冊上的文號誰也不敢亂改。"
+        }
+      },
+      "round2_options": [
+        {
+          "option_id": "ASK_1923_INFLATION",
+          "label": "1923 年惡性通膨那年我剛考進部裡。施密特，梅福券 120 億已經封頂，現在換特別承兌券繼續發，你看這輪會走到哪一步？",
+          "replies_by_branch": {
+            "if_clean": [
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "帳本不會說謊，只是印鈔機轉得快，大家暫時裝作看不見。當年我們每天下午四點鎖門前，都要把全德國的麵粉、生鐵、煤噸牌價手抄在一張小卡上，免得隔天醒來連紙價都算不準。"
+              },
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "這張 1936 年的帝國基準物價手抄索引卡我留著也沒用了，你拿去鎖在右邊抽屜。將來鐵路或煤礦報上來的運費看著古怪，不用次次麻煩副手跑腿，拉出來對照一眼就知道哪裡灌了水。"
+              }
+            ],
+            "if_falsified": [
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "帳本不會說謊，只是印鈔機轉得快，大家暫時裝作看不見。當年我們每天下午四點鎖門前，都要把全德國的麵粉、生鐵、煤噸牌價手抄在一張小卡上，免得隔天醒來連紙價都算不準。"
+              },
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "我手裡本來留著一張 1936 年的基準物價手抄卡，本來想轉交給接任的人。等你哪季把桌上的灰筆印洗乾淨了，再來這張桌子找我喝酒。"
+              }
+            ]
+          },
+          "memo_by_branch": {
+            "if_clean": "施密特將《1936 帝國基準物價手抄索引卡》推過酒桌，囑咐你收進抽屜備用。",
+            "if_falsified": "施密特把酒杯喝乾，說等哪天桌面不再沾灰墨水，再把舊年物價卡交給你。"
+          },
+          "flags": [],
+          "flags_if_clean": ["flag_has_price_index_1936"],
+          "drawer_items_if_clean": ["ITEM_PRICE_INDEX_1936"],
+          "trust_deltas": {},
+          "trust_deltas_if_clean": {"schmidt": 1}
+        },
+        {
+          "option_id": "ASK_1936_PRICES",
+          "label": "我來不是打聽政局的。我想問問，舊檔案室裡 1936 年以前各部會的採購底價，現在還查得到嗎？",
+          "replies_by_branch": {
+            "if_clean": [
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "全被四年計畫署搬去重新編碼了，新冊子上的單價每季都在往上墊，你拿新冊子核新帳，永遠查不出毛病。"
+              },
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "還好我前年抄了這張 1936 年基準物價索引卡，巴掌大，塞在懷裡正好。既然你還守著不改舊文號的規矩，這張卡歸你了——下季核運費單時用得上。"
+              }
+            ],
+            "if_falsified": [
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "全被四年計畫署搬去重新編碼了，新冊子上的單價每季都在往上墊，你拿新冊子核新帳，永遠查不出毛病。"
+              },
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "舊底價我心裡有數，但手抄卡只交給不動舊文號的總主計長。喝完這杯早點回去吧，天涼了。"
+              }
+            ]
+          },
+          "memo_by_branch": {
+            "if_clean": "施密特將《1936 帝國基準物價手抄索引卡》推過酒桌，囑咐你收進抽屜備用。",
+            "if_falsified": "施密特把酒杯喝乾，說等哪天桌面不再沾灰墨水，再把舊年物價卡交給你。"
+          },
+          "flags": [],
+          "flags_if_clean": ["flag_has_price_index_1936"],
+          "drawer_items_if_clean": ["ITEM_PRICE_INDEX_1936"],
+          "trust_deltas": {},
+          "trust_deltas_if_clean": {"schmidt": 1}
+        }
+      ]
+    },
+    {
+      "choice_id": "HOSPITAL_LEHMANN",
+      "title": "市立醫院門診外・萊曼醫師",
+      "body": "盧卡斯換季咳嗽未癒，你下班後直接趕去市立醫院門診外拿止咳合劑。",
+      "background_art_id": "BG-HOSPITAL-CLINIC",
+      "preview_portrait_art_id": "PORTRAIT-LEHMANN",
+      "preview_portrait_variant": "lehmann",
+      "round1_opening": {
+        "speaker_name": "萊曼醫師",
+        "speaker_role": "內科主任",
+        "portrait_art_id": "PORTRAIT-LEHMANN",
+        "portrait_variant": "lehmann",
+        "text": "韋伯先生，盧卡斯的止咳合劑我已經開好單子，去一樓藥房領就行。只是嗓子有點發炎，這兩週晚上別讓他對著窗縫睡。"
+      },
+      "round1_dynamic": {
+        "if_q1_hospital_approved": {
+          "speaker_name": "萊曼醫師",
+          "speaker_role": "內科主任",
+          "portrait_art_id": "PORTRAIT-LEHMANN",
+          "portrait_variant": "lehmann",
+          "text": "對了，謝謝你們部裡上季沒砍內科大樓的修繕款。上週總算把三樓漏水的舊鍋爐管換了，不然這幾天陰雨，病房裡全得潮透。"
+        },
+        "if_q1_hospital_cut": {
+          "speaker_name": "萊曼醫師",
+          "speaker_role": "內科主任",
+          "portrait_art_id": "PORTRAIT-LEHMANN",
+          "portrait_variant": "lehmann",
+          "text": "三樓的舊鍋爐管上個月又漏了，修繕預算被砍掉那截後，院裡只能先拿鐵箍頂著。希望今年冬天別太冷。"
+        }
+      },
+      "round2_options": [
+        {
+          "option_id": "ASK_STERN_DOORPLATE",
+          "label": "門口那塊銅牌換成「萊曼代理主任」了。斯特恩醫師……上季修繕單上還是他的簽名。",
+          "replies": [
+            {
+              "speaker_name": "萊曼醫師",
+              "speaker_role": "內科主任",
+              "portrait_art_id": "PORTRAIT-LEHMANN",
+              "portrait_variant": "lehmann",
+              "text": "內政部衛生處的通知剛貼出來。從月底起，斯特恩醫師不能再看非猶太病患，他的診室鑰匙昨天已經交回行政科了。"
+            },
+            {
+              "speaker_name": "萊曼醫師",
+              "speaker_role": "內科主任",
+              "portrait_art_id": "PORTRAIT-LEHMANN",
+              "portrait_variant": "lehmann",
+              "text": "他在這間病房待了十九年，交接時只把慢性病區的用藥紀錄按姓氏排好留在桌上。藥房剛報上來，院裡今年申請的進口奎寧批文也往後壓了一個季度——先拿藥帶孩子回家吧，走廊風大。"
+            }
+          ],
+          "memo": "你提著止咳合劑走出市立醫院；診室門牌已換成「萊曼代理主任」，院裡進口奎寧批文往後壓了一個季度。",
+          "flags": ["flag_q2_lehmann_clinic"],
+          "trust_deltas": {"lehmann": 1}
+        },
+        {
+          "option_id": "ASK_WINTER_COAL",
+          "label": "聽說院裡這季的進口藥和儲煤都很緊，下個季度報到財政部來的預訂單，你們最缺哪一項？",
+          "replies": [
+            {
+              "speaker_name": "萊曼醫師",
+              "speaker_role": "內科主任",
+              "portrait_art_id": "PORTRAIT-LEHMANN",
+              "portrait_variant": "lehmann",
+              "text": "進口奎寧的批文剛被壓後一季，這我管不了。真要命的是入冬前的三千噸鍋爐無煙煤——只要煤沒斷，老病號和小孩總還扛得住。"
+            },
+            {
+              "speaker_name": "萊曼醫師",
+              "speaker_role": "內科主任",
+              "portrait_art_id": "PORTRAIT-LEHMANN",
+              "portrait_variant": "lehmann",
+              "text": "對了，門口銅牌你大概也看見了。斯特恩醫師月底就得停診，以後內科的單子都由我簽字。下季我們把冬煤統購單報進財政部時，拜託你多看一眼。"
+            }
+          ],
+          "memo": "你提著止咳合劑走出市立醫院；診室門牌已換成「萊曼代理主任」，院裡進口奎寧批文往後壓了一個季度。",
+          "flags": ["flag_q2_lehmann_clinic"],
+          "trust_deltas": {"lehmann": 1}
+        }
+      ]
+    }
+  ]
+}

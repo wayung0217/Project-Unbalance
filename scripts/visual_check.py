@@ -35,6 +35,16 @@ EXPECTED_CAPTURES = [
     "21_unproven_prosecute_and_clock.png",
     "22_stamped_badges.png",
     "23_notice_unproven_warning.png",
+    "24_q1_tutorial_desk.png",
+    "25_q1_tutorial_ledger.png",
+    "26_q1_receipt_next_quarter.png",
+    "27_q2_morning_paper.png",
+    "28_q2_budget_alloc.png",
+    "29_q2_ral_audit_red_pencil.png",
+    "30_q2_phone_102.png",
+    "31_q2_night_tavern_schmidt.png",
+    "32_q2_night_hospital_lehmann.png",
+    "33_q2_drawer_price_index.png",
 ]
 
 

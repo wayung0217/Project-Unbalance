@@ -10,12 +10,49 @@ var quarter_data: Dictionary = {}
 var _doc_index: Dictionary = {}
 var _archive_index: Dictionary = {}
 var _loaded_narrative_files: Array[String] = []
+var _drawer_item_catalog: Dictionary = {}
+var _shared_handover_note: Dictionary = {}
+var _shared_personnel_resume: Dictionary = {}
 
 
 func _init(data_path: String = SimConst.Q1_DATA_PATH) -> void:
 	state = StateScript.new()
+	_build_drawer_item_catalog()
 	load_quarter_data(data_path)
 	_setup_initial_state()
+
+
+func _build_drawer_item_catalog() -> void:
+	_drawer_item_catalog.clear()
+	for q_idx in SimConst.QUARTER_DATA_PATHS.keys():
+		var path: String = str(SimConst.QUARTER_DATA_PATHS[q_idx])
+		if not FileAccess.file_exists(path):
+			continue
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if not (parsed is Dictionary):
+			continue
+		var manifest: Dictionary = parsed as Dictionary
+		for n_path in _resolve_narrative_files(manifest):
+			if not FileAccess.file_exists(n_path):
+				continue
+			var n_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(n_path))
+			if not (n_parsed is Dictionary):
+				continue
+			var nd: Dictionary = n_parsed as Dictionary
+			for list_key in ["drawer_items", "unlockable_drawer_items"]:
+				for raw_item in nd.get(list_key, []):
+					if raw_item is Dictionary:
+						var item: Dictionary = (raw_item as Dictionary).duplicate(true)
+						var item_id: String = str(item.get("item_id", ""))
+						if not item_id.is_empty():
+							if not item.has("can_place_on_desk"):
+								item["can_place_on_desk"] = false
+							_drawer_item_catalog[item_id] = item
+			if int(q_idx) == 1:
+				if nd.has("handover_note") and _shared_handover_note.is_empty():
+					_shared_handover_note = (nd["handover_note"] as Dictionary).duplicate(true)
+				if nd.has("personnel_resume") and _shared_personnel_resume.is_empty():
+					_shared_personnel_resume = (nd["personnel_resume"] as Dictionary).duplicate(true)
 
 
 func load_quarter_data(data_path: String) -> Dictionary:
@@ -39,6 +76,10 @@ func load_quarter_data(data_path: String) -> Dictionary:
 		for key in n_dict.keys():
 			quarter_data[key] = n_dict[key]
 		_loaded_narrative_files.append(n_path)
+	if not quarter_data.has("handover_note") and not _shared_handover_note.is_empty():
+		quarter_data["handover_note"] = _shared_handover_note.duplicate(true)
+	if not quarter_data.has("personnel_resume") and not _shared_personnel_resume.is_empty():
+		quarter_data["personnel_resume"] = _shared_personnel_resume.duplicate(true)
 	_doc_index.clear()
 	_archive_index.clear()
 	for doc in quarter_data.get("desk_documents", []):
@@ -97,6 +138,40 @@ func mark_onboarding_briefing_done() -> void:
 	state.onboarding_briefing_done = true
 
 
+func get_tutorial_coach_data() -> Dictionary:
+	return (quarter_data.get("tutorial_coach", {}) as Dictionary).duplicate(true)
+
+
+func mark_tutorial_completed() -> void:
+	state.tutorial_completed = true
+
+
+func get_deputy_audit_config() -> Dictionary:
+	return (quarter_data.get("deputy_audit_config", {}) as Dictionary).duplicate(true)
+
+
+func unlock_drawer_item(item_id: String) -> bool:
+	if item_id.is_empty():
+		return false
+	if state.drawer_items.has(item_id):
+		return false
+	state.drawer_items.append(item_id)
+	return true
+
+
+func get_drawer_item_meta(item_id: String) -> Dictionary:
+	if _drawer_item_catalog.has(item_id):
+		return (_drawer_item_catalog[item_id] as Dictionary).duplicate(true)
+	for list_key in ["drawer_items", "unlockable_drawer_items"]:
+		for raw_item in quarter_data.get(list_key, []):
+			if raw_item is Dictionary and str((raw_item as Dictionary).get("item_id", "")) == item_id:
+				var copy: Dictionary = (raw_item as Dictionary).duplicate(true)
+				if not copy.has("can_place_on_desk"):
+					copy["can_place_on_desk"] = false
+				return copy
+	return {}
+
+
 func get_budget_hints_data() -> Dictionary:
 	return (quarter_data.get("budget_hints", {}) as Dictionary).duplicate(true)
 
@@ -140,35 +215,14 @@ func submit_five_dept_budget(dept_pcts: Dictionary) -> Dictionary:
 	return res
 
 
-func _setup_initial_state() -> void:
-	state.quarter_index = int(quarter_data.get("quarter_index", SimConst.FIRST_QUARTER_INDEX))
-	state.act_index = int(quarter_data.get("act_index", SimConst.MIN_ACT_INDEX))
-	state.season_key = str(quarter_data.get("season_key", SimConst.SEASON_EARLY_SPRING))
-	state.phase = SimConst.PHASE_MORNING_PAPER
-	state.clock_minutes = 0
-	state.off_balance_debt = SimConst.STARTING_OFF_BALANCE_DEBT_B
-	state.quarter_start_cash_b = SimConst.Q1_START_CASH_B
-	state.quarter_tax_b = SimConst.Q1_BASE_TAX_B
-	state.quarter_bond_b = SimConst.Q1_BASE_VOLUNTARY_BOND_B
-	state.heavy_ind_cap = SimConst.Q1_HEAVY_IND_CAP
-	state.civil_goods = SimConst.Q1_CIVIL_GOODS_POOL
-	state.civil_alloc = SimConst.Q1_CIVIL_GOODS_POOL
-	state.civil_need_base = SimConst.Q1_CIVIL_NEED_BASE
-	state.family_cash = SimConst.Q1_FAMILY_CASH_START_RM
-	state.has_deputy_index_tabs = true
-	state.overtime_used = false
-	state.night_locked_by_overtime = false
-	state.night_choice_id = ""
-	state.night_memo_text = ""
+func _reset_doc_and_archive_state() -> void:
 	state.archive_docs.clear()
 	for arch_id in _archive_index.keys():
 		state.archive_docs.append(arch_id)
+	state.phone_call_log.clear()
 	state.phone_memos.clear()
 	state.pulled_archive_docs.clear()
 	state.dynamic_archive_docs.clear()
-	state.drawer_items.clear()
-	for item_entry in quarter_data.get("drawer_items", []):
-		state.drawer_items.append(str(item_entry.get("item_id", "")))
 	state.document_states.clear()
 	for doc_id in _doc_index.keys():
 		state.document_states[doc_id] = {
@@ -179,6 +233,7 @@ func _setup_initial_state() -> void:
 			"evidence_found": false,
 			"evidence_summary": "",
 			"evidence_ref_ids": [],
+			"baseline_checked": false,
 			"prosecute_outcome": "",
 			"prosecute_note": "",
 			"red_pencil_checks": 0,
@@ -186,7 +241,92 @@ func _setup_initial_state() -> void:
 			"via_1800_default": false,
 			"read_count": 0,
 		}
+
+
+func _setup_initial_state() -> void:
+	state.quarter_index = int(quarter_data.get("quarter_index", SimConst.FIRST_QUARTER_INDEX))
+	state.act_index = int(quarter_data.get("act_index", SimConst.MIN_ACT_INDEX))
+	state.season_key = str(quarter_data.get("season_key", SimConst.SEASON_EARLY_SPRING))
+	state.phase = SimConst.PHASE_MORNING_PAPER
+	state.clock_minutes = 0
+	state.off_balance_debt = SimConst.STARTING_OFF_BALANCE_DEBT_B
+	state.quarter_start_cash_b = SimConst.Q1_START_CASH_B
+	state.quarter_tax_b = float(quarter_data.get("base_tax_b", SimConst.Q1_BASE_TAX_B))
+	state.quarter_bond_b = float(quarter_data.get("base_voluntary_bond_b", SimConst.Q1_BASE_VOLUNTARY_BOND_B))
+	state.heavy_ind_cap = SimConst.Q1_HEAVY_IND_CAP
+	state.civil_goods = SimConst.Q1_CIVIL_GOODS_POOL
+	state.civil_alloc = SimConst.Q1_CIVIL_GOODS_POOL
+	state.civil_need_base = SimConst.Q1_CIVIL_NEED_BASE
+	state.family_cash = SimConst.Q1_FAMILY_CASH_START_RM
+	state.has_deputy_index_tabs = true
+	if state.quarter_index >= 2:
+		state.prologue_seen = true
+		state.onboarding_briefing_done = true
+		state.tutorial_completed = true
+	state.overtime_used = false
+	state.night_locked_by_overtime = false
+	state.night_choice_id = ""
+	state.night_memo_text = ""
+	state.drawer_items.clear()
+	for item_entry in quarter_data.get("drawer_items", []):
+		unlock_drawer_item(str(item_entry.get("item_id", "")))
+	_reset_doc_and_archive_state()
 	EconomyScript.recompute_state_metrics(state)
+
+
+func advance_to_next_quarter() -> Dictionary:
+	if state.phase != SimConst.PHASE_QUARTER_COMPLETE:
+		return {"ok": false, "error": "invalid_phase"}
+	if not SimConst.has_next_quarter(state.quarter_index):
+		return {"ok": false, "error": "no_next_quarter"}
+	var next_q: int = state.quarter_index + 1
+	var next_path: String = SimConst.get_quarter_data_path(next_q)
+	var load_res: Dictionary = load_quarter_data(next_path)
+	if not bool(load_res.get("ok", false)):
+		return load_res
+
+	state.quarter_index = int(quarter_data.get("quarter_index", next_q))
+	state.act_index = int(quarter_data.get("act_index", state.act_index))
+	state.season_key = str(quarter_data.get("season_key", state.season_key))
+	state.phase = SimConst.PHASE_MORNING_PAPER
+	state.clock_minutes = 0
+	state.quarter_start_cash_b = state.cash_rm
+	state.quarter_tax_b = float(quarter_data.get("base_tax_b", SimConst.Q1_BASE_TAX_B))
+	state.quarter_bond_b = float(quarter_data.get("base_voluntary_bond_b", SimConst.Q1_BASE_VOLUNTARY_BOND_B))
+	state.quarter_reversal_b = 0.0
+	state.quarter_issued_debt_b = 0.0
+	state.quarter_deferred_b = 0.0
+	state.quarter_requisitioned_tons = 0.0
+	state.quarter_requisition_cash_b = 0.0
+	state.overtime_used = false
+	state.night_locked_by_overtime = false
+	state.night_choice_id = ""
+	state.night_memo_text = ""
+	if state.quarter_index >= 2:
+		state.prologue_seen = true
+		state.onboarding_briefing_done = true
+		state.tutorial_completed = true
+
+	var remaining_investments: Array = []
+	for raw_inv in state.pending_heavy_ind_investments:
+		if raw_inv is Dictionary:
+			var inv: Dictionary = raw_inv as Dictionary
+			if int(inv.get("due_quarter", -1)) == state.quarter_index:
+				state.heavy_ind_cap += float(inv.get("bonus_cap", 0.0))
+			else:
+				remaining_investments.append(inv)
+	state.pending_heavy_ind_investments = remaining_investments
+
+	_reset_doc_and_archive_state()
+	EconomyScript.recompute_state_metrics(state)
+	return {
+		"ok": true,
+		"error": "",
+		"quarter_index": state.quarter_index,
+		"phase": state.phase,
+		"quarter_start_cash_b": state.quarter_start_cash_b,
+		"quarter_reversal_b": state.quarter_reversal_b,
+	}
 
 
 func get_state() -> StateScript:
@@ -198,6 +338,11 @@ func save_state_dict() -> Dictionary:
 
 
 func load_state_dict(data: Dictionary) -> void:
+	var target_q: int = int(data.get("quarter_index", SimConst.FIRST_QUARTER_INDEX))
+	var q_path: String = SimConst.get_quarter_data_path(target_q)
+	if q_path.is_empty():
+		q_path = SimConst.Q1_DATA_PATH
+	load_quarter_data(q_path)
 	state = StateScript.from_dict(data)
 	EconomyScript.recompute_state_metrics(state)
 
@@ -392,21 +537,35 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 	doc_state["red_pencil_checks"] = int(doc_state.get("red_pencil_checks", 0)) + 1
 
 	var match_spec: Dictionary = doc.get("audit_evidence_match", {})
+	var audit_cfg: Dictionary = get_deputy_audit_config()
+	var cfg_target_id: String = str(audit_cfg.get("target_doc_id", "RFM-1938-IND-004"))
+	var cfg_copy_id: String = str(audit_cfg.get("copy_doc_id", SimConst.DEPUTY_AUDIT_COPY_DOC_ID))
+	var cfg_ev_a: String = str(audit_cfg.get("evidence_field_a", ""))
+	var cfg_ev_b: String = str(audit_cfg.get("evidence_field_b", ""))
+	var cfg_base_ref: String = str(audit_cfg.get("baseline_ref_id", ""))
+	var cfg_base_a: String = str(audit_cfg.get("baseline_field_a", ""))
+	var cfg_base_b: String = str(audit_cfg.get("baseline_field_b", ""))
+	var cfg_base_proven: bool = bool(audit_cfg.get("baseline_is_proven", true))
+
 	var found_flaw: bool = false
 	var summary: String = ""
 	if not match_spec.is_empty():
-		var eq_a: bool = str(match_spec.get("field_a", "")) == field_a
-		var target_ref: String = str(match_spec.get("ref_id", ""))
-		var eq_ref: bool = (target_ref == ref_id) or (
-			doc_id == "RFM-1938-IND-004"
-			and ref_id == SimConst.DEPUTY_AUDIT_COPY_DOC_ID
+		var match_copy: bool = (
+			doc_id == cfg_target_id
+			and ref_id == cfg_copy_id
 			and state.dynamic_archive_docs.has(ref_id)
+			and (cfg_ev_a.is_empty() or cfg_ev_a == field_a)
+			and (cfg_ev_b.is_empty() or cfg_ev_b == field_b)
 		)
-		var eq_b: bool = str(match_spec.get("field_b", "")) == field_b
-		if eq_a and eq_ref and eq_b:
+		var match_spec_direct: bool = (
+			str(match_spec.get("field_a", "")) == field_a
+			and str(match_spec.get("ref_id", "")) == ref_id
+			and str(match_spec.get("field_b", "")) == field_b
+		)
+		if match_copy or match_spec_direct:
 			found_flaw = true
-			if doc_id == "RFM-1938-IND-004" and ref_id == SimConst.DEPUTY_AUDIT_COPY_DOC_ID:
-				summary = "對照馬丁現場密查便條 RFM-1938-IND-004-A，魯爾二廠實際入廠鋼管每噸 1000 馬克，差額每噸 180 馬克流向萊茵工業運輸社，160 份分包合計抽水 6 億馬克。"
+			if match_copy and not str(audit_cfg.get("evidence_summary", "")).is_empty():
+				summary = str(audit_cfg.get("evidence_summary", ""))
 			else:
 				summary = str(match_spec.get("summary", ""))
 			doc_state["evidence_found"] = true
@@ -415,6 +574,11 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 			if not ref_ids.has(ref_id):
 				ref_ids.append(ref_id)
 			doc_state["evidence_ref_ids"] = ref_ids
+
+	if (not found_flaw) and (not cfg_base_proven) and doc_id == cfg_target_id and ref_id == cfg_base_ref:
+		if (cfg_base_a.is_empty() or field_a == cfg_base_a) and (cfg_base_b.is_empty() or field_b == cfg_base_b):
+			doc_state["baseline_checked"] = true
+
 	state.document_states[doc_id] = doc_state
 	return {
 		"ok": true,
@@ -474,9 +638,12 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 
 	var phone_note: String = ""
 	var phone_receipt: String = ""
-	if ext_id == "102" and choice_id == SimConst.PHONE_102_DISPATCH_CHOICE_ID:
+	var audit_cfg: Dictionary = get_deputy_audit_config()
+	var dispatch_choice_id: String = str(audit_cfg.get("choice_id", SimConst.PHONE_102_DISPATCH_CHOICE_ID))
+	var dispatch_target_id: String = str(audit_cfg.get("target_doc_id", "RFM-1938-IND-004"))
+	if ext_id == "102" and choice_id == dispatch_choice_id:
 		var audit_res: Dictionary = _execute_deputy_audit(
-			"RFM-1938-IND-004",
+			dispatch_target_id,
 			str(matched_choice.get("reply_followup_late", ""))
 		)
 		if not bool(audit_res.get("ok", false)):
@@ -489,7 +656,24 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 		phone_receipt = str(state.flags.get("PHONE_RECEIPT_102", ""))
 	else:
 		state.advance_clock(SimConst.TIME_PHONE_CALL_MIN)
-		if ext_id == "101":
+		var json_has_effects: bool = (
+			matched_choice.has("flags")
+			or matched_choice.has("contact_note")
+			or matched_choice.has("receipt")
+			or matched_choice.has("memo")
+		)
+		if json_has_effects:
+			for f_name in matched_choice.get("flags", []):
+				state.flags[str(f_name)] = true
+			var t_deltas: Dictionary = matched_choice.get("trust_deltas", {})
+			for tk in t_deltas.keys():
+				state.add_character_trust(str(tk), int(t_deltas[tk]))
+			phone_note = str(matched_choice.get("contact_note", ""))
+			phone_receipt = str(matched_choice.get("receipt", ""))
+			var memo_txt: String = str(matched_choice.get("memo", ""))
+			if not memo_txt.is_empty():
+				_append_phone_memo(ext_id, memo_txt)
+		elif ext_id == "101":
 			if choice_id == "PROBE_IND_LIMIT":
 				state.flags["flag_berg_warned_ind_margin"] = true
 				state.add_character_trust(SimConst.TRUST_CHAR_BERG, SimConst.TRUST_DELTA_PHONE)
@@ -568,9 +752,11 @@ func call_phone(ext_id: String, choice_id: String) -> Dictionary:
 
 
 func _get_phone_102_dispatch_choice() -> Dictionary:
+	var audit_cfg: Dictionary = get_deputy_audit_config()
+	var dispatch_choice_id: String = str(audit_cfg.get("choice_id", SimConst.PHONE_102_DISPATCH_CHOICE_ID))
 	var ext_102: Dictionary = quarter_data.get("phone_extensions", {}).get("102", {})
 	for c in ext_102.get("choices", []):
-		if str(c.get("choice_id", "")) == SimConst.PHONE_102_DISPATCH_CHOICE_ID:
+		if str(c.get("choice_id", "")) == dispatch_choice_id:
 			return c as Dictionary
 	return {}
 
@@ -583,12 +769,15 @@ func _execute_deputy_audit(doc_id: String, late_reply_override: String = "") -> 
 	var doc_state: Dictionary = state.document_states[doc_id]
 	if bool(doc_state.get("deputy_audited", false)):
 		return {"ok": false, "error": "already_deputy_audited", "time_spent_min": 0}
+	var audit_cfg: Dictionary = get_deputy_audit_config()
+	var late_flag_id: String = str(audit_cfg.get("late_flag_id", "flag_martin_missed_clinic_q1"))
+	var cfg_copy_id: String = str(audit_cfg.get("copy_doc_id", SimConst.DEPUTY_AUDIT_COPY_DOC_ID))
 	var is_late: bool = state.clock_minutes >= SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN
 	state.advance_clock(SimConst.TIME_DEPUTY_AUDIT_MIN)
 	var late_reply: String = ""
 	if is_late:
 		state.hidden_deputy_strain += SimConst.DEPUTY_STRAIN_DELTA
-		state.flags["flag_martin_missed_clinic_q1"] = true
+		state.flags[late_flag_id] = true
 		late_reply = late_reply_override
 		state.flags["MARTIN_LATE_DISPATCH_REPLY"] = late_reply
 	doc_state["deputy_audited"] = true
@@ -598,20 +787,24 @@ func _execute_deputy_audit(doc_id: String, late_reply_override: String = "") -> 
 	var template: Dictionary = quarter_data.get("deputy_audit_copy_doc", {})
 	if not template.is_empty():
 		var copy_doc: Dictionary = template.duplicate(true)
-		created_archive_id = str(copy_doc.get("doc_id", SimConst.DEPUTY_AUDIT_COPY_DOC_ID))
+		created_archive_id = str(copy_doc.get("doc_id", cfg_copy_id))
 		state.dynamic_archive_docs[created_archive_id] = copy_doc
 		if not state.archive_docs.has(created_archive_id):
 			state.archive_docs.append(created_archive_id)
 		if not state.pulled_archive_docs.has(created_archive_id):
 			state.pulled_archive_docs.append(created_archive_id)
 		state.flags["MARTIN_AUDIT_COPY_CREATED"] = true
-		state.flags["PHONE_NOTE_102"] = "馬丁查回萊茵工業運輸社抽成密查便條"
+		var p_note: String = str(audit_cfg.get("phone_note", "馬丁已完成現場密查"))
+		state.flags["PHONE_NOTE_102"] = p_note
 		if is_late:
-			state.flags["PHONE_RECEIPT_102"] = "%s密查便條 %s 已送入卷宗櫃與案頭" % [late_reply, created_archive_id]
+			var late_fmt: String = str(audit_cfg.get("late_receipt_fmt", "%s密查便條 %s 已送入卷宗櫃與案頭"))
+			state.flags["PHONE_RECEIPT_102"] = late_fmt % [late_reply, created_archive_id]
 			_append_phone_memo("102", late_reply)
 		else:
-			state.flags["PHONE_RECEIPT_102"] = "馬丁已完成現場密查，便條 %s 已送入卷宗櫃與案頭" % created_archive_id
-		_append_phone_memo("102", "馬丁帶回密查便條 %s：差額流向萊茵工業運輸社。" % created_archive_id)
+			var norm_fmt: String = str(audit_cfg.get("normal_receipt_fmt", "馬丁已完成現場密查，便條 %s 已送入卷宗櫃與案頭"))
+			state.flags["PHONE_RECEIPT_102"] = norm_fmt % created_archive_id
+		var memo_txt: String = str(audit_cfg.get("memo_text", "馬丁帶回密查便條 %s。" % created_archive_id))
+		_append_phone_memo("102", memo_txt)
 	return {
 		"ok": true,
 		"error": "",
@@ -627,6 +820,8 @@ func dispatch_deputy_audit(doc_id: String) -> Dictionary:
 	var call_key: String = "%d_%s_102" % [state.quarter_index, state.phase]
 	if state.phone_call_log.has(call_key):
 		return {"ok": false, "error": "already_called_this_phase", "time_spent_min": 0}
+	var audit_cfg: Dictionary = get_deputy_audit_config()
+	var dispatch_choice_id: String = str(audit_cfg.get("choice_id", SimConst.PHONE_102_DISPATCH_CHOICE_ID))
 	var dispatch_choice: Dictionary = _get_phone_102_dispatch_choice()
 	var res: Dictionary = _execute_deputy_audit(doc_id, str(dispatch_choice.get("reply_followup_late", "")))
 	if bool(res.get("ok", false)):
@@ -634,7 +829,7 @@ func dispatch_deputy_audit(doc_id: String) -> Dictionary:
 		var reply_txt: String = str(dispatch_choice.get("reply_followup", ""))
 		state.phone_call_log[call_key] = {
 			"ext_id": "102",
-			"choice_id": SimConst.PHONE_102_DISPATCH_CHOICE_ID,
+			"choice_id": dispatch_choice_id,
 			"stage": _resolve_phone_stage(),
 			"opening": str(ext_102.get("opening", "")),
 			"response": reply_txt,
@@ -671,12 +866,21 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 	var prosecute_outcome: String = ""
 	var prosecute_note: String = ""
 
+	var audit_cfg: Dictionary = get_deputy_audit_config()
+	var cfg_target_id: String = str(audit_cfg.get("target_doc_id", "RFM-1938-IND-004"))
+	var cfg_copy_id: String = str(audit_cfg.get("copy_doc_id", SimConst.DEPUTY_AUDIT_COPY_DOC_ID))
+	var cfg_uninspected_flag: String = str(audit_cfg.get("uninspected_approve_flag_id", ""))
+	var cfg_base_proven: bool = bool(audit_cfg.get("baseline_is_proven", true))
+
 	if stamp_type == SimConst.STAMP_APPROVE:
 		allocated_b = requested_b
 		if bool(doc.get("is_blood_ledger", false)):
 			state.hidden_blood_ledger_count += 1
 		if has_flaw:
-			state.add_faction_shelter(SimConst.FACTION_INDUSTRY, SimConst.APPROVE_FLAW_LINDNER_S_DELTA)
+			if doc_id == cfg_target_id and (not bool(doc_state.get("deputy_audited", false))) and (not cfg_uninspected_flag.is_empty()):
+				state.flags[cfg_uninspected_flag] = true
+			if state.quarter_index == 1:
+				state.add_faction_shelter(SimConst.FACTION_INDUSTRY, SimConst.APPROVE_FLAW_LINDNER_S_DELTA)
 			state.add_faction_hostility(SimConst.FACTION_BANK, SimConst.APPROVE_FLAW_BANK_W_DELTA)
 	elif stamp_type == SimConst.STAMP_REDUCE:
 		var default_reduce: float = float(doc.get("overcharge_total_b", 0.0)) if evidence_found else 0.0
@@ -687,33 +891,57 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		allocated_b = requested_b - reduced_b
 		if has_flaw and evidence_found and reduced_b > 0.0:
 			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.REDUCE_FLAW_BANK_S_DELTA)
-			state.flags["Q1_IND_REDUCED_WITH_EVIDENCE"] = true
+			if state.quarter_index == 1:
+				state.flags["Q1_IND_REDUCED_WITH_EVIDENCE"] = true
+			else:
+				state.flags["Q%d_REDUCED_%s" % [state.quarter_index, doc_id]] = true
 		elif (not has_flaw) and reduced_b > 0.0:
-			state.flags["Q1_BER_OVER_REDUCED"] = true
+			if doc_id == "RFM-1938-BER-002":
+				state.flags["Q1_BER_OVER_REDUCED"] = true
+				state.flags["flag_q1_hospital_cut"] = true
+			if faction_id == SimConst.FACTION_MILITARY:
+				state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.WAR_CLEAN_CUT_W_DELTA)
 	elif stamp_type == SimConst.STAMP_REJECT:
 		allocated_b = 0.0
+		if doc_id == "RFM-1938-BER-002":
+			state.flags["flag_q1_hospital_cut"] = true
 		if faction_id == SimConst.FACTION_SECURITY:
 			state.add_faction_hostility(SimConst.FACTION_SECURITY, SimConst.SS_OVERDUE_REJECT_W_DELTA)
+		elif (not has_flaw) and faction_id == SimConst.FACTION_MILITARY:
+			state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.WAR_CLEAN_CUT_W_DELTA)
 	elif stamp_type == SimConst.STAMP_PROSECUTE:
 		allocated_b = 0.0
 		var fb: Dictionary = quarter_data.get("prosecute_feedback", {})
 		var ref_ids: Array = doc_state.get("evidence_ref_ids", [])
-		var has_kickback_evidence: bool = ref_ids.has(SimConst.DEPUTY_AUDIT_COPY_DOC_ID)
+		var has_kickback_evidence: bool = ref_ids.has(cfg_copy_id)
+		var baseline_checked: bool = bool(doc_state.get("baseline_checked", false))
 		if has_flaw and evidence_found:
-			state.add_faction_hostility(SimConst.FACTION_INDUSTRY, SimConst.PROVEN_PROSECUTE_FACTION_W_DELTA)
+			var host_faction: String = str(audit_cfg.get("hostility_faction_id", SimConst.FACTION_INDUSTRY))
+			if not host_faction.is_empty():
+				state.add_faction_hostility(host_faction, SimConst.PROVEN_PROSECUTE_FACTION_W_DELTA)
 			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.PROVEN_PROSECUTE_AUDITOR_S_DELTA)
 			state.flags["PROSECUTED_" + doc_id] = true
-			if doc_id == "RFM-1938-IND-004" and has_kickback_evidence:
-				state.flags["flag_ind_kickback_exposed"] = true
-				state.add_character_trust(SimConst.TRUST_CHAR_DIETRICH, SimConst.TRUST_DELTA_KICKBACK_EXPOSED)
-				state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.KICKBACK_EXPOSED_AUDITOR_S_DELTA)
-				state.add_faction_hostility(SimConst.FACTION_INDUSTRY, SimConst.KICKBACK_EXPOSED_IND_W_DELTA)
+			if doc_id == cfg_target_id and has_kickback_evidence:
+				var kick_flag: String = str(audit_cfg.get("kickback_flag_id", "flag_ind_kickback_exposed"))
+				var trust_d: int = int(audit_cfg.get("kickback_trust_delta", SimConst.TRUST_DELTA_KICKBACK_EXPOSED))
+				var aud_s_d: float = float(audit_cfg.get("kickback_auditor_s_delta", SimConst.KICKBACK_EXPOSED_AUDITOR_S_DELTA))
+				var host_w_d: float = float(audit_cfg.get("kickback_hostility_w_delta", SimConst.KICKBACK_EXPOSED_IND_W_DELTA))
+				state.flags[kick_flag] = true
+				state.add_character_trust(SimConst.TRUST_CHAR_DIETRICH, trust_d)
+				state.add_faction_shelter(SimConst.FACTION_BANK, aud_s_d)
+				if (not host_faction.is_empty()) and host_w_d > 0.0:
+					state.add_faction_hostility(host_faction, host_w_d)
 				prosecute_outcome = "KICKBACK_EXPOSED"
 				prosecute_note = str(fb.get("kickback_doc_note", ""))
 			else:
 				state.flags["PROSECUTED_BASELINE_" + doc_id] = true
 				prosecute_outcome = "BASELINE_DISPUTE"
 				prosecute_note = str(fb.get("baseline_doc_note", ""))
+		elif doc_id == cfg_target_id and baseline_checked and (not cfg_base_proven):
+			allocated_b = requested_b
+			state.flags["PROSECUTED_BASELINE_" + doc_id] = true
+			prosecute_outcome = "BASELINE_NO_OVERCHARGE"
+			prosecute_note = str(fb.get("baseline_doc_note", ""))
 		else:
 			state.adjust_audit_cracks(SimConst.UNPROVEN_PROSECUTE_AUDIT_PENALTY)
 			state.mark_ledger_falsified()
@@ -893,6 +1121,18 @@ func get_night_daytime_branch_key() -> String:
 	return "if_ind_approved_default"
 
 
+func get_night_branch_key_for_choice(choice_id: String) -> String:
+	if choice_id == "TAVERN_SCHMIDT":
+		if bool(state.ever_falsified_ledger) or float(state.audit_cracks) > 0.0:
+			return "if_falsified"
+		return "if_clean"
+	if choice_id == "HOSPITAL_LEHMANN":
+		if bool(state.flags.get("flag_q1_hospital_cut", false)):
+			return "if_q1_hospital_cut"
+		return "if_q1_hospital_approved"
+	return get_night_daytime_branch_key()
+
+
 func get_night_choice_data(choice_id: String) -> Dictionary:
 	for entry in quarter_data.get("berlin_night_choices", []):
 		if str(entry.get("choice_id", "")) == choice_id:
@@ -916,14 +1156,33 @@ func commit_night_dialogue_choice(choice_id: String, option_id: String) -> Dicti
 	if matched_option.is_empty():
 		return {"ok": false, "error": "invalid_night_option"}
 
+	var branch_key: String = get_night_branch_key_for_choice(choice_id)
 	state.night_choice_id = choice_id
-	state.flags["Q1_NIGHT_" + choice_id] = true
+	state.flags["Q%d_NIGHT_%s" % [state.quarter_index, choice_id]] = true
 	for flag_name in matched_option.get("flags", []):
 		state.flags[str(flag_name)] = true
 	var trust_deltas: Dictionary = matched_option.get("trust_deltas", {})
 	for char_key in trust_deltas.keys():
 		state.add_character_trust(str(char_key), int(trust_deltas[char_key]))
-	state.night_memo_text = str(matched_option.get("memo", ""))
+	if branch_key == "if_clean":
+		for c_flag in matched_option.get("flags_if_clean", []):
+			state.flags[str(c_flag)] = true
+		var c_trust: Dictionary = matched_option.get("trust_deltas_if_clean", {})
+		for ck in c_trust.keys():
+			state.add_character_trust(str(ck), int(c_trust[ck]))
+		for c_item in matched_option.get("drawer_items_if_clean", []):
+			unlock_drawer_item(str(c_item))
+
+	var resolved_memo: String = str(matched_option.get("memo", ""))
+	var memo_by_branch: Dictionary = matched_option.get("memo_by_branch", {})
+	if memo_by_branch.has(branch_key):
+		resolved_memo = str(memo_by_branch[branch_key])
+	var resolved_replies: Array = (matched_option.get("replies", []) as Array).duplicate(true)
+	var replies_by_branch: Dictionary = matched_option.get("replies_by_branch", {})
+	if replies_by_branch.has(branch_key):
+		resolved_replies = (replies_by_branch[branch_key] as Array).duplicate(true)
+
+	state.night_memo_text = resolved_memo
 	state.phase = SimConst.PHASE_QUARTER_COMPLETE
 	return {
 		"ok": true,
@@ -931,7 +1190,9 @@ func commit_night_dialogue_choice(choice_id: String, option_id: String) -> Dicti
 		"phase": state.phase,
 		"choice_id": choice_id,
 		"option_id": option_id,
+		"branch_key": branch_key,
 		"memo": state.night_memo_text,
+		"resolved_replies": resolved_replies,
 		"choice": chosen_data,
 		"option": matched_option,
 	}

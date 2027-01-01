@@ -31,9 +31,22 @@ const TRUST_CHAR_DIETRICH: String = "dietrich"
 const TRUST_CHAR_KLARA: String = "klara"
 const TRUST_CHAR_GEORG: String = "georg"
 const TRUST_CHAR_ERICH: String = "erich"
+const TRUST_CHAR_SCHMIDT: String = "schmidt"
+const TRUST_CHAR_LEHMANN: String = "lehmann"
+const ALL_TRUST_CHARS: Array[String] = [
+	TRUST_CHAR_BERG,
+	TRUST_CHAR_MARTIN,
+	TRUST_CHAR_DIETRICH,
+	TRUST_CHAR_KLARA,
+	TRUST_CHAR_GEORG,
+	TRUST_CHAR_ERICH,
+	TRUST_CHAR_SCHMIDT,
+	TRUST_CHAR_LEHMANN,
+]
 const TRUST_DELTA_PHONE: int = 1
 const TRUST_DELTA_KICKBACK_EXPOSED: int = 2
 const IND_DELAY_PUSH_W_DELTA: float = 0.25
+const WAR_CLEAN_CUT_W_DELTA: float = 0.5
 const KICKBACK_EXPOSED_AUDITOR_S_DELTA: float = 0.4
 const KICKBACK_EXPOSED_IND_W_DELTA: float = 0.5
 const DEPUTY_AUDIT_COPY_DOC_ID: String = "RFM-1938-IND-004-A"
@@ -177,6 +190,19 @@ const DEFAULT_ON_1800_RETURN_DEFERRED: String = "RETURN_DEFERRED"
 const DEFAULT_ON_1800_SS_OVERDUE_REJECT: String = "SS_OVERDUE_REJECT"
 
 const Q1_DATA_PATH: String = "res://data/q1_data.json"
+const Q2_DATA_PATH: String = "res://data/q2_data.json"
+const QUARTER_DATA_PATHS: Dictionary = {
+	1: Q1_DATA_PATH,
+	2: Q2_DATA_PATH,
+}
+
+
+static func get_quarter_data_path(quarter_index: int) -> String:
+	return str(QUARTER_DATA_PATHS.get(quarter_index, ""))
+
+
+static func has_next_quarter(quarter_index: int) -> bool:
+	return QUARTER_DATA_PATHS.has(quarter_index + 1)
 
 const METADATA: Dictionary = {
 	"QUARTERLY_SALARY_RM": {"purpose": "主角凍漲文官死薪水", "unit": "RM", "source": "已定（00 v3.7 §1）"},

@@ -5,6 +5,7 @@ signal night_choice_selected(choice_id: String)
 signal night_option_selected(choice_id: String, option_id: String)
 signal open_save_requested()
 signal restart_requested()
+signal advance_quarter_requested()
 
 const SimConst = preload("res://data/sim_constants.gd")
 const SessionScript = preload("res://sim/game_session.gd")
@@ -47,6 +48,8 @@ var _receipt_memo_panel: PanelContainer
 var _receipt_memo_lbl: Label
 var _receipt_docs_box: VBoxContainer
 var _receipt_metrics_box: VBoxContainer
+var _receipt_next_quarter_btn: Button
+var _receipt_sealed_lbl: Label
 
 var _rpg_stage: Control
 var _scene_backdrop: PropsScript.NightSceneBackdrop
@@ -329,6 +332,13 @@ func _build_receipt_box() -> void:
 	_receipt_metrics_box.add_theme_constant_override("separation", 8)
 	metrics_panel.add_child(_receipt_metrics_box)
 
+	_receipt_sealed_lbl = Label.new()
+	_receipt_sealed_lbl.name = "receipt_sealed_lbl"
+	_receipt_sealed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_receipt_sealed_lbl.visible = false
+	ThemeScript.apply_label_style(_receipt_sealed_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.BRASS_SHADOW, false, true)
+	_receipt_box.add_child(_receipt_sealed_lbl)
+
 	var btn_row := HBoxContainer.new()
 	btn_row.add_theme_constant_override("separation", 14)
 	_receipt_box.add_child(btn_row)
@@ -347,9 +357,19 @@ func _build_receipt_box() -> void:
 	restart_btn.text = "重開本季"
 	restart_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	restart_btn.custom_minimum_size = Vector2(0, 50)
-	ThemeScript.apply_button_style(restart_btn, ThemeScript.STAMP_APPROVE, ThemeScript.STAMP_APPROVE.lightened(0.1), ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
+	ThemeScript.apply_button_style(restart_btn, ThemeScript.BG_WALNUT_MID, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_SHADOW, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
 	restart_btn.pressed.connect(func() -> void: restart_requested.emit())
 	btn_row.add_child(restart_btn)
+
+	_receipt_next_quarter_btn = Button.new()
+	_receipt_next_quarter_btn.name = "ReceiptNextQuarterBtn"
+	_receipt_next_quarter_btn.text = "進入下一季"
+	_receipt_next_quarter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_receipt_next_quarter_btn.custom_minimum_size = Vector2(0, 50)
+	_receipt_next_quarter_btn.visible = false
+	ThemeScript.apply_button_style(_receipt_next_quarter_btn, ThemeScript.STAMP_APPROVE, ThemeScript.STAMP_APPROVE.lightened(0.1), ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 10)
+	_receipt_next_quarter_btn.pressed.connect(func() -> void: advance_quarter_requested.emit())
+	btn_row.add_child(_receipt_next_quarter_btn)
 
 
 func _process(delta: float) -> void:
@@ -658,7 +678,7 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 	var opening: Dictionary = choice_data.get("round1_opening", {})
 	if not opening.is_empty():
 		_script_queue.append(opening)
-	var branch_key: String = session.get_night_daytime_branch_key()
+	var branch_key: String = session.get_night_branch_key_for_choice(_active_choice_id)
 	var dynamic_map: Dictionary = choice_data.get("round1_dynamic", {})
 	var dynamic_entry: Variant = dynamic_map.get(branch_key, null)
 	if dynamic_entry is Array:
@@ -693,7 +713,10 @@ func show_night_round3_outcome(session: SessionScript, result: Dictionary) -> vo
 	var option_data: Dictionary = result.get("option", {})
 	_pending_memo_text = str(result.get("memo", session.get_state().night_memo_text))
 	_script_queue.clear()
-	for rep in option_data.get("replies", []):
+	var replies_src: Array = result.get("resolved_replies", [])
+	if replies_src.is_empty():
+		replies_src = option_data.get("replies", [])
+	for rep in replies_src:
 		_script_queue.append(rep as Dictionary)
 
 	_script_index = 0
@@ -717,9 +740,16 @@ func show_quarter_receipt(session: SessionScript) -> void:
 	_outer_frame.custom_minimum_size = Vector2(1080, 0)
 	var s = session.get_state()
 	_story_title_lbl.text = "季末歸檔回執"
-	_story_sub_lbl.text = "1938 年第 1 季　總主計長室存查"
+	_story_sub_lbl.text = "1938 年第 %d 季　總主計長室存查" % int(s.quarter_index)
 	_choices_box.visible = false
 	_receipt_box.visible = true
+
+	var can_advance: bool = SimConst.has_next_quarter(int(s.quarter_index))
+	if _receipt_next_quarter_btn != null:
+		_receipt_next_quarter_btn.visible = can_advance
+	if _receipt_sealed_lbl != null:
+		_receipt_sealed_lbl.visible = not can_advance
+		_receipt_sealed_lbl.text = "1938 第 %d 季結算封存" % int(s.quarter_index)
 
 	if bool(s.night_locked_by_overtime):
 		_receipt_banner_lbl.text = "本季留守加班，略過柏林之夜"
@@ -753,12 +783,24 @@ func show_quarter_receipt(session: SessionScript) -> void:
 		ThemeScript.apply_label_style(receipt_row, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
 		_receipt_docs_box.add_child(receipt_row)
 
-	if bool(s.flags.get("flag_ind_kickback_exposed", false)):
+	if bool(s.flags.get("flag_ind_kickback_exposed", false)) and int(s.quarter_index) == 1:
 		var receipt_kickback_lbl := Label.new()
 		receipt_kickback_lbl.text = "萊茵工業運輸社已遭審計院立案追查，林德納派系反彈。"
 		receipt_kickback_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ThemeScript.apply_label_style(receipt_kickback_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.RED_PENCIL_LINE)
 		_receipt_docs_box.add_child(receipt_kickback_lbl)
+	if bool(s.flags.get("flag_q2_ral_kickback_exposed", false)) and int(s.quarter_index) == 2:
+		var receipt_q2_kick_lbl := Label.new()
+		receipt_q2_kick_lbl.text = "鐵路局公務專列混報案已移送審計院立案查辦。"
+		receipt_q2_kick_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_label_style(receipt_q2_kick_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.RED_PENCIL_LINE)
+		_receipt_docs_box.add_child(receipt_q2_kick_lbl)
+	if bool(s.flags.get("flag_has_price_index_1936", false)) and int(s.quarter_index) == 2:
+		var receipt_item_lbl := Label.new()
+		receipt_item_lbl.text = "已收入桌下抽屜：1936 帝國基準物價手抄索引卡"
+		receipt_item_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_label_style(receipt_item_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_APPROVE)
+		_receipt_docs_box.add_child(receipt_item_lbl)
 
 	for child in _receipt_metrics_box.get_children():
 		child.queue_free()

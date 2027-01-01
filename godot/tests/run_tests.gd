@@ -50,6 +50,11 @@ func _initialize() -> void:
 	_run_test("stage45_prosecute_three_tier_feedback", _test_stage45_prosecute_three_tier_feedback)
 	_run_test("stage45_phone_102_three_way_mutex", _test_stage45_phone_102_three_way_mutex)
 	_run_test("stage45_clock_advance_feedback_format_and_banner", _test_stage45_clock_advance_feedback_format_and_banner)
+	_run_test("stage5_q1_to_q2_quarter_advance", _test_stage5_q1_to_q2_quarter_advance)
+	_run_test("stage5_q2_save_load_roundtrip", _test_stage5_q2_save_load_roundtrip)
+	_run_test("stage5_q2_ral_audit_and_prosecute_rules", _test_stage5_q2_ral_audit_and_prosecute_rules)
+	_run_test("stage5_q2_berlin_night_schmidt_and_lehmann", _test_stage5_q2_berlin_night_schmidt_and_lehmann)
+	_run_test("stage5_q1_tutorial_coach_steps_and_skip", _test_stage5_q1_tutorial_coach_steps_and_skip)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1116,7 +1121,7 @@ func _test_stage41_red_pencil_occlusion_layering() -> void:
 func _test_stage42_seven_narrative_files_and_handover() -> void:
 	var sess := SessionScript.new()
 	var loaded: Array = sess.get_loaded_narrative_files()
-	_assert_eq(loaded.size(), 8, "all 8 Q1 narrative files loaded")
+	_assert_eq(loaded.size(), 9, "all 9 Q1 narrative files loaded")
 	var expected_names: Array[String] = [
 		"00_prologue.json",
 		"01_handover_note.json",
@@ -1126,6 +1131,7 @@ func _test_stage42_seven_narrative_files_and_handover() -> void:
 		"05_phone_dialogues.json",
 		"06_berlin_night.json",
 		"07_office_items_and_resume.json",
+		"08_tutorial_coach.json",
 	]
 	for fname in expected_names:
 		var found: bool = false
@@ -1295,7 +1301,7 @@ func _test_stage43_ssot_eight_narrative_files() -> void:
 		"berlin_night_choices",
 	]:
 		_assert_false(m_dict.has(forbidden_key), "q1_data.json has no duplicate narrative key: " + forbidden_key)
-	_assert_eq((m_dict.get("narrative_files", []) as Array).size(), 8, "q1_data.json lists 8 narrative files")
+	_assert_eq((m_dict.get("narrative_files", []) as Array).size(), 9, "q1_data.json lists 9 narrative files")
 
 	var sess := SessionScript.new()
 	var qdata: Dictionary = sess.get_quarter_data()
@@ -1646,6 +1652,253 @@ func _test_stage45_clock_advance_feedback_format_and_banner() -> void:
 
 	instance.call("_on_restart_quarter")
 	_assert_false(banner.visible, "ClockAdvanceBanner hidden after restart")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _complete_q1_for_q2(cut_hospital: bool = false, falsify: bool = false) -> SessionScript:
+	var s := SessionScript.new()
+	s.mark_prologue_seen()
+	s.mark_onboarding_briefing_done()
+	_enter_q1_desk_review(s)
+	s.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	if cut_hospital:
+		s.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_REDUCE, {"reduce_amount_b": 2.0})
+	else:
+		s.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	s.stop_at_1800()
+	var deficit: float = max(0.0, -s.get_state().cash_rm)
+	if falsify:
+		s.apply_settlement_poison(0.0, deficit, 0.0)
+	else:
+		s.apply_settlement_poison(deficit, 0.0, 0.0)
+	s.finalize_ledger_settlement()
+	s.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+	return s
+
+
+func _enter_q2_desk_review(s: SessionScript) -> void:
+	_assert_true(bool(s.complete_morning_paper().get("ok", false)), "Q2 morning paper ok")
+	_assert_true(bool(s.submit_five_dept_budget({"WAR": 32, "IND": 24, "RAL": 14, "CIV": 20, "BER": 10}).get("ok", false)), "Q2 five dept budget ok")
+	_assert_true(bool(s.complete_morning_filing().get("ok", false)), "Q2 filing ok")
+
+
+func _test_stage5_q1_to_q2_quarter_advance() -> void:
+	var s := _complete_q1_for_q2(false, true)
+	var st_q1 := s.get_state()
+	_assert_eq(st_q1.phase, SimConst.PHASE_QUARTER_COMPLETE, "Q1 complete")
+	_assert_true(st_q1.ever_falsified_ledger, "Q1 falsified flag set")
+	var prev_debt: float = st_q1.off_balance_debt
+	var prev_cracks: float = st_q1.audit_cracks
+	var prev_fam_cash: float = st_q1.family_cash
+	var prev_drawer: Array = st_q1.drawer_items.duplicate()
+	var prev_georg_trust: int = int(st_q1.character_trust.get("georg", 0))
+	st_q1.desk_gifts["gift_test"] = true
+
+	var adv_res: Dictionary = s.advance_to_next_quarter()
+	_assert_true(bool(adv_res.get("ok", false)), "advance_to_next_quarter ok")
+	var st_q2 := s.get_state()
+	_assert_eq(st_q2.quarter_index, 2, "quarter_index is 2")
+	_assert_eq(st_q2.season_key, SimConst.SEASON_SPRING, "season_key is SPRING")
+	_assert_eq(st_q2.phase, SimConst.PHASE_MORNING_PAPER, "Q2 starts at MORNING_PAPER")
+	_assert_eq(st_q2.clock_minutes, 0, "Q2 clock reset to 0")
+	_assert_true(st_q2.prologue_seen, "Q2 skips prologue")
+	_assert_true(st_q2.onboarding_briefing_done, "Q2 skips briefing")
+	_assert_true(st_q2.tutorial_completed, "Q2 skips tutorial")
+	_assert_approx(st_q2.quarter_start_cash_b, 0.0, 0.001, "cash carried over as quarter_start_cash_b")
+	_assert_approx(st_q2.quarter_tax_b, 14.0, 0.001, "Q2 base tax 14.0")
+	_assert_approx(st_q2.quarter_bond_b, 10.0, 0.001, "Q2 base bond 10.0")
+	_assert_approx(st_q2.off_balance_debt, prev_debt, 0.001, "off_balance_debt preserved")
+	_assert_approx(st_q2.audit_cracks, prev_cracks, 0.001, "audit_cracks preserved")
+	_assert_true(st_q2.ever_falsified_ledger, "ever_falsified_ledger preserved")
+	_assert_approx(st_q2.family_cash, prev_fam_cash, 0.001, "family_cash preserved")
+	_assert_eq(st_q2.drawer_items, prev_drawer, "drawer_items preserved")
+	_assert_eq(int(st_q2.character_trust.get("georg", 0)), prev_georg_trust, "georg trust preserved")
+	_assert_true(bool(st_q2.desk_gifts.get("gift_test", false)), "desk_gifts preserved")
+	_assert_eq(st_q2.phone_call_log.size(), 0, "phone_call_log reset")
+	_assert_eq(st_q2.pulled_archive_docs.size(), 0, "pulled_archive_docs reset")
+	_assert_true(st_q2.document_states.has("RFM-1938-RAL-011"), "Q2 desk doc RAL-011 loaded")
+	_assert_true(st_q2.document_states.has("RFM-1938-WAR-007"), "Q2 desk doc WAR-007 loaded")
+	_assert_true(st_q2.archive_docs.has("RFM-1937-RAL-002"), "Q2 archive RAL-002 loaded")
+	_assert_false(SimConst.has_next_quarter(2), "no Q3 yet")
+
+	var s_bad := SessionScript.new()
+	_assert_false(bool(s_bad.advance_to_next_quarter().get("ok", true)), "cannot advance before quarter complete")
+
+
+func _test_stage5_q2_save_load_roundtrip() -> void:
+	var s := _complete_q1_for_q2(false, false)
+	s.advance_to_next_quarter()
+	_enter_q2_desk_review(s)
+	s.get_state().desk_gifts["tea_tin"] = 1
+	s.get_state().add_character_trust("schmidt", 1)
+	s.get_state().add_character_trust("lehmann", 2)
+	s.call_phone("102", "DISPATCH_RAIL_AUDIT")
+	var saved_json: String = JSON.stringify(s.save_state_dict())
+
+	var loaded := SessionScript.new()
+	loaded.load_state_dict(JSON.parse_string(saved_json) as Dictionary)
+	var st := loaded.get_state()
+	_assert_eq(st.quarter_index, 2, "reloaded quarter_index is 2")
+	_assert_true(loaded.get_quarter_data().get("quarter_id", "") == "Q2", "reloaded quarter_data is Q2")
+	_assert_true(st.document_states.has("RFM-1938-RAL-011"), "reloaded has Q2 docs")
+	_assert_true(st.tutorial_completed, "reloaded tutorial_completed true")
+	_assert_eq(int(st.desk_gifts.get("tea_tin", 0)), 1, "reloaded desk_gifts")
+	_assert_eq(int(st.character_trust.get("schmidt", 0)), 1, "reloaded schmidt trust")
+	_assert_eq(int(st.character_trust.get("lehmann", 0)), 2, "reloaded lehmann trust")
+	_assert_true(st.dynamic_archive_docs.has("RFM-1938-RAL-011-A"), "reloaded dynamic RAL-011-A copy")
+
+
+func _test_stage5_q2_ral_audit_and_prosecute_rules() -> void:
+	var s_base := _complete_q1_for_q2(false, false)
+	s_base.advance_to_next_quarter()
+	_enter_q2_desk_review(s_base)
+	var cmp_base: Dictionary = s_base.red_pencil_compare("RFM-1938-RAL-011", "locomotive_unit_price", "RFM-1937-RAL-002", "locomotive_unit_price")
+	_assert_false(bool(cmp_base.get("found_flaw", true)), "RAL-011 vs RAL-002 baseline shows NO overcharge")
+	var p_base: Dictionary = s_base.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(p_base.get("prosecute_outcome", "")), "BASELINE_NO_OVERCHARGE", "baseline-only prosecute returns BASELINE_NO_OVERCHARGE")
+	_assert_approx(float(p_base.get("allocated_b", 0.0)), 18.0, 0.001, "baseline-only prosecute does NOT save 1.5B")
+	_assert_false(bool(s_base.get_state().flags.get("flag_q2_ral_kickback_exposed", false)), "baseline-only prosecute does not open kickback case")
+	_assert_true(str(p_base.get("prosecute_note", "")).contains("未見單價浮報"), "baseline-only prosecute verbatim note")
+
+	var s_late := _complete_q1_for_q2(false, false)
+	s_late.advance_to_next_quarter()
+	_enter_q2_desk_review(s_late)
+	s_late.get_state().clock_minutes = SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN
+	var d_res: Dictionary = s_late.call_phone("102", "DISPATCH_RAIL_AUDIT")
+	_assert_true(bool(d_res.get("ok", false)), "Q2 102 DISPATCH_RAIL_AUDIT ok")
+	_assert_eq(int(d_res.get("time_spent_min", 0)), 40, "Q2 dispatch costs 40 min")
+	_assert_true(bool(d_res.get("late_dispatch", false)), "dispatch at 16:30+ flagged late")
+	_assert_true(bool(s_late.get_state().flags.get("FLAG_KRAUSE_LATE_1", false)), "FLAG_KRAUSE_LATE_1 written")
+	_assert_eq(s_late.get_state().hidden_deputy_strain, 1, "hidden_deputy_strain incremented")
+	_assert_true(s_late.get_state().dynamic_archive_docs.has("RFM-1938-RAL-011-A"), "RAL-011-A delivered")
+	_assert_false(bool(s_late.call_phone("102", "ASK_ARMY_MOVE").get("ok", true)), "102 mutex blocks other option")
+	var cmp_copy: Dictionary = s_late.red_pencil_compare("RFM-1938-RAL-011", "special_cars_misc", "RFM-1938-RAL-011-A", "misclassified_detail")
+	_assert_true(bool(cmp_copy.get("found_flaw", false)), "RAL-011 vs RAL-011-A proves misclassified expense")
+	var p_kick: Dictionary = s_late.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(p_kick.get("prosecute_outcome", "")), "KICKBACK_EXPOSED", "RAL-011 prosecute with copy opens case")
+	_assert_eq(int(s_late.get_state().character_trust.get("dietrich", 0)), 1, "dietrich trust +1 on Q2 RAL case")
+
+	var s_uninsp := _complete_q1_for_q2(false, false)
+	s_uninsp.advance_to_next_quarter()
+	_enter_q2_desk_review(s_uninsp)
+	s_uninsp.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_APPROVE, {})
+	_assert_true(bool(s_uninsp.get_state().flags.get("flag_q2_ral_uninspected_approved", false)), "uninspected RAL approval sets flag")
+	s_uninsp.apply_stamp("RFM-1938-WAR-007", SimConst.STAMP_REDUCE, {"reduce_amount_b": 2.0})
+	_assert_true(float(s_uninsp.get_state().faction_w.get(SimConst.FACTION_MILITARY, 0.0)) > 0.0, "cutting clean WAR-007 raises WALTER hostility")
+
+
+func _test_stage5_q2_berlin_night_schmidt_and_lehmann() -> void:
+	var s_clean := _complete_q1_for_q2(false, false)
+	s_clean.advance_to_next_quarter()
+	_enter_q2_desk_review(s_clean)
+	s_clean.call_phone("102", "DISPATCH_RAIL_AUDIT")
+	s_clean.red_pencil_compare("RFM-1938-RAL-011", "special_cars_misc", "RFM-1938-RAL-011-A", "misclassified_detail")
+	s_clean.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_REDUCE, {"reduce_amount_b": 1.5})
+	s_clean.apply_stamp("RFM-1938-WAR-007", SimConst.STAMP_APPROVE, {})
+	s_clean.stop_at_1800()
+	s_clean.apply_settlement_poison(14.5, 0.0, 0.0)
+	s_clean.finalize_ledger_settlement()
+	_assert_eq(s_clean.get_night_branch_key_for_choice("TAVERN_SCHMIDT"), "if_clean", "clean Schmidt branch")
+	var r_sch_c: Dictionary = s_clean.commit_night_dialogue_choice("TAVERN_SCHMIDT", "ASK_1923_INFLATION")
+	_assert_true(bool(r_sch_c.get("ok", false)), "clean Schmidt commit ok")
+	_assert_true(s_clean.get_state().drawer_items.has("ITEM_PRICE_INDEX_1936"), "clean Schmidt unlocks price index card")
+	_assert_true(bool(s_clean.get_state().flags.get("flag_has_price_index_1936", false)), "flag_has_price_index_1936 set")
+	_assert_eq(int(s_clean.get_state().character_trust.get("schmidt", 0)), 1, "schmidt trust +1")
+	_assert_true(bool(s_clean.get_drawer_item_meta("ITEM_PRICE_INDEX_1936").get("can_place_on_desk", false)), "price index marked can_place_on_desk")
+	_assert_true(str((r_sch_c.get("resolved_replies", [])[1] as Dictionary).get("text", "")).contains("手抄索引卡"), "clean Schmidt reply hands over card")
+
+	var s_dirty := _complete_q1_for_q2(true, true)
+	s_dirty.advance_to_next_quarter()
+	_enter_q2_desk_review(s_dirty)
+	s_dirty.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_APPROVE, {})
+	s_dirty.apply_stamp("RFM-1938-WAR-007", SimConst.STAMP_APPROVE, {})
+	s_dirty.stop_at_1800()
+	s_dirty.apply_settlement_poison(16.0, 0.0, 0.0)
+	s_dirty.finalize_ledger_settlement()
+	_assert_eq(s_dirty.get_night_branch_key_for_choice("TAVERN_SCHMIDT"), "if_falsified", "falsified Schmidt branch")
+	var r_sch_d: Dictionary = s_dirty.commit_night_dialogue_choice("TAVERN_SCHMIDT", "ASK_1923_INFLATION")
+	_assert_false(s_dirty.get_state().drawer_items.has("ITEM_PRICE_INDEX_1936"), "falsified Schmidt does NOT unlock price index card")
+	_assert_false(bool(s_dirty.get_state().flags.get("flag_has_price_index_1936", false)), "flag_has_price_index_1936 stays false")
+	_assert_true(str((r_sch_d.get("resolved_replies", [])[1] as Dictionary).get("text", "")).contains("洗乾淨"), "falsified Schmidt reply refuses card")
+
+	var s_leh := _complete_q1_for_q2(true, false)
+	s_leh.advance_to_next_quarter()
+	_enter_q2_desk_review(s_leh)
+	s_leh.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_APPROVE, {})
+	s_leh.apply_stamp("RFM-1938-WAR-007", SimConst.STAMP_APPROVE, {})
+	s_leh.stop_at_1800()
+	s_leh.apply_settlement_poison(16.0, 0.0, 0.0)
+	s_leh.finalize_ledger_settlement()
+	_assert_eq(s_leh.get_night_branch_key_for_choice("HOSPITAL_LEHMANN"), "if_q1_hospital_cut", "Lehmann detects Q1 hospital cut")
+	var r_leh: Dictionary = s_leh.commit_night_dialogue_choice("HOSPITAL_LEHMANN", "ASK_STERN_DOORPLATE")
+	_assert_true(bool(r_leh.get("ok", false)), "Lehmann commit ok")
+	_assert_true(bool(s_leh.get_state().flags.get("flag_q2_lehmann_clinic", false)), "flag_q2_lehmann_clinic set")
+	_assert_eq(int(s_leh.get_state().character_trust.get("lehmann", 0)), 1, "lehmann trust +1")
+
+	var s_leh_ok := _complete_q1_for_q2(false, false)
+	s_leh_ok.advance_to_next_quarter()
+	_enter_q2_desk_review(s_leh_ok)
+	s_leh_ok.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_APPROVE, {})
+	s_leh_ok.apply_stamp("RFM-1938-WAR-007", SimConst.STAMP_APPROVE, {})
+	s_leh_ok.stop_at_1800()
+	s_leh_ok.apply_settlement_poison(16.0, 0.0, 0.0)
+	s_leh_ok.finalize_ledger_settlement()
+	_assert_eq(s_leh_ok.get_night_branch_key_for_choice("HOSPITAL_LEHMANN"), "if_q1_hospital_approved", "Lehmann detects Q1 hospital approved")
+
+
+func _test_stage5_q1_tutorial_coach_steps_and_skip() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var coach: Control = instance.find_child("TutorialCoachOverlay", true, false) as Control
+	_assert_true(coach != null, "TutorialCoachOverlay exists")
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_assert_false(sess.get_state().tutorial_completed, "fresh Q1 starts with tutorial_completed false")
+	_assert_eq((sess.get_tutorial_coach_data().get("steps", []) as Array).size(), 8, "tutorial has 8 steps")
+
+	_enter_q1_desk_review(sess)
+	instance.call("close_focus")
+	_assert_eq(str(coach.call("get_current_step_id")), "OPEN_FIRST_DOC", "step 1 OPEN_FIRST_DOC")
+
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	_assert_eq(str(coach.call("get_current_step_id")), "PULL_ARCHIVE", "step 2 PULL_ARCHIVE")
+
+	sess.pull_archive_doc("RFM-1937-IND-001")
+	instance.call("_evaluate_tutorial_coach")
+	_assert_eq(str(coach.call("get_current_step_id")), "ARRANGE_DESK", "step 3 ARRANGE_DESK")
+
+	instance.call("_ensure_archive_card_on_desk", "RFM-1937-IND-001", false)
+	instance.call("_evaluate_tutorial_coach")
+	_assert_eq(str(coach.call("get_current_step_id")), "RED_PENCIL_LINK", "step 4 RED_PENCIL_LINK")
+
+	sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	instance.call("_evaluate_tutorial_coach")
+	_assert_eq(str(coach.call("get_current_step_id")), "CALL_MARTIN_102", "step 5 CALL_MARTIN_102")
+
+	sess.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	instance.call("_evaluate_tutorial_coach")
+	_assert_eq(str(coach.call("get_current_step_id")), "STAMP_FIRST_DOC", "step 6 STAMP_FIRST_DOC")
+
+	sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	instance.call("_evaluate_tutorial_coach")
+	_assert_eq(str(coach.call("get_current_step_id")), "REVIEW_CLEAN_DOC", "step 7 REVIEW_CLEAN_DOC")
+
+	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	sess.stop_at_1800()
+	instance.call("open_ledger_book", "settle")
+	_assert_eq(str(coach.call("get_current_step_id")), "BALANCE_LEDGER", "step 8 BALANCE_LEDGER")
+
+	var skip_btn: Button = coach.find_child("SkipTutorialBtn", true, false) as Button
+	_assert_true(skip_btn != null, "SkipTutorialBtn exists")
+	skip_btn.pressed.emit()
+	_assert_true(sess.get_state().tutorial_completed, "skip sets tutorial_completed true")
+	_assert_false(coach.visible, "skip hides coach")
+
+	var saved_json: String = JSON.stringify(sess.save_state_dict())
+	var restored: StateScript = StateScript.from_dict(JSON.parse_string(saved_json) as Dictionary)
+	_assert_true(restored.tutorial_completed, "tutorial_completed persists across save/load")
 
 	root.remove_child(instance)
 	instance.free()

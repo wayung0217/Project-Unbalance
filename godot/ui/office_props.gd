@@ -1334,14 +1334,20 @@ class DeskDrawerProp extends InteractivePropBase:
 
 class DrawerItemIcon extends Control:
 	var item_id: String = ""
+	var _tex: Texture2D = null
 
 	func _init(p_item_id: String = "") -> void:
 		item_id = p_item_id
 		custom_minimum_size = Vector2(140, 88)
 		size = Vector2(140, 88)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if p_item_id == "ITEM_PRICE_INDEX_1936":
+			_tex = LoaderScript.load_texture_if_present("ITEM-PRICE-INDEX-1936")
 
 	func _draw() -> void:
+		if _tex != null:
+			draw_texture_rect(_tex, Rect2(Vector2.ZERO, size), false)
+			return
 		var cx: float = size.x * 0.5
 		var cy: float = size.y * 0.5
 		if item_id == "ITEM_ARCHIVE_BRASS_KEY":
@@ -1371,6 +1377,26 @@ class DrawerItemIcon extends Control:
 			draw_rect(Rect2(cx + 2, cy - 17, 14, 34), Color(0.92, 0.88, 0.78, 0.28), true)
 			draw_rect(Rect2(cx + 2, cy - 17, 14, 34), ThemeScript.BRASS_SHADOW, false, 2.0)
 			draw_line(Vector2(cx + 9, cy - 16), Vector2(cx + 9, cy + 16), ThemeScript.STAMP_REJECT, 1.5)
+		elif item_id == "ITEM_PRICE_INDEX_1936":
+			var card := Rect2(cx - 54, cy - 32, 108, 64)
+			draw_rect(Rect2(card.position + Vector2(4, 5), card.size), ThemeScript.SHADOW_DEEP, true)
+			draw_rect(card, Color("#E7D8B0"), true)
+			draw_rect(card, ThemeScript.INK_PRIMARY, false, 2.0)
+			draw_rect(Rect2(card.position.x + 2, card.position.y + 12, card.size.x - 4, 4), ThemeScript.RED_PENCIL_LINE, true)
+			draw_rect(Rect2(card.position.x + 2, card.position.y + 20, card.size.x - 4, 2), ThemeScript.STAMP_REDUCE, true)
+			for row in range(4):
+				var ly: float = card.position.y + 30.0 + float(row) * 8.0
+				draw_line(Vector2(card.position.x + 8, ly), Vector2(card.end.x - 8, ly), ThemeScript.INK_MUTED, 1.2)
+			draw_line(Vector2(card.position.x + 36, card.position.y + 24), Vector2(card.position.x + 36, card.end.y - 4), ThemeScript.STAMP_REDUCE, 1.2)
+			draw_line(Vector2(card.position.x + 70, card.position.y + 24), Vector2(card.position.x + 70, card.end.y - 4), ThemeScript.STAMP_REDUCE, 1.2)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(card.end.x - 14, card.position.y),
+				Vector2(card.end.x, card.position.y),
+				Vector2(card.end.x, card.position.y + 14),
+			]), Color("#C8B78D"))
+			draw_line(Vector2(card.end.x - 14, card.position.y), Vector2(card.end.x, card.position.y + 14), ThemeScript.INK_SECONDARY, 1.5)
+			var f: Font = ThemeScript.get_typewriter_font()
+			draw_string(f, Vector2(card.position.x + 8, card.position.y + 10), "1936", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ThemeScript.INK_PRIMARY)
 		else:
 			draw_rect(Rect2(cx - 44, cy - 22, 88, 44), Color(0.18, 0.14, 0.11, 0.55), true)
 			draw_rect(Rect2(cx - 44, cy - 22, 88, 44), ThemeScript.BRASS_SHADOW, false, 1.0)
@@ -1648,6 +1674,10 @@ class PortraitSilhouette extends Control:
 				bust_bg = Color("#D6C9B2")
 			elif variant == "erich":
 				bust_bg = Color("#CFC6B6")
+			elif variant == "schmidt":
+				bust_bg = Color("#CFC0A8")
+			elif variant == "lehmann":
+				bust_bg = Color("#CBD4CE")
 			draw_rect(inner, Color(bust_bg.r, bust_bg.g, bust_bg.b, 0.94), true)
 			draw_rect(inner, Color(ThemeScript.BRASS_PRIMARY.r, ThemeScript.BRASS_PRIMARY.g, ThemeScript.BRASS_PRIMARY.b, 0.65), false, 2.0)
 			draw_line(Vector2(inner.position.x, inner.position.y), Vector2(inner.end.x, inner.position.y), Color(ThemeScript.BRASS_HOVER.r, ThemeScript.BRASS_HOVER.g, ThemeScript.BRASS_HOVER.b, 0.78), 3.0)
@@ -1671,6 +1701,10 @@ class PortraitSilhouette extends Control:
 				bg_col = Color("#D3C8B2")
 			elif variant == "erich":
 				bg_col = Color("#CFC8BA")
+			elif variant == "schmidt":
+				bg_col = Color("#CFC0A8")
+			elif variant == "lehmann":
+				bg_col = Color("#CBD4CE")
 			draw_rect(inner, bg_col, true)
 
 		var sc: float = min(inner.size.x / REF_INNER_W, inner.size.y / REF_INNER_H)
@@ -2042,6 +2076,164 @@ class PortraitSilhouette extends Control:
 			draw_line(Vector2(cx + 6, bot - 140), Vector2(cx + 14, bot - 140), sil, 2.2)
 			draw_line(Vector2(cx, bot - 140), Vector2(cx - 2, bot - 127), Color("#625B53"), 1.8)
 			draw_line(Vector2(cx - 6, bot - 118), Vector2(cx + 6, bot - 119), Color("#594E48"), 1.8)
+		elif variant == "schmidt":
+			var skin_s := Color("#83786C")
+			var skin_s_light := Color("#AEA292")
+			var vest_s := Color("#463C34")
+			var jacket_s := PackedVector2Array([
+				Vector2(cx - 76, bot),
+				Vector2(cx - 68, bot - 58),
+				Vector2(cx - 46, bot - 80),
+				Vector2(cx - 20, bot - 88),
+				Vector2(cx + 20, bot - 88),
+				Vector2(cx + 46, bot - 80),
+				Vector2(cx + 68, bot - 58),
+				Vector2(cx + 76, bot),
+			])
+			draw_colored_polygon(jacket_s, sil)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 30, bot - 86),
+				Vector2(cx + 30, bot - 86),
+				Vector2(cx + 24, bot),
+				Vector2(cx - 24, bot),
+			]), vest_s)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 16, bot - 88),
+				Vector2(cx + 16, bot - 88),
+				Vector2(cx + 8, bot - 50),
+				Vector2(cx - 8, bot - 50),
+			]), chalk)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 4, bot - 82),
+				Vector2(cx + 4, bot - 82),
+				Vector2(cx + 6, bot - 48),
+				Vector2(cx, bot - 38),
+				Vector2(cx - 6, bot - 48),
+			]), Color("#5B332D"))
+			draw_circle(Vector2(cx, bot - 28), 3.0, ThemeScript.BRASS_PRIMARY)
+			draw_circle(Vector2(cx, bot - 12), 3.0, ThemeScript.BRASS_PRIMARY)
+			draw_rect(Rect2(cx - 14, bot - 110, 28, 28), skin_s, true)
+			draw_circle(Vector2(cx - 26, bot - 138), 6.5, skin_s_light)
+			draw_circle(Vector2(cx + 26, bot - 138), 6.5, skin_s)
+			var face_s := PackedVector2Array([
+				Vector2(cx - 25, bot - 154),
+				Vector2(cx - 22, bot - 178),
+				Vector2(cx - 6, bot - 188),
+				Vector2(cx + 10, bot - 188),
+				Vector2(cx + 24, bot - 176),
+				Vector2(cx + 25, bot - 148),
+				Vector2(cx + 20, bot - 112),
+				Vector2(cx + 6, bot - 98),
+				Vector2(cx - 8, bot - 98),
+				Vector2(cx - 21, bot - 114),
+			])
+			draw_colored_polygon(face_s, skin_s_light)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx, bot - 188),
+				Vector2(cx + 10, bot - 188),
+				Vector2(cx + 24, bot - 176),
+				Vector2(cx + 25, bot - 148),
+				Vector2(cx + 20, bot - 112),
+				Vector2(cx + 6, bot - 98),
+				Vector2(cx, bot - 98),
+			]), skin_s)
+			var grey_hair := PackedVector2Array([
+				Vector2(cx - 29, bot - 146),
+				Vector2(cx - 27, bot - 178),
+				Vector2(cx - 10, bot - 190),
+				Vector2(cx + 12, bot - 190),
+				Vector2(cx + 27, bot - 176),
+				Vector2(cx + 29, bot - 146),
+				Vector2(cx + 20, bot - 166),
+				Vector2(cx - 18, bot - 166),
+			])
+			draw_colored_polygon(grey_hair, Color("#969087"))
+			draw_line(Vector2(cx - 16, bot - 179), Vector2(cx + 14, bot - 179), Color("#C2BCB2"), 2.4)
+			draw_line(Vector2(cx - 18, bot - 151), Vector2(cx - 6, bot - 149), Color("#6E6860"), 2.4)
+			draw_line(Vector2(cx + 6, bot - 149), Vector2(cx + 18, bot - 151), Color("#6E6860"), 2.4)
+			draw_arc(Vector2(cx - 12, bot - 138), 9.5, 0.0, TAU, 18, ThemeScript.BRASS_PRIMARY, 2.2)
+			draw_arc(Vector2(cx + 12, bot - 138), 9.5, 0.0, TAU, 18, ThemeScript.BRASS_PRIMARY, 2.2)
+			draw_line(Vector2(cx - 2.5, bot - 138), Vector2(cx + 2.5, bot - 138), ThemeScript.BRASS_PRIMARY, 2.0)
+			draw_line(Vector2(cx - 15, bot - 138), Vector2(cx - 9, bot - 138), sil, 2.2)
+			draw_line(Vector2(cx + 9, bot - 138), Vector2(cx + 15, bot - 138), sil, 2.2)
+			draw_line(Vector2(cx, bot - 134), Vector2(cx - 2, bot - 122), Color("#5E564E"), 1.8)
+			draw_line(Vector2(cx - 9, bot - 114), Vector2(cx + 9, bot - 114), Color("#7A736A"), 3.2)
+		elif variant == "lehmann":
+			var skin_l := Color("#837B72")
+			var skin_l_light := Color("#B2A99E")
+			var coat_l := PackedVector2Array([
+				Vector2(cx - 78, bot),
+				Vector2(cx - 70, bot - 58),
+				Vector2(cx - 48, bot - 82),
+				Vector2(cx - 20, bot - 92),
+				Vector2(cx + 20, bot - 92),
+				Vector2(cx + 48, bot - 82),
+				Vector2(cx + 70, bot - 58),
+				Vector2(cx + 78, bot),
+			])
+			draw_colored_polygon(coat_l, Color("#DFDDD6"))
+			draw_polyline(PackedVector2Array([coat_l[0], coat_l[1], coat_l[2], coat_l[3], coat_l[4], coat_l[5], coat_l[6], coat_l[7]]), ThemeScript.INK_SECONDARY, 2.2)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 18, bot - 92),
+				Vector2(cx + 18, bot - 92),
+				Vector2(cx + 10, bot - 52),
+				Vector2(cx - 10, bot - 52),
+			]), Color("#4D565C"))
+			draw_line(Vector2(cx - 16, bot - 92), Vector2(cx - 10, bot - 48), ThemeScript.INK_SECONDARY, 2.2)
+			draw_line(Vector2(cx + 16, bot - 92), Vector2(cx + 10, bot - 48), ThemeScript.INK_SECONDARY, 2.2)
+			draw_polyline(PackedVector2Array([
+				Vector2(cx - 32, bot - 88),
+				Vector2(cx - 30, bot - 46),
+				Vector2(cx - 12, bot - 28),
+				Vector2(cx + 12, bot - 28),
+				Vector2(cx + 30, bot - 46),
+				Vector2(cx + 32, bot - 88),
+			]), Color("#2D3033"), 4.2)
+			draw_circle(Vector2(cx, bot - 16), 9.0, Color("#73797D"))
+			draw_circle(Vector2(cx, bot - 16), 5.0, Color("#B4B8B8"))
+			draw_line(Vector2(cx, bot - 28), Vector2(cx, bot - 24), Color("#2D3033"), 3.2)
+			draw_rect(Rect2(cx - 14, bot - 112, 28, 28), skin_l, true)
+			draw_circle(Vector2(cx - 25, bot - 138), 6.5, skin_l_light)
+			draw_circle(Vector2(cx + 25, bot - 138), 6.5, skin_l)
+			var face_l := PackedVector2Array([
+				Vector2(cx - 24, bot - 154),
+				Vector2(cx - 22, bot - 178),
+				Vector2(cx - 6, bot - 189),
+				Vector2(cx + 10, bot - 189),
+				Vector2(cx + 23, bot - 176),
+				Vector2(cx + 24, bot - 146),
+				Vector2(cx + 18, bot - 112),
+				Vector2(cx + 4, bot - 98),
+				Vector2(cx - 6, bot - 98),
+				Vector2(cx - 19, bot - 114),
+			])
+			draw_colored_polygon(face_l, skin_l_light)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx, bot - 189),
+				Vector2(cx + 10, bot - 189),
+				Vector2(cx + 23, bot - 176),
+				Vector2(cx + 24, bot - 146),
+				Vector2(cx + 18, bot - 112),
+				Vector2(cx + 4, bot - 98),
+				Vector2(cx, bot - 98),
+			]), skin_l)
+			var hair_l := PackedVector2Array([
+				Vector2(cx - 26, bot - 148),
+				Vector2(cx - 25, bot - 178),
+				Vector2(cx - 12, bot - 192),
+				Vector2(cx + 14, bot - 192),
+				Vector2(cx + 26, bot - 176),
+				Vector2(cx + 26, bot - 148),
+				Vector2(cx + 16, bot - 168),
+				Vector2(cx - 14, bot - 166),
+			])
+			draw_colored_polygon(hair_l, Color("#3B3632"))
+			draw_line(Vector2(cx - 18, bot - 149), Vector2(cx - 5, bot - 144), sil, 2.4)
+			draw_line(Vector2(cx + 5, bot - 144), Vector2(cx + 18, bot - 149), sil, 2.4)
+			draw_line(Vector2(cx - 15, bot - 139), Vector2(cx - 7, bot - 139), sil, 2.2)
+			draw_line(Vector2(cx + 7, bot - 139), Vector2(cx + 15, bot - 139), sil, 2.2)
+			draw_line(Vector2(cx, bot - 138), Vector2(cx - 2, bot - 125), Color("#5E564E"), 1.8)
+			draw_line(Vector2(cx - 7, bot - 115), Vector2(cx + 7, bot - 116), Color("#574E47"), 2.0)
 		else:
 			var shoulders_d := PackedVector2Array([
 				Vector2(cx - 76, bot),
@@ -2109,6 +2301,10 @@ class NightSceneBackdrop extends Control:
 			bg_art_id = p_art_id
 		elif p_scene_id == "BECKER_CAFE":
 			bg_art_id = "BG-BECKER-CAFE"
+		elif p_scene_id == "TAVERN_SCHMIDT":
+			bg_art_id = "BG-ALLEY-TAVERN"
+		elif p_scene_id == "HOSPITAL_LEHMANN":
+			bg_art_id = "BG-HOSPITAL-CLINIC"
 		else:
 			bg_art_id = "BG-HOME-DINNER"
 		_tex = LoaderScript.load_texture_if_present(bg_art_id)
@@ -2122,6 +2318,10 @@ class NightSceneBackdrop extends Control:
 			return
 		if scene_id == "BECKER_CAFE":
 			_draw_becker_cafe(w, h)
+		elif scene_id == "TAVERN_SCHMIDT":
+			_draw_alley_tavern(w, h)
+		elif scene_id == "HOSPITAL_LEHMANN":
+			_draw_hospital_clinic(w, h)
 		else:
 			_draw_home_dinner(w, h)
 
@@ -2311,3 +2511,121 @@ class NightSceneBackdrop extends Control:
 		draw_line(Vector2(w - 405, 626), Vector2(w - 400, 594), Color(0.92, 0.88, 0.80, 0.34), 2.5)
 		draw_line(Vector2(w - 388, 624), Vector2(w - 382, 588), Color(0.92, 0.88, 0.80, 0.28), 2.0)
 		draw_rect(Rect2(0, 0, w, h), Color(0.06, 0.05, 0.05, 0.10), true)
+
+	func _draw_alley_tavern(w: float, h: float) -> void:
+		draw_rect(Rect2(0, 0, w, h), Color("#221914"), true)
+		draw_rect(Rect2(0, 0, w, h * 0.54), Color("#38281E"), true)
+		for beam_i in range(4):
+			var by: float = 18.0 + float(beam_i) * 116.0
+			if beam_i == 0:
+				draw_rect(Rect2(0, by - 18, w, 46), Color("#241912"), true)
+				draw_line(Vector2(0, by + 28), Vector2(w, by + 28), ThemeScript.BRASS_SHADOW, 2.0)
+		for post_x in [180.0, 560.0, 1360.0, 1740.0]:
+			draw_rect(Rect2(post_x - 16, 42, 32, h), Color("#2A1D15"), true)
+			draw_line(Vector2(post_x + 16, 42), Vector2(post_x + 16, h), Color("#4A3527"), 2.0)
+
+		var win_r := Rect2(260, 150, 230, 300)
+		draw_rect(win_r.grow(14), Color("#1F1510"), true)
+		draw_rect(win_r, Color("#242D36"), true)
+		draw_rect(Rect2(win_r.position.x, win_r.end.y - 70, win_r.size.x, 70), Color("#1A2027"), true)
+		draw_rect(win_r, Color(0.76, 0.78, 0.74, 0.14), true)
+		draw_rect(Rect2(win_r.position.x + win_r.size.x * 0.5 - 5, win_r.position.y, 10, win_r.size.y), Color("#1F1510"), true)
+		draw_rect(Rect2(win_r.position.x, win_r.position.y + win_r.size.y * 0.48, win_r.size.x, 10), Color("#1F1510"), true)
+		draw_rect(win_r, ThemeScript.BRASS_SHADOW, false, 2.0)
+
+		var shelf_r := Rect2(1420, 170, 280, 16)
+		draw_rect(shelf_r, Color("#261A12"), true)
+		draw_rect(Rect2(1420, 310, 280, 16), Color("#261A12"), true)
+		for bi in range(5):
+			var bx: float = 1438.0 + float(bi) * 48.0
+			var bh: float = 88.0 + float((bi * 13) % 24)
+			var col := Color("#3D2B1F") if bi % 2 == 0 else Color("#2C3B2B")
+			draw_rect(Rect2(bx, 170 - bh, 30, bh), col, true)
+			draw_rect(Rect2(bx + 9, 170 - bh - 24, 12, 26), col, true)
+			draw_rect(Rect2(bx + 4, 170 - bh + 22, 22, 28), Color("#D9CBB0"), true)
+
+		for sx in [740.0, 1180.0]:
+			var sconce := Vector2(sx, 265.0)
+			draw_circle(sconce, 210.0, Color(0.95, 0.72, 0.36, 0.10))
+			draw_circle(sconce, 96.0, Color(0.96, 0.78, 0.42, 0.16))
+			draw_rect(Rect2(sconce.x - 10, sconce.y + 18, 20, 34), ThemeScript.BRASS_SHADOW, true)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(sconce.x - 22, sconce.y - 24),
+				Vector2(sconce.x + 22, sconce.y - 24),
+				Vector2(sconce.x + 34, sconce.y + 18),
+				Vector2(sconce.x - 34, sconce.y + 18),
+			]), Color("#C9964B"))
+
+		draw_rect(Rect2(0, h * 0.54, w, h * 0.46), Color("#2B1F17"), true)
+		draw_line(Vector2(0, h * 0.54), Vector2(w, h * 0.54), ThemeScript.BRASS_SHADOW, 3.0)
+
+		var tbl := PackedVector2Array([
+			Vector2(170, 668),
+			Vector2(w - 170, 668),
+			Vector2(w - 20, h),
+			Vector2(20, h),
+		])
+		draw_colored_polygon(tbl, Color("#4D3524"))
+		draw_polyline(PackedVector2Array([tbl[0], tbl[1], tbl[2], tbl[3], tbl[0]]), Color("#2A1B12"), 3.0)
+		for g in range(5):
+			var gy: float = 706.0 + float(g) * 66.0
+			draw_line(Vector2(120, gy), Vector2(w - 120, gy), Color(0.16, 0.10, 0.06, 0.25), 2.0)
+
+		var mug_x: float = 420.0
+		var mug_y: float = 610.0
+		draw_rect(Rect2(mug_x, mug_y, 58, 72), Color("#302116"), true)
+		draw_rect(Rect2(mug_x + 4, mug_y + 4, 50, 26), Color("#6A4B2A"), true)
+		draw_rect(Rect2(mug_x + 2, mug_y - 4, 54, 14), Color("#E6DCC6"), true)
+		draw_arc(Vector2(mug_x + 60, mug_y + 36), 16.0, -PI * 0.45, PI * 0.45, 14, Color("#8F7C66"), 6.0)
+		draw_rect(Rect2(mug_x, mug_y, 58, 72), Color("#B8AA92"), false, 2.0)
+
+		draw_rect(Rect2(w - 460, 646, 118, 28), Color("#E3D4B0"), true)
+		draw_rect(Rect2(w - 460, 646, 118, 28), ThemeScript.BRASS_SHADOW, false, 2.0)
+		draw_rect(Rect2(0, 0, w, h), Color(0.08, 0.05, 0.03, 0.14), true)
+
+	func _draw_hospital_clinic(w: float, h: float) -> void:
+		draw_rect(Rect2(0, 0, w, h), Color("#C9CFC8"), true)
+		draw_rect(Rect2(0, 0, w, h * 0.46), Color("#D2D7CF"), true)
+		draw_rect(Rect2(0, h * 0.46, w, h * 0.54), Color("#8B9B91"), true)
+		draw_rect(Rect2(0, h * 0.45, w, 14), Color("#5D6B62"), true)
+		draw_line(Vector2(0, h * 0.45), Vector2(w, h * 0.45), Color("#46524B"), 2.0)
+		for ty in range(int(h * 0.48), int(h * 0.80), 42):
+			draw_line(Vector2(0, float(ty)), Vector2(w, float(ty)), Color(0.32, 0.38, 0.35, 0.24), 1.5)
+		for tx in range(0, int(w), 88):
+			draw_line(Vector2(float(tx), h * 0.47), Vector2(float(tx), h * 0.80), Color(0.32, 0.38, 0.35, 0.20), 1.5)
+
+		for l_x in [440.0, 960.0, 1480.0]:
+			draw_line(Vector2(l_x, 0), Vector2(l_x, 128), Color("#4A514C"), 5.0)
+			draw_circle(Vector2(l_x, 140), 220.0, Color(0.95, 0.90, 0.74, 0.14))
+			draw_circle(Vector2(l_x, 140), 28.0, Color("#EAE1C4"))
+			draw_arc(Vector2(l_x, 140), 28.0, 0.0, TAU, 24, ThemeScript.BRASS_SHADOW, 2.0)
+
+		var door_r := Rect2(220, 196, 260, 520)
+		draw_rect(door_r.grow(14), Color("#4B4740"), true)
+		draw_rect(door_r, Color("#6C6356"), true)
+		draw_rect(Rect2(door_r.position.x + 28, door_r.position.y + 34, 204, 190), Color("#585147"), false, 3.0)
+		draw_rect(Rect2(door_r.position.x + 28, door_r.position.y + 260, 204, 224), Color("#585147"), false, 3.0)
+		draw_circle(Vector2(door_r.end.x - 32, door_r.position.y + 292), 10.0, ThemeScript.BRASS_PRIMARY)
+		var plaque := Rect2(door_r.position.x + 48, door_r.position.y + 124, 164, 48)
+		draw_rect(plaque, ThemeScript.BRASS_PRIMARY, true)
+		draw_rect(plaque, ThemeScript.BG_WALNUT_DARK, false, 2.0)
+		var pf: Font = ThemeScript.get_serif_bold_font()
+		draw_string(pf, Vector2(plaque.position.x + 20, plaque.position.y + 31), "內科主任", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ThemeScript.INK_PRIMARY)
+
+		var door_r2 := Rect2(w - 480, 196, 260, 520)
+		draw_rect(door_r2.grow(14), Color("#4B4740"), true)
+		draw_rect(door_r2, Color("#6C6356"), true)
+		draw_rect(Rect2(door_r2.position.x + 28, door_r2.position.y + 34, 204, 190), Color("#585147"), false, 3.0)
+		draw_rect(Rect2(door_r2.position.x + 28, door_r2.position.y + 260, 204, 224), Color("#585147"), false, 3.0)
+		draw_circle(Vector2(door_r2.position.x + 32, door_r2.position.y + 292), 10.0, ThemeScript.BRASS_PRIMARY)
+
+		var bench_r := Rect2(560, 580, 800, 146)
+		draw_rect(Rect2(bench_r.position.x + 20, bench_r.end.y, 18, 60), Color("#3A2A1E"), true)
+		draw_rect(Rect2(bench_r.end.x - 38, bench_r.end.y, 18, 60), Color("#3A2A1E"), true)
+		draw_rect(Rect2(bench_r.position.x, bench_r.position.y, bench_r.size.x, 76), Color("#6A4B34"), true)
+		draw_rect(Rect2(bench_r.position.x, bench_r.position.y + 82, bench_r.size.x, 42), Color("#5A3E2A"), true)
+		draw_rect(bench_r, Color("#3A2A1E"), false, 2.5)
+		draw_line(Vector2(bench_r.position.x + 20, bench_r.position.y + 36), Vector2(bench_r.end.x - 20, bench_r.position.y + 36), Color("#463122"), 2.0)
+
+		draw_rect(Rect2(0, 718, w, h - 718), Color("#6E716A"), true)
+		draw_rect(Rect2(0, 0, w, h), Color(0.10, 0.12, 0.11, 0.22), true)

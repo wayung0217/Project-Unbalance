@@ -1,0 +1,127 @@
+{
+  "phone_extensions": {
+    "101": {
+      "ext_id": "101",
+      "speaker_id": "CHAR_BOSS_BERG",
+      "speaker_name": "貝爾格",
+      "contact_card_title": "康拉德・馮・貝爾格",
+      "role_title": "財政部次長",
+      "dept_label": "帝國財政部　次長辦公室",
+      "routing_note": "直通總理府副秘書處專線，來電紀錄隨季移交部長參閱。",
+      "line_note": "分機 101　內線優先接轉",
+      "portrait_art_id": "PORTRAIT-01",
+      "portrait_path": "res://assets/portraits/berg.png",
+      "opening": "韋伯，維也納那邊的銀行剛剛併表，今天早上桌上的兩份單子都不小。陸軍那筆 22 億，瓦爾特將軍親自給總理府打過招呼，你心裡有數。",
+      "choices": [
+        {
+          "choice_id": "PROBE_SPECIAL_BILLS",
+          "label": "梅福券 120 億已經封頂停發，這季 40 億支出靠稅收根本扛不住，上面同意改發特別承兌國庫券了嗎？",
+          "reply_followup": "央行那頭還在寫反對備忘錄，但內閣已經把新票樣印出來了。下午六點平帳時，現金不夠就往特別承兌券那欄填——帳面要平，別讓市場上的人看出國庫見底。",
+          "contact_note": "貝爾格暗示：內閣已印妥特別承兌券新票樣，可填補季末赤字",
+          "receipt": "次長辦公室已說明特別承兌券安排",
+          "memo": "貝爾格暗示內閣已準備特別承兌國庫券以支應 40 億撥款缺口。",
+          "flags": ["flag_q2_berg_special_bills"],
+          "trust_deltas": {"berg": 1}
+        },
+        {
+          "choice_id": "PROBE_RAIL_MISC",
+          "label": "鐵路局報了 18 億說要買機車頭，附表裡那筆 1.5 億的整備費寫得含糊，次長室知情嗎？",
+          "reply_followup": "德奧剛併軌，哪個部會的首長不想順路修兩節體面的專列？你若拿得出機務處的硬紙條，砍掉那 1.5 億沒人敢攔你；拿不出來，就別去碰鐵路局的釘子。",
+          "contact_note": "貝爾格提醒：要砍鐵路局 1.5 億整備費須備妥機務處實證",
+          "receipt": "次長辦公室提醒勿無證動鐵路局",
+          "memo": "貝爾格暗示鐵路局附屬整備費涉及首長專列，無實證勿動。",
+          "flags": ["flag_q2_berg_rail_misc"]
+        }
+      ],
+      "responses": {
+        "before_review": "陸軍那筆 22 億，瓦爾特將軍親自給總理府打過招呼，你心裡有數。",
+        "after_audit": "你若拿得出機務處的硬紙條，砍掉那 1.5 億沒人敢攔你。",
+        "after_stamp": "帳面要平，別讓市場上的人看出國庫見底。"
+      }
+    },
+    "102": {
+      "ext_id": "102",
+      "speaker_id": "CHAR_DEPUTY_KRAUSE",
+      "speaker_name": "馬丁",
+      "contact_card_title": "馬丁・克勞澤",
+      "role_title": "首席副手",
+      "dept_label": "總主計長室　機要收發科",
+      "routing_note": "承辦卷宗索引預標、收發封袋與前三幕跨部會現場調卷。",
+      "line_note": "分機 102　同層直撥",
+      "portrait_art_id": "PORTRAIT-02",
+      "portrait_path": "res://assets/portraits/martin.png",
+      "opening": "長官，鐵路局跟陸軍的承辦人都在樓下大廳抽菸等批文。這季的帳看著齊整，您要我先替您盯哪一頭？",
+      "choices": [
+        {
+          "choice_id": "ASK_ARMY_MOVE",
+          "label": "瓦爾特將軍送來 22 億演訓預算，陸軍總司令部最近是不是在往南邊調兵？",
+          "reply_followup": "收發處聽說第三軍區把兩批工兵浮橋都提前調出來了。這份單子的油料單價我核過，沒動手腳，就是銀碼壓得人喘不過氣。",
+          "contact_note": "馬丁回報：第三軍區提前調出兩批工兵浮橋，油料單價合規",
+          "receipt": "馬丁已轉述軍區調動傳聞",
+          "memo": "馬丁提到第三軍區已提前調出工兵浮橋，陸軍撥款油料單價合規。",
+          "flags": ["flag_q2_martin_army_move"],
+          "trust_deltas": {"martin": 1}
+        },
+        {
+          "choice_id": "ASK_STERN_RUMOR",
+          "label": "上次交接完這兩個月，你留意到醫院那頭有什麼風聲嗎？聽說斯特恩醫師的名字快從公文上撤掉了。",
+          "reply_followup": "昨天內政部衛生處發過一道內部通報，說月底前各市立醫院的主管簽章都要重換一遍。我小女兒下週複診還掛著市立醫院的號，真怕換人之後連退燒藥都要排隊。",
+          "contact_note": "馬丁回報：內政部衛生處通知月底前更換市立醫院主管簽章",
+          "receipt": "馬丁已轉述醫院簽章異動消息",
+          "memo": "內政部衛生處通報月底更換市立醫院簽章，馬丁擔憂女兒複診領藥。",
+          "flags": ["flag_q2_martin_stern_rumor"],
+          "trust_deltas": {"martin": 1}
+        },
+        {
+          "choice_id": "DISPATCH_RAIL_AUDIT",
+          "label": "去一趟鐵路局機務處，查清楚那 1.5 億整備費到底花在機車頭上，還是花在首長專列上。",
+          "reply_followup": "明白，我認識機務處的老書記，這就帶通行證去把原始明細抄回來，直接送進您案頭。",
+          "reply_followup_late": "這會兒已經過了四點半……行，我先趕去機務處抄單，小女兒晚上的門診我打電話請太太自己帶去吧。"
+        }
+      ],
+      "responses": {
+        "before_review": "鐵路局跟陸軍的承辦人都在樓下大廳抽菸等批文。",
+        "after_audit": "機務處的原始明細我已經替您抄回來了。",
+        "after_stamp": "這季的收發清冊我已經按時歸檔。"
+      }
+    },
+    "103": {
+      "ext_id": "103",
+      "speaker_id": "CHAR_AUDITOR_DIETRICH",
+      "speaker_name": "迪特里希",
+      "contact_card_title": "海因里希・迪特里希",
+      "role_title": "審計稽核官",
+      "dept_label": "帝國審計院　第二複核庭",
+      "routing_note": "受理附紅筆實證之採購移送案件，不接收未附基準單之舉報。",
+      "line_note": "分機 103　外線轉接",
+      "portrait_art_id": "PORTRAIT-03",
+      "portrait_path": "res://assets/portraits/dietrich.png",
+      "opening": "迪特里希。維也納併表這季，各部會報進來的數字都比春天厚了三成。財政部今天有什麼案子要報備？",
+      "choices": [
+        {
+          "choice_id": "PROBE_RAIL_AUDIT",
+          "label": "鐵路局的機車頭單價跟去年基準表完全對得上，貴院會查這種附屬整備費嗎？",
+          "reply_followup": "單價對得上，代表他們學聰明了，改把行政開銷塞進戰備科目裡。沒拿到機務處原始抄件前，別急著蓋移送；如果這筆混報你裝作沒看見直接放行，年底抽查時我會在你牆上留張條子。",
+          "contact_note": "迪特里希警告：移送鐵路局須附機務處抄件，放行混報將記抽查",
+          "receipt": "審計院已說明科目混報舉證要件",
+          "memo": "迪特里希提醒單價合規不等於清白，沒機務處抄件前勿移送。",
+          "flags": ["flag_q2_dietrich_rail_audit"]
+        },
+        {
+          "choice_id": "PROBE_SPECIAL_BILLS_AUDIT",
+          "label": "如果季末改用特別承兌國庫券沖平赤字，審計院會記這筆為違規嗎？",
+          "reply_followup": "只要內閣簽了發債授權令，特別承兌券在法規上就算合規票據，我們院裡不記裂痕。但跨期遞延不一樣——把今年欠的債推到兩季後，那才是我們盯死的硬毛病。",
+          "contact_note": "迪特里希底線：特別承兌券不記裂痕，跨期遞延必盯",
+          "receipt": "審計院已說明票據與遞延界線",
+          "memo": "迪特里希確認特別承兌券不記審計裂痕，但嚴盯跨期遞延。",
+          "flags": ["flag_q2_dietrich_special_bills"]
+        }
+      ],
+      "responses": {
+        "before_review": "維也納併表這季，各部會報進來的數字都比春天厚了三成。",
+        "after_audit": "拿到機務處原始抄件再談移送。",
+        "after_stamp": "把今年欠的債推到兩季後，才是我們盯死的硬毛病。"
+      }
+    }
+  }
+}
