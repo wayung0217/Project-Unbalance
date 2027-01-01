@@ -126,8 +126,6 @@ var _budget_hint_lbl: Label
 var _budget_submit_btn: Button
 
 var _archive_list_box: VBoxContainer
-var _archive_selected_dept: String = "IND"
-var _archive_dept_btns: Dictionary = {}
 
 var _phone_portrait: PropsScript.PortraitSilhouette
 var _dialogue_speaker_lbl: Label
@@ -776,7 +774,6 @@ func _refresh_quarter_ui() -> void:
 	_rebuild_budget_rows()
 	_rebuild_dossier_doc_buttons()
 	_rebuild_drawer_grid()
-	_select_default_archive_dept()
 	_refresh_archive_drawer()
 	_refresh_phone_view()
 	_refresh_notice_board()
@@ -886,19 +883,6 @@ func _rebuild_dossier_doc_buttons() -> void:
 		ThemeScript.apply_button_style(tab_btn, ThemeScript.FOLDER_KRAFT, ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 12, 6)
 		tab_btn.pressed.connect(func() -> void: open_desk_document(doc_id))
 		_dossier_doc_btns_box.add_child(tab_btn)
-
-
-func _select_default_archive_dept() -> void:
-	var arch_list: Array = session.get_all_archive_docs()
-	if arch_list.is_empty():
-		return
-	var has_current: bool = false
-	for arch in arch_list:
-		if str((arch as Dictionary).get("department_id", "")) == _archive_selected_dept:
-			has_current = true
-			break
-	if not has_current:
-		_archive_selected_dept = str((arch_list[0] as Dictionary).get("department_id", "IND"))
 
 
 func _rebuild_drawer_grid() -> void:
@@ -1602,14 +1586,14 @@ func _build_archive_cabinet_overlay() -> void:
 	center.add_child(frame[0])
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
+	vbox.add_theme_constant_override("separation", 12)
 	frame[1].add_child(vbox)
 
 	var top_row := HBoxContainer.new()
 	vbox.add_child(top_row)
 
 	var title := Label.new()
-	title.text = "部會卷宗櫃"
+	title.text = "檔案櫃・本季可查底冊"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_ON_DARK)
 	top_row.add_child(title)
@@ -1620,42 +1604,17 @@ func _build_archive_cabinet_overlay() -> void:
 	close_btn.pressed.connect(close_focus)
 	top_row.add_child(close_btn)
 
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 18)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(body)
-
-	var drawer_col := VBoxContainer.new()
-	drawer_col.custom_minimum_size = Vector2(220, 0)
-	drawer_col.add_theme_constant_override("separation", 10)
-	body.add_child(drawer_col)
-
-	var depts: Array[Array] = [
-		["IND", "IND 工業部"],
-		["RAL", "RAL 鐵路總局"],
-		["BER", "BER 柏林市政"],
-		["WAR", "WAR 國防軍務"],
-		["FIN", "FIN 財政總署"],
-	]
-	for d in depts:
-		var code: String = str(d[0])
-		var lbl: String = str(d[1])
-		var d_btn := Button.new()
-		d_btn.name = "ArchiveDrawerBtn_" + code
-		d_btn.text = lbl
-		d_btn.custom_minimum_size = Vector2(0, 56)
-		ThemeScript.apply_button_style(d_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_LIGHT, ThemeScript.BRASS_SHADOW, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 12, 8)
-		d_btn.pressed.connect(func() -> void:
-			_archive_selected_dept = code
-			_refresh_archive_drawer()
-		)
-		drawer_col.add_child(d_btn)
-		_archive_dept_btns[code] = d_btn
+	var narrative_archive_subtitle := Label.new()
+	narrative_archive_subtitle.name = "narrative_archive_subtitle"
+	narrative_archive_subtitle.text = "物價公報、部會舊規與馬丁抄件均列於此，抽出即可與公文紅筆比對"
+	ThemeScript.apply_label_style(narrative_archive_subtitle, ThemeScript.FONT_BODY_MIN, ThemeScript.BRASS_HOVER)
+	vbox.add_child(narrative_archive_subtitle)
 
 	var list_panel := PanelContainer.new()
 	list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.CARBON_LIGHT, ThemeScript.INK_SECONDARY, 2, 18, 16))
-	body.add_child(list_panel)
+	vbox.add_child(list_panel)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -2684,6 +2643,8 @@ func open_desk_document(doc_id: String) -> void:
 	_open_cards[doc_id] = card
 
 	var ds: Dictionary = session.get_state().document_states.get(doc_id, {})
+	if bool(ds.get("verified_clean", false)):
+		card.show_verified_clean(str(ds.get("verified_clean_summary", "")))
 	if bool(ds.get("evidence_found", false)) or bool(ds.get("seal_exemption_checked", false)):
 		card.show_evidence_summary(str(ds.get("evidence_summary", "")))
 	if str(ds.get("status", "PENDING")) == "STAMPED":
@@ -2723,7 +2684,6 @@ func _ensure_archive_card_on_desk(arch_id: String, bring_to_front: bool = true) 
 
 
 func open_archive_cabinet() -> void:
-	_select_default_archive_dept()
 	_refresh_archive_drawer()
 	_show_focus_view(_archive_overlay)
 
@@ -2828,6 +2788,7 @@ func collapse_paper_card(doc_id: String) -> void:
 	if _red_first_doc == doc_id:
 		_red_first_doc = ""
 		_red_first_field = ""
+	_refresh_archive_drawer()
 	_update_stamp_dock_visibility()
 
 
@@ -2965,9 +2926,13 @@ func _on_card_field_clicked(doc_id: String, field_key: String, global_rect: Rect
 		if desk_card != null:
 			desk_card.show_evidence_summary(ex_summary)
 		_show_toast("已核對保密免附條款")
+	elif bool(res.get("verified_clean", false)):
+		if desk_card != null:
+			desk_card.show_verified_clean(str(res.get("summary", "")))
+		_show_toast("核價相符・無浮報")
 	else:
 		_red_pencil_overlay.show_miss_marker(global_rect.get_center())
-		_show_toast("未發現單價矛盾")
+		_show_toast("兩欄無直接對應，請換欄比對")
 	_sync_all_visuals()
 
 
@@ -3198,60 +3163,101 @@ func _trigger_stamp_impact() -> void:
 
 
 func _refresh_archive_drawer() -> void:
+	if _archive_list_box == null:
+		return
 	for child in _archive_list_box.get_children():
+		_archive_list_box.remove_child(child)
 		child.queue_free()
-	for code in _archive_dept_btns.keys():
-		var btn: Button = _archive_dept_btns[code]
-		var active: bool = (str(code) == _archive_selected_dept)
-		ThemeScript.apply_button_style(
-			btn,
-			ThemeScript.BRASS_PRIMARY if active else ThemeScript.BG_WALNUT_DARK,
-			ThemeScript.BRASS_HOVER if active else ThemeScript.BG_WALNUT_LIGHT,
-			ThemeScript.BRASS_HOVER if active else ThemeScript.BRASS_SHADOW,
-			ThemeScript.INK_PRIMARY if active else ThemeScript.INK_ON_DARK,
-			ThemeScript.FONT_BODY_MIN,
-			2,
-			12,
-			8
-		)
 
-	var found_any: bool = false
-	for arch in session.get_all_archive_docs():
-		if str(arch.get("department_id", "IND")) != _archive_selected_dept:
-			continue
-		found_any = true
+	var all_docs: Array = session.get_all_archive_docs()
+	if all_docs.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "本季尚無可查底冊"
+		ThemeScript.apply_label_style(empty_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
+		_archive_list_box.add_child(empty_lbl)
+		return
+
+	var st = session.get_state()
+	for raw_arch in all_docs:
+		var arch: Dictionary = raw_arch as Dictionary
 		var arch_id: String = str(arch.get("doc_id", ""))
+		var doc_kind: String = str(arch.get("doc_kind", ""))
+		var badge_text: String = "部會基準"
+		var badge_bg := Color("#52606C")
+		var badge_bd := Color("#36424C")
+		if doc_kind == "PRICE_GAZETTE":
+			badge_text = "物價公報"
+			badge_bg = ThemeScript.BRASS_SHADOW
+			badge_bd = ThemeScript.BRASS_PRIMARY
+		elif arch_id.ends_with("-A"):
+			badge_text = "馬丁密查"
+			badge_bg = ThemeScript.RED_PENCIL_LINE
+			badge_bd = ThemeScript.STAMP_REJECT
+
+		var is_on_desk: bool = _open_cards.has(arch_id) or st.pulled_archive_docs.has(arch_id)
 		var row := PanelContainer.new()
-		row.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.INK_SECONDARY, 1, 16, 12))
+		row.name = "ArchiveRow_" + arch_id
+		row.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.INK_SECONDARY, 2, 16, 12))
 		_archive_list_box.add_child(row)
+
 		var hbox := HBoxContainer.new()
-		hbox.add_theme_constant_override("separation", 12)
+		hbox.add_theme_constant_override("separation", 14)
+		hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(hbox)
+
+		var badge_panel := PanelContainer.new()
+		badge_panel.custom_minimum_size = Vector2(96, 36)
+		badge_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		badge_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(badge_bg, badge_bd, 2, 10, 4))
+		var badge_lbl := Label.new()
+		badge_lbl.text = badge_text
+		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ThemeScript.apply_label_style(badge_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK, false, true)
+		badge_panel.add_child(badge_lbl)
+		hbox.add_child(badge_panel)
+
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 2)
 		hbox.add_child(col)
+
 		var doc_id_lbl := Label.new()
 		doc_id_lbl.text = arch_id
 		ThemeScript.apply_label_style(doc_id_lbl, ThemeScript.FONT_MONO, ThemeScript.INK_SECONDARY)
 		col.add_child(doc_id_lbl)
+
 		var doc_name_lbl := Label.new()
 		doc_name_lbl.text = str(arch.get("title", ""))
 		doc_name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ThemeScript.apply_label_style(doc_name_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+		ThemeScript.apply_label_style(doc_name_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY, false, true)
 		col.add_child(doc_name_lbl)
+
+		var cat_txt: String = str(arch.get("category_label", ""))
+		if not cat_txt.is_empty():
+			var doc_cat_lbl := Label.new()
+			doc_cat_lbl.text = cat_txt
+			ThemeScript.apply_label_style(doc_cat_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+			col.add_child(doc_cat_lbl)
+
 		var pull_btn := Button.new()
 		pull_btn.name = "PullArchiveBtn_" + arch_id
-		pull_btn.text = "抽出基準表"
+		pull_btn.text = "已在案頭" if is_on_desk else "抽出底冊"
 		pull_btn.custom_minimum_size = Vector2(140, 44)
-		ThemeScript.apply_button_style(pull_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 2, 12, 6)
+		pull_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ThemeScript.apply_button_style(
+			pull_btn,
+			ThemeScript.STAMP_APPROVE if is_on_desk else ThemeScript.BG_WALNUT_DARK,
+			ThemeScript.STAMP_APPROVE.lightened(0.1) if is_on_desk else ThemeScript.BG_WALNUT_MID,
+			ThemeScript.BRASS_PRIMARY,
+			ThemeScript.INK_ON_DARK,
+			ThemeScript.FONT_META,
+			2,
+			12,
+			6
+		)
 		pull_btn.pressed.connect(func() -> void: _on_pull_archive_pressed(arch_id))
 		hbox.add_child(pull_btn)
-
-	if not found_any:
-		var empty_lbl := Label.new()
-		empty_lbl.text = "本季無抽調紀錄"
-		ThemeScript.apply_label_style(empty_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_SECONDARY)
-		_archive_list_box.add_child(empty_lbl)
 
 
 func _on_pull_archive_pressed(arch_id: String) -> void:
@@ -3261,6 +3267,7 @@ func _on_pull_archive_pressed(arch_id: String) -> void:
 		existing.visible = true
 		existing.move_to_front()
 		_select_doc(arch_id)
+		_refresh_archive_drawer()
 		_update_stamp_dock_visibility()
 		return
 	var res: Dictionary = session.pull_archive_doc(arch_id)
@@ -3269,6 +3276,7 @@ func _on_pull_archive_pressed(arch_id: String) -> void:
 		return
 	_ensure_archive_card_on_desk(arch_id, true)
 	_show_focus_view(_dossier_overlay)
+	_refresh_archive_drawer()
 	_update_stamp_dock_visibility()
 	_sync_all_visuals()
 
@@ -3718,6 +3726,15 @@ func _sync_all_visuals() -> void:
 		_paper_prop.set_highlight_cue(st.phase == SimConst.PHASE_MORNING_PAPER)
 	if _ledger_prop != null:
 		_ledger_prop.set_highlight_cue(st.phase == SimConst.PHASE_LEDGER_SETTLEMENT or (st.phase == SimConst.PHASE_DESK_REVIEW and pending_ids.is_empty()))
+	for cid in _open_cards.keys():
+		var card_obj: PaperCardScript = _open_cards[cid]
+		if not is_instance_valid(card_obj) or card_obj.is_archive:
+			continue
+		var cds: Dictionary = st.document_states.get(str(cid), {})
+		if bool(cds.get("verified_clean", false)):
+			card_obj.show_verified_clean(str(cds.get("verified_clean_summary", "")))
+		if bool(cds.get("evidence_found", false)) or bool(cds.get("seal_exemption_checked", false)):
+			card_obj.show_evidence_summary(str(cds.get("evidence_summary", "")))
 	_refresh_desk_treasury_strip()
 	_evaluate_tutorial_coach()
 
@@ -4508,5 +4525,50 @@ func _run_visual_capture(target_dir: String) -> void:
 	_hide_transient_banners()
 	await _wait_frames(3)
 	await _save_shot(target_dir, "54_q6_drawer_wolf_card.png")
+
+	var s82_sess := SessionScript.new(SimConst.Q1_DATA_PATH)
+	s82_sess.mark_prologue_seen()
+	s82_sess.mark_onboarding_briefing_done()
+	s82_sess.mark_tutorial_completed()
+	s82_sess.complete_morning_paper()
+	s82_sess.submit_five_dept_budget({"WAR": 30, "IND": 25, "RAL": 10, "CIV": 25, "BER": 10})
+	s82_sess.complete_morning_filing()
+	session = s82_sess
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	for id in _open_cards.keys():
+		var c82: PaperCardScript = _open_cards[id]
+		if is_instance_valid(c82):
+			c82.queue_free()
+	_open_cards.clear()
+	_red_pencil_overlay.clear_evidence_links()
+	_refresh_quarter_ui()
+	open_archive_cabinet()
+	_snap_focus_opaque(_archive_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "55_stage8_2_archive_cabinet.png")
+
+	session.pull_archive_doc("RFM-1938-PRC-Q1")
+	open_desk_document("RFM-1938-BER-002")
+	_ensure_archive_card_on_desk("RFM-1938-PRC-Q1", false)
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var ber82_card: PaperCardScript = _open_cards.get("RFM-1938-BER-002", null)
+	var gz82_card: PaperCardScript = _open_cards.get("RFM-1938-PRC-Q1", null)
+	if ber82_card != null and gz82_card != null:
+		ber82_card.position = Vector2(90, 26)
+		gz82_card.position = Vector2(760, 48)
+		await _wait_frames(3)
+		var cmp82: Dictionary = session.red_pencil_compare("RFM-1938-BER-002", "hospital_repair_amount", "RFM-1938-PRC-Q1", "hospital_repair_rate")
+		if bool(cmp82.get("verified_clean", false)):
+			ber82_card.show_verified_clean(str(cmp82.get("summary", "")))
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "56_stage8_2_q1_price_gazette.png")
 
 	get_tree().quit(0)

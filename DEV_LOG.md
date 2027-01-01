@@ -129,3 +129,10 @@
 - 在案頭審閱 `top_bar` 嵌入 `DeskTreasuryStrip`，即時顯示進帳、已批、結餘／暗紅赤字態（`#6B1F1C`），並支援滑鼠懸停與拖動印章時於右側預覽蓋章後結餘。
 - 依定稿逐字為 Q1–Q2 四份案頭公文（`IND-004`、`BER-002`、`RAL-011`、`WAR-007`）增補 `short_title`、`short_presenter`、`plain_consequence`，完整保留既有欄位不動、嚴禁改動 Q3–Q6 JSON。
 - 新增 2 組 Stage 8.1 無頭測試（`66/66` 全綠），通過 `lint_redlines.py`（0 違規）與 `1920×1080`／`1280×720` 雙解析度 `visual_check.py` 實機目視檢查（確認 `09`、`22`、`24`、`29`、`35` 號截圖零爆高、零重疊、不擠壓按鈕），同步更新 `docs/REPO_MAP.md`、`docs/TEST_GUIDE.md` 與 `DEV_LOG.md`。
+
+## Stage 8.2：統一標準六格請款單、Q1–Q2 帝國物價公報、實用單一檔案櫃與紅筆雙向核驗
+- 在 `GameSession.red_pencil_compare` 新增 `alt_evidence_matches`（多組實證來源）與 `compliant_checks`（合規核價通過），回傳鍵新增 `verified_clean`（預設 `false`），並於 Q2 `RAL-011` 核對機車頭單價（含 `RFM-1938-PRC-Q2` 與 `RFM-1937-RAL-002`）時同步維持 `baseline_checked = true`；Q1–Q2 四份公文 `document_states` 新增 `verified_clean` 與 `verified_clean_summary` 初始化。
+- 依定稿逐字更新 Q1／Q2 `04_dossiers_and_archives.json`（Q3–Q6 原封不動）：首位新增 `PRICE_GAZETTE` 物價公報（`RFM-1938-PRC-Q1`、`RFM-1938-PRC-Q2`，含採購結算通則與官價／市價對照），保留既有 `RFM-1937-IND-001` 與 `RFM-1937-RAL-002` 於第 2 位；四份待審公文統一為標準六格請款單（Hero 申請總額＋固定 5 列：`預算科目`、`主項單價`、`採購規模`、`附加雜項`、`法規會簽`），移除 Q2 `RAL-011` 與 `WAR-007` 之劇透型 `plain_consequence`。
+- 升級 `PaperCard`：`StandardFormTable` 外框 `2px`、緊湊印刷表格列（左欄 `106px` `#E6DBC2`＋`1px` 分隔線）並維持 `DESK_CARD_SIZE` `590×680`；新增物價公報結算通則深色字條與三欄表（`品項`、`官方核定牌價`、`本季市面實價`），並維持 `ARCHIVE_CARD_SIZE` `510×540` 以相容既有遮擋層級測試；新增獨立綠色 `VerifiedCleanStrip`（`show_verified_clean`）與紅筆實證列互不遮擋。
+- 重構 `main_office.gd` 檔案櫃為單一寬版「本季可查底冊」清單（移除 5 個空部會分頁），依類型顯示 `物價公報`／`馬丁密查`／`部會基準` 徽章並標示 `已在案頭`／`抽出底冊`；接入紅筆雙向回饋（合規顯示綠色「核價相符・無浮報」且不畫紅叉，失手提示「兩欄無直接對應，請換欄比對」），並於重新開卡與 `_sync_all_visuals()` 還原 `verified_clean` 狀態。
+- 更新舊版 `ArchiveDrawerBtn_*` 斷言並新增 3 組 Stage 8.2 測試（`69/69` 全綠）；通過 `lint_redlines.py`（0 violations）與 `1920×1080`／`1280×720` 雙解析度目視驗證（含 `09`、`24`、`29` 及新增 `55_stage8_2_archive_cabinet.png`、`56_stage8_2_q1_price_gazette.png`），同步更新 `docs/TEST_GUIDE.md`、`docs/REPO_MAP.md` 與 `DEV_LOG.md`。

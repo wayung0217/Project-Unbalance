@@ -301,6 +301,8 @@ func _reset_doc_and_archive_state() -> void:
 			"evidence_found": false,
 			"evidence_summary": "",
 			"evidence_ref_ids": [],
+			"verified_clean": false,
+			"verified_clean_summary": "",
 			"baseline_checked": false,
 			"prosecute_outcome": "",
 			"prosecute_note": "",
@@ -655,7 +657,17 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 
 	var found_flaw: bool = false
 	var seal_exemption_checked: bool = false
+	var verified_clean: bool = false
 	var summary: String = ""
+	var match_alt: bool = false
+	var matched_alt_summary: String = ""
+	for raw_alt in doc.get("alt_evidence_matches", []):
+		if raw_alt is Dictionary:
+			var alt: Dictionary = raw_alt as Dictionary
+			if str(alt.get("field_a", "")) == field_a and str(alt.get("ref_id", "")) == ref_id and str(alt.get("field_b", "")) == field_b:
+				match_alt = true
+				matched_alt_summary = str(alt.get("summary", ""))
+				break
 	var item_shortcut: Dictionary = audit_cfg.get("item_shortcut", {})
 	var shortcut_item_id: String = str(item_shortcut.get("item_id", ""))
 	var match_item_shortcut: bool = (
@@ -682,7 +694,7 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 		if not ex_refs.has(ref_id):
 			ex_refs.append(ref_id)
 		doc_state["evidence_ref_ids"] = ex_refs
-	elif not match_spec.is_empty() or match_item_shortcut:
+	elif not match_spec.is_empty() or match_item_shortcut or match_alt:
 		var match_copy: bool = (
 			doc_id == cfg_target_id
 			and ref_id == cfg_copy_id
@@ -698,10 +710,12 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 			and str(match_spec.get("ref_id", "")) == ref_id
 			and str(match_spec.get("field_b", "")) == field_b
 		)
-		if match_copy or match_spec_direct or match_item_shortcut:
+		if match_copy or match_spec_direct or match_item_shortcut or match_alt:
 			found_flaw = true
 			if (match_copy or match_item_shortcut) and not str(audit_cfg.get("evidence_summary", "")).is_empty():
 				summary = str(audit_cfg.get("evidence_summary", ""))
+			elif match_alt:
+				summary = matched_alt_summary
 			else:
 				summary = str(match_spec.get("summary", ""))
 			doc_state["evidence_found"] = true
@@ -710,6 +724,19 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 			if not ref_ids.has(ref_id):
 				ref_ids.append(ref_id)
 			doc_state["evidence_ref_ids"] = ref_ids
+
+	if (not found_flaw) and (not seal_exemption_checked):
+		for raw_comp in doc.get("compliant_checks", []):
+			if raw_comp is Dictionary:
+				var comp: Dictionary = raw_comp as Dictionary
+				if str(comp.get("field_a", "")) == field_a and str(comp.get("ref_id", "")) == ref_id and str(comp.get("field_b", "")) == field_b:
+					verified_clean = true
+					summary = str(comp.get("summary", ""))
+					doc_state["verified_clean"] = true
+					doc_state["verified_clean_summary"] = summary
+					if (ref_id == cfg_base_ref or ref_id == "RFM-1938-PRC-Q2") and (not cfg_base_a.is_empty()) and field_a == cfg_base_a:
+						doc_state["baseline_checked"] = true
+					break
 
 	if (not found_flaw) and (not seal_exemption_checked) and (not cfg_base_proven) and doc_id == cfg_target_id and ref_id == cfg_base_ref:
 		if (cfg_base_a.is_empty() or field_a == cfg_base_a) and (cfg_base_b.is_empty() or field_b == cfg_base_b):
@@ -721,6 +748,7 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 		"error": "",
 		"found_flaw": found_flaw,
 		"seal_exemption_checked": seal_exemption_checked,
+		"verified_clean": verified_clean,
 		"summary": summary,
 		"time_spent_min": cost,
 		"clock_minutes": state.clock_minutes,

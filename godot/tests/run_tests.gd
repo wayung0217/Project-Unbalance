@@ -79,6 +79,9 @@ func _initialize() -> void:
 	_run_test("stage8_q6_photo_note_georg_closed_and_copy_lock", _test_stage8_q6_photo_note_georg_closed_and_copy_lock)
 	_run_test("stage8_1_desk_treasury_snapshot_and_preview", _test_stage8_1_desk_treasury_snapshot_and_preview)
 	_run_test("stage8_1_paper_card_readability_and_fallback", _test_stage8_1_paper_card_readability_and_fallback)
+	_run_test("stage8_2_q1_price_gazette_and_standard_fields", _test_stage8_2_q1_price_gazette_and_standard_fields)
+	_run_test("stage8_2_q2_compliant_check_and_no_spoiler", _test_stage8_2_q2_compliant_check_and_no_spoiler)
+	_run_test("stage8_2_unified_archive_cabinet_ui", _test_stage8_2_unified_archive_cabinet_ui)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -2342,11 +2345,11 @@ func _test_stage65_q1_to_q4_buttons_and_layout_sweep() -> void:
 	instance.call("_unhandled_input", ev_w)
 	_assert_false(bool(instance.get("_is_head_up")), "W key ignored while FocusLayer open")
 
+	_assert_true(instance.find_child("ArchiveCabinetOverlay", true, false) != null, "ArchiveCabinetOverlay exists")
+	_assert_true(instance.find_child("PullArchiveBtn_RFM-1938-PRC-Q1", true, false) != null, "PullArchiveBtn_RFM-1938-PRC-Q1 listed directly in Q1 archive")
+	_assert_true(instance.find_child("PullArchiveBtn_RFM-1937-IND-001", true, false) != null, "PullArchiveBtn_RFM-1937-IND-001 listed directly in Q1 archive")
 	for dept in ["IND", "RAL", "BER", "WAR", "FIN"]:
-		var d_btn: Button = instance.find_child("ArchiveDrawerBtn_" + dept, true, false) as Button
-		_assert_true(d_btn != null, "ArchiveDrawerBtn_%s exists" % dept)
-		d_btn.pressed.emit()
-		_assert_eq(str(instance.get("_archive_selected_dept")), dept, "archive switches to " + dept)
+		_assert_true(instance.find_child("ArchiveDrawerBtn_" + dept, true, false) == null, "legacy empty ArchiveDrawerBtn_%s removed" % dept)
 
 	sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
 	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
@@ -3176,4 +3179,106 @@ func _test_stage8_1_paper_card_readability_and_fallback() -> void:
 	_assert_true(fb_conseq == null, "Q3 doc without plain_consequence omits ConsequenceStrip")
 
 	fallback_card.queue_free()
+	instance.queue_free()
+
+
+func _test_stage8_2_q1_price_gazette_and_standard_fields() -> void:
+	var sess := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(sess)
+	var archs: Array = sess.get_all_archive_docs()
+	_assert_true(archs.size() >= 2, "Q1 has at least 2 archive docs")
+	var gazette: Dictionary = archs[0] as Dictionary
+	_assert_eq(str(gazette.get("doc_id", "")), "RFM-1938-PRC-Q1", "Q1 price gazette is first archive doc")
+	_assert_eq(str(gazette.get("doc_kind", "")), "PRICE_GAZETTE", "Q1 gazette doc_kind is PRICE_GAZETTE")
+	_assert_false(str(gazette.get("settlement_rule", "")).is_empty(), "Q1 gazette has settlement_rule")
+	_assert_eq(str((archs[1] as Dictionary).get("doc_id", "")), "RFM-1937-IND-001", "RFM-1937-IND-001 preserved second")
+
+	var ind_doc: Dictionary = sess.get_doc_data("RFM-1938-IND-004")
+	var ber_doc: Dictionary = sess.get_doc_data("RFM-1938-BER-002")
+	_assert_eq((ind_doc.get("fields", {}) as Dictionary).size(), 5, "Q1 IND-004 has unified 5 fields")
+	_assert_eq((ber_doc.get("fields", {}) as Dictionary).size(), 5, "Q1 BER-002 has unified 5 fields")
+
+	sess.pull_archive_doc("RFM-1938-PRC-Q1")
+	var cmp_flaw: Dictionary = sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-PRC-Q1", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp_flaw.get("found_flaw", false)), "IND-004 vs Q1 gazette flags overcharge")
+	_assert_false(bool(cmp_flaw.get("verified_clean", true)), "IND-004 vs Q1 gazette is not verified_clean")
+	_assert_true(str(cmp_flaw.get("summary", "")).contains("1180"), "IND-004 gazette summary mentions 1180")
+	_assert_true(bool((sess.get_state().document_states["RFM-1938-IND-004"] as Dictionary).get("evidence_found", false)), "IND-004 evidence_found recorded")
+
+	var cmp_clean: Dictionary = sess.red_pencil_compare("RFM-1938-BER-002", "hospital_repair_amount", "RFM-1938-PRC-Q1", "hospital_repair_rate")
+	_assert_false(bool(cmp_clean.get("found_flaw", true)), "BER-002 vs Q1 gazette has no flaw")
+	_assert_true(bool(cmp_clean.get("verified_clean", false)), "BER-002 vs Q1 gazette returns verified_clean")
+	_assert_true(str(cmp_clean.get("summary", "")).contains("32"), "BER-002 clean summary mentions 32")
+	_assert_true(bool((sess.get_state().document_states["RFM-1938-BER-002"] as Dictionary).get("verified_clean", false)), "BER-002 verified_clean persisted in doc_state")
+
+
+func _test_stage8_2_q2_compliant_check_and_no_spoiler() -> void:
+	var sess := SessionScript.new(SimConst.Q2_DATA_PATH)
+	_enter_q2_desk_review(sess)
+	var archs: Array = sess.get_all_archive_docs()
+	_assert_true(archs.size() >= 2, "Q2 has at least 2 archive docs")
+	_assert_eq(str((archs[0] as Dictionary).get("doc_id", "")), "RFM-1938-PRC-Q2", "Q2 price gazette is first archive doc")
+	_assert_eq(str((archs[1] as Dictionary).get("doc_id", "")), "RFM-1937-RAL-002", "RFM-1937-RAL-002 preserved second")
+
+	var ral_doc: Dictionary = sess.get_doc_data("RFM-1938-RAL-011")
+	var war_doc: Dictionary = sess.get_doc_data("RFM-1938-WAR-007")
+	_assert_eq((ral_doc.get("fields", {}) as Dictionary).size(), 5, "Q2 RAL-011 has unified 5 fields")
+	_assert_eq((war_doc.get("fields", {}) as Dictionary).size(), 5, "Q2 WAR-007 has unified 5 fields")
+	var ral_conseq: String = str(ral_doc.get("plain_consequence", ""))
+	var war_conseq: String = str(war_doc.get("plain_consequence", ""))
+	_assert_false(ral_conseq.contains("附屬車廂項另列了") or ral_conseq.contains("不明開支"), "RAL-011 plain_consequence removes spoiler")
+	_assert_false(war_conseq.contains("合規") or war_conseq.contains("手續齊備"), "WAR-007 plain_consequence removes spoiler")
+
+	sess.pull_archive_doc("RFM-1938-PRC-Q2")
+	var cmp_ral_gz: Dictionary = sess.red_pencil_compare("RFM-1938-RAL-011", "locomotive_unit_price", "RFM-1938-PRC-Q2", "locomotive_unit_price")
+	_assert_false(bool(cmp_ral_gz.get("found_flaw", true)), "RAL-011 loco vs Q2 gazette not flaw")
+	_assert_true(bool(cmp_ral_gz.get("verified_clean", false)), "RAL-011 loco vs Q2 gazette verified_clean")
+	_assert_true(bool((sess.get_state().document_states["RFM-1938-RAL-011"] as Dictionary).get("baseline_checked", false)), "RAL-011 loco check sets baseline_checked")
+
+	var sess_b := SessionScript.new(SimConst.Q2_DATA_PATH)
+	_enter_q2_desk_review(sess_b)
+	var cmp_ral_base: Dictionary = sess_b.red_pencil_compare("RFM-1938-RAL-011", "locomotive_unit_price", "RFM-1937-RAL-002", "locomotive_unit_price")
+	_assert_true(bool(cmp_ral_base.get("verified_clean", false)), "RAL-011 loco vs RAL-002 verified_clean")
+	_assert_true(bool((sess_b.get_state().document_states["RFM-1938-RAL-011"] as Dictionary).get("baseline_checked", false)), "RAL-011 loco vs RAL-002 sets baseline_checked")
+
+	var cmp_war: Dictionary = sess.red_pencil_compare("RFM-1938-WAR-007", "diesel_unit_price", "RFM-1938-PRC-Q2", "diesel_unit_price")
+	_assert_false(bool(cmp_war.get("found_flaw", true)), "WAR-007 diesel vs Q2 gazette not flaw")
+	_assert_true(bool(cmp_war.get("verified_clean", false)), "WAR-007 diesel vs Q2 gazette verified_clean")
+
+
+func _test_stage8_2_unified_archive_cabinet_ui() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_archive_cabinet")
+
+	for dept in ["IND", "RAL", "BER", "WAR", "FIN"]:
+		_assert_true(instance.find_child("ArchiveDrawerBtn_" + dept, true, false) == null, "no empty dept tab " + dept)
+	var prc_btn: Button = instance.find_child("PullArchiveBtn_RFM-1938-PRC-Q1", true, false) as Button
+	var ind_btn: Button = instance.find_child("PullArchiveBtn_RFM-1937-IND-001", true, false) as Button
+	_assert_true(prc_btn != null, "PullArchiveBtn_RFM-1938-PRC-Q1 rendered")
+	_assert_true(ind_btn != null, "PullArchiveBtn_RFM-1937-IND-001 rendered")
+	if prc_btn != null:
+		_assert_eq(prc_btn.text, "抽出底冊", "initial archive button text is 抽出底冊")
+		prc_btn.pressed.emit()
+	_assert_true((instance.get("_open_cards") as Dictionary).has("RFM-1938-PRC-Q1"), "gazette card opened on desk")
+	var gz_card: Control = (instance.get("_open_cards") as Dictionary).get("RFM-1938-PRC-Q1", null) as Control
+	_assert_true(gz_card != null and gz_card.find_child("PriceGazetteTable", true, false) != null, "gazette renders PriceGazetteTable")
+	_assert_true(gz_card != null and gz_card.find_child("SettlementRuleStrip", true, false) != null, "gazette renders SettlementRuleStrip")
+
+	instance.call("open_archive_cabinet")
+	var prc_btn_after: Button = instance.find_child("PullArchiveBtn_RFM-1938-PRC-Q1", true, false) as Button
+	_assert_true(prc_btn_after != null and prc_btn_after.text == "已在案頭", "pulled archive shows 已在案頭")
+
+	instance.call("open_desk_document", "RFM-1938-BER-002")
+	var ber_card: Control = (instance.get("_open_cards") as Dictionary).get("RFM-1938-BER-002", null) as Control
+	_assert_true(ber_card != null and ber_card.find_child("StandardFormTable", true, false) != null, "desk doc renders StandardFormTable")
+	instance.call("_set_red_pencil_mode", true)
+	instance.call("_on_card_field_clicked", "RFM-1938-BER-002", "hospital_repair_amount", Rect2())
+	instance.call("_on_card_field_clicked", "RFM-1938-PRC-Q1", "hospital_repair_rate", Rect2())
+	var clean_strip: Control = ber_card.find_child("VerifiedCleanStrip", true, false) as Control if ber_card != null else null
+	_assert_true(clean_strip != null and clean_strip.visible, "VerifiedCleanStrip visible after compliant compare")
+
 	instance.queue_free()

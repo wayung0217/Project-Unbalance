@@ -34,8 +34,47 @@
   },
   "archive_docs": [
     {
+      "doc_id": "RFM-1938-PRC-Q2",
+      "department_id": "FIN",
+      "doc_kind": "PRICE_GAZETTE",
+      "title": "1938 第二季帝國物價公報與採購核價基準表",
+      "category_label": "本季核價基準・官價對照",
+      "settlement_rule": "帝國採購通則：公家統購一律按官方核定牌價結算；偏離官價未附特批者，由總主計長室核減。",
+      "fields": {
+        "locomotive_unit_price": {
+          "label": "重型貨運機車頭",
+          "official_price": "每輛 18.5 萬馬克",
+          "market_price": "每輛 19.2 萬馬克",
+          "value": 18.5,
+          "value_text": "官價每輛 18.5 萬馬克　市價每輛 19.2 萬馬克"
+        },
+        "diesel_unit_price": {
+          "label": "軍用柴油統購價",
+          "official_price": "每噸 210 馬克",
+          "market_price": "每噸 225 馬克",
+          "value": 210,
+          "value_text": "官價每噸 210 馬克　市價每噸 225 馬克"
+        },
+        "berlin_anthracite_coal": {
+          "label": "大柏林民用無煙煤",
+          "official_price": "每噸 22 馬克",
+          "market_price": "每噸 26 馬克",
+          "value": 22,
+          "value_text": "官價每噸 22 馬克　市價每噸 26 馬克"
+        },
+        "berlin_pork_retail": {
+          "label": "大柏林市面豬肉",
+          "official_price": "每公斤 1.6 馬克",
+          "market_price": "每公斤 2.0 馬克",
+          "value": 1.6,
+          "value_text": "官價每公斤 1.6 馬克　市價每公斤 2.0 馬克"
+        }
+      }
+    },
+    {
       "doc_id": "RFM-1937-RAL-002",
       "department_id": "RAL",
+      "doc_kind": "DEPT_BASELINE",
       "title": "1937 年度帝國鐵路局重型機車頭與幹線號誌核價基準表",
       "category_label": "鐵路局年度採購基準",
       "fields": {
@@ -62,7 +101,7 @@
       "sample_title": "附表二：南向幹線重型機車頭與附屬車廂採購明細",
       "presenter_name": "帝國鐵路局採購處長",
       "short_presenter": "帝國鐵路局採購處長",
-      "plain_consequence": "馬丁註：機車頭單價合規，但附屬車廂項另列了 1.5 億不明開支",
+      "plain_consequence": "馬丁註：德奧併軌急件，全額 18 億將吃掉本季過半財政進帳",
       "requested_amount_b": 18.0,
       "reduced_amount_b": 16.5,
       "overcharge_total_b": 1.5,
@@ -71,17 +110,46 @@
       "has_seal_exemption": false,
       "default_on_1800": "DEPUTY_APPROVE_WITH_FAKE",
       "fields": {
+        "budget_category": {
+          "label": "預算科目",
+          "value": "rail_anschluss",
+          "value_text": "鐵路戰備　德奧併軌幹線號誌與機車頭"
+        },
         "locomotive_unit_price": {
-          "label": "重型貨運機車頭單價",
+          "label": "主項單價",
           "value": 18.5,
-          "value_text": "每輛 18.5 萬馬克，共採購 420 輛"
+          "value_text": "重型貨運機車頭每輛 18.5 萬馬克"
+        },
+        "procurement_scale": {
+          "label": "採購規模",
+          "value": 420,
+          "value_text": "南向幹線緊急採購 420 輛"
         },
         "special_cars_misc": {
-          "label": "附屬特種車廂與沿線設施項",
+          "label": "附加雜項",
           "value": 1.5,
-          "value_text": "列支 1.5 億馬克，註記「併軌號誌機房與調度公務車廂整備」"
+          "value_text": "附屬特種車廂與沿線設施整備 1.5 億馬克"
+        },
+        "legal_countersign": {
+          "label": "法規會簽",
+          "value": "rail_proc",
+          "value_text": "帝國鐵路局採購處核簽"
         }
       },
+      "compliant_checks": [
+        {
+          "field_a": "locomotive_unit_price",
+          "ref_id": "RFM-1938-PRC-Q2",
+          "field_b": "locomotive_unit_price",
+          "summary": "機車頭每輛 18.5 萬馬克與官價相符；若疑有他項混報，請另查附加雜項。"
+        },
+        {
+          "field_a": "locomotive_unit_price",
+          "ref_id": "RFM-1937-RAL-002",
+          "field_b": "locomotive_unit_price",
+          "summary": "機車頭每輛 18.5 萬馬克與去年基準相符；若疑有他項混報，請另查附加雜項。"
+        }
+      ],
       "audit_evidence_match": {
         "field_a": "special_cars_misc",
         "ref_id": "RFM-1938-RAL-011-A",
@@ -105,7 +173,7 @@
       "sample_title": "附表一：第三軍區夏季演訓油料與浮橋工兵配額",
       "presenter_name": "弗里德里希・馮・瓦爾特（陸軍總司令部軍需總監）",
       "short_presenter": "瓦爾特將軍・陸軍總司令部",
-      "plain_consequence": "馬丁註：軍方單據手續齊備，全額照撥今晚得靠發債補洞",
+      "plain_consequence": "馬丁註：第三軍區夏季演訓與工兵浮橋急單，全額 22 億將逼高本季缺口",
       "requested_amount_b": 22.0,
       "reduced_amount_b": 22.0,
       "overcharge_total_b": 0.0,
@@ -114,17 +182,40 @@
       "has_seal_exemption": false,
       "default_on_1800": "DEPUTY_APPROVE_CLEAN",
       "fields": {
+        "budget_category": {
+          "label": "預算科目",
+          "value": "war_summer_drill",
+          "value_text": "國防軍務　預備役夏季演訓油料與工兵"
+        },
         "diesel_unit_price": {
-          "label": "軍用柴油核定價",
+          "label": "主項單價",
           "value": 210,
-          "value_text": "每噸 210 馬克，符合 1938 年軍需統購牌價"
+          "value_text": "軍用柴油每噸 210 馬克"
         },
         "engineer_batch_total": {
-          "label": "預備役工兵器材批次",
+          "label": "採購規模",
           "value": 22,
-          "value_text": "核定 22 億馬克，附陸軍總司令部正式核簽印鑑"
+          "value_text": "第三軍區預備役演訓油料與浮橋工兵批次"
+        },
+        "misc_items": {
+          "label": "附加雜項",
+          "value": 0,
+          "value_text": "無另列附屬雜項"
+        },
+        "legal_countersign": {
+          "label": "法規會簽",
+          "value": "okh_seal",
+          "value_text": "陸軍總司令部軍需總監正式核簽"
         }
       },
+      "compliant_checks": [
+        {
+          "field_a": "diesel_unit_price",
+          "ref_id": "RFM-1938-PRC-Q2",
+          "field_b": "diesel_unit_price",
+          "summary": "軍用柴油每噸 210 馬克與官定統購牌價相符，核價無浮報。"
+        }
+      ],
       "audit_evidence_match": {},
       "stamp_texts": {
         "approve": "照數核撥 22 億馬克，各軍區夏季演訓油料與工兵器材如期發放。",

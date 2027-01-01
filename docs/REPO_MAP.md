@@ -78,7 +78,7 @@
 - `godot/ui/martin_briefing_view.gd`：`class_name MartinBriefingView`；函式：`start_briefing`, `snap_typewriter`, `snap_opaque`, `advance_line`, `is_typing`, `get_current_line_index`, `get_line_count`, `get_current_line_text` 等 9 項公開函式
 - `godot/ui/office_props.gd`：`class_name OfficeProps`
 - `godot/ui/office_theme.gd`：`class_name OfficeTheme`；函式：`get_serif_font`, `get_serif_bold_font`, `get_typewriter_font`, `make_box`, `apply_label_style`, `apply_button_style`, `apply_slider_style`, `create_double_frame` 等 10 項公開函式
-- `godot/ui/paper_card.gd`：`class_name PaperCard`；函式：`setup_desk_document`, `setup_archive_document`, `set_selected`, `set_drop_hover`, `set_red_pencil_mode`, `get_field_global_rect`, `show_evidence_summary`, `show_prosecute_note` 等 12 項公開函式
+- `godot/ui/paper_card.gd`：`class_name PaperCard`；函式：`setup_desk_document`, `setup_archive_document`, `set_selected`, `set_drop_hover`, `set_red_pencil_mode`, `get_field_global_rect`, `show_evidence_summary`, `show_verified_clean` 等 13 項公開函式
 - `godot/ui/prologue_view.gd`：`class_name PrologueView`；函式：`start_prologue`, `snap_typewriter`, `snap_opaque`, `advance_page`, `skip_prologue`, `get_current_page_index`, `get_page_count`, `get_current_page_text`
 - `godot/ui/red_pencil_overlay.gd`：`class_name RedPencilOverlay`；函式：`set_pending_card_field`, `set_pending_rect`, `clear_pending`, `add_bound_evidence_link`, `sync_links`, `remove_links_for_doc`, `clear_evidence_links`, `get_active_links` 等 10 項公開函式
 - `godot/ui/save_load_panel.gd`：`class_name SaveLoadPanel`；函式：`refresh_slots`

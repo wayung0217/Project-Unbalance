@@ -9,12 +9,16 @@ signal collapse_requested(doc_id: String)
 const ThemeScript = preload("res://ui/office_theme.gd")
 const SimConst = preload("res://data/sim_constants.gd")
 
-const DESK_CARD_SIZE := Vector2(590.0, 640.0)
-const ARCHIVE_CARD_SIZE := Vector2(510.0, 520.0)
+const DESK_CARD_SIZE := Vector2(590.0, 680.0)
+const ARCHIVE_CARD_SIZE := Vector2(510.0, 540.0)
 const ARCHIVE_BG := Color("#CBD3DA")
 const ARCHIVE_BORDER := Color("#6E7B86")
 const AMOUNT_HERO_BG := Color("#E5D8BE")
 const CONSEQUENCE_BG := Color("#EDE3CA")
+const FORM_LABEL_BG := Color("#E6DBC2")
+const VERIFIED_CLEAN_BG := Color("#DDE7DF")
+const GAZETTE_RULE_BG := Color("#2C343A")
+const GAZETTE_HEADER_BG := Color("#B8C3CD")
 const DRAG_THRESHOLD_PX := 6.0
 
 var doc_id: String = ""
@@ -38,6 +42,8 @@ var _stamp_detail_txt: String = ""
 var _stamp_color: Color = ThemeScript.STAMP_APPROVE
 var _stamp_tween: Tween
 var _doc_evidence_lbl: Label
+var _doc_clean_panel: PanelContainer
+var _doc_clean_lbl: Label
 var _prosecute_note_lbl: Label
 var _clip_badge: PanelContainer
 var _clip_lbl: Label
@@ -145,6 +151,7 @@ func setup_archive_document(arch_data: Dictionary) -> void:
 	add_theme_stylebox_override("panel", ThemeScript.make_box(ARCHIVE_BG, ARCHIVE_BORDER, 0, 0, 0))
 	_build_archive_body(arch_data)
 	_attach_frame_fx()
+	call_deferred("_enforce_card_size")
 
 
 func _attach_frame_fx() -> void:
@@ -153,47 +160,72 @@ func _attach_frame_fx() -> void:
 
 
 class DualColFieldButton extends Button:
-	var _content: MarginContainer
+	var _content: HBoxContainer
+	var _key_bg: ColorRect
 	var _key_lbl: Label
 	var _val_lbl: Label
-	var _min_width: float = 540.0
-	var _key_width: float = 160.0
-	var _col_sep: float = 12.0
+	var _min_width: float = 544.0
+	var _key_width: float = 106.0
 	var _pad_h: float = 10.0
-	var _pad_v: float = 8.0
+	var _pad_v: float = 6.0
 	var _label_text: String = ""
 	var _value_text: String = ""
 
-	func setup_dual_column(field_key: String, label_text: String, value_text: String, min_width: float = 540.0) -> void:
+	func setup_dual_column(field_key: String, label_text: String, value_text: String, min_width: float = 544.0) -> void:
 		_min_width = min_width
 		_label_text = label_text
 		_value_text = value_text
 		text = ""
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		clip_contents = true
-		_content = MarginContainer.new()
+		_content = HBoxContainer.new()
 		_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_content.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_content.add_theme_constant_override("margin_left", int(_pad_h))
-		_content.add_theme_constant_override("margin_right", int(_pad_h))
-		_content.add_theme_constant_override("margin_top", int(_pad_v))
-		_content.add_theme_constant_override("margin_bottom", int(_pad_v))
+		_content.add_theme_constant_override("separation", 0)
 		add_child(_content)
 
-		var row := HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", int(_col_sep))
-		_content.add_child(row)
+		_key_bg = ColorRect.new()
+		_key_bg.color = FORM_LABEL_BG
+		_key_bg.custom_minimum_size = Vector2(_key_width, 0.0)
+		_key_bg.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_key_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_content.add_child(_key_bg)
+
+		var key_pad := MarginContainer.new()
+		key_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		key_pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+		key_pad.add_theme_constant_override("margin_left", 8)
+		key_pad.add_theme_constant_override("margin_right", 8)
+		key_pad.add_theme_constant_override("margin_top", int(_pad_v))
+		key_pad.add_theme_constant_override("margin_bottom", int(_pad_v))
+		_key_bg.add_child(key_pad)
 
 		_key_lbl = Label.new()
 		_key_lbl.name = "narrative_field_lbl_" + field_key
 		_key_lbl.text = label_text
-		_key_lbl.custom_minimum_size = Vector2(_key_width, 0.0)
 		_key_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ThemeScript.apply_label_style(_key_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
-		row.add_child(_key_lbl)
+		ThemeScript.apply_label_style(_key_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY, false, true)
+		key_pad.add_child(_key_lbl)
+
+		var v_div := ColorRect.new()
+		v_div.color = ThemeScript.PAPER_BORDER
+		v_div.custom_minimum_size = Vector2(1.0, 0.0)
+		v_div.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_content.add_child(v_div)
+
+		var val_pad := MarginContainer.new()
+		val_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		val_pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		val_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		val_pad.add_theme_constant_override("margin_left", int(_pad_h))
+		val_pad.add_theme_constant_override("margin_right", int(_pad_h))
+		val_pad.add_theme_constant_override("margin_top", int(_pad_v))
+		val_pad.add_theme_constant_override("margin_bottom", int(_pad_v))
+		_content.add_child(val_pad)
 
 		_val_lbl = Label.new()
 		_val_lbl.name = "narrative_field_val_" + field_key
@@ -203,19 +235,95 @@ class DualColFieldButton extends Button:
 		_val_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_val_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ThemeScript.apply_label_style(_val_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY, false, true)
-		row.add_child(_val_lbl)
+		val_pad.add_child(_val_lbl)
 
 		custom_minimum_size = _calc_required_size()
 
 	func _calc_required_size() -> Vector2:
 		var avail_w: float = max(_min_width, size.x)
-		var val_w: float = max(120.0, avail_w - _pad_h * 2.0 - _key_width - _col_sep)
-		var key_font: Font = ThemeScript.get_serif_font()
+		var val_w: float = max(140.0, avail_w - _key_width - 1.0 - _pad_h * 2.0)
+		var key_font: Font = ThemeScript.get_serif_bold_font()
 		var val_font: Font = ThemeScript.get_serif_bold_font()
-		var key_h: float = key_font.get_multiline_string_size(_label_text, HORIZONTAL_ALIGNMENT_LEFT, _key_width, ThemeScript.FONT_META).y
+		var key_h: float = key_font.get_multiline_string_size(_label_text, HORIZONTAL_ALIGNMENT_CENTER, _key_width - 16.0, ThemeScript.FONT_META).y
 		var val_h: float = val_font.get_multiline_string_size(_value_text, HORIZONTAL_ALIGNMENT_LEFT, val_w, ThemeScript.FONT_BODY_MIN).y
-		var total_h: float = max(key_h, val_h) + _pad_v * 2.0 + 10.0
-		return Vector2(_min_width, max(48.0, ceil(total_h)))
+		var total_h: float = max(key_h, val_h) + _pad_v * 2.0 + 8.0
+		return Vector2(_min_width, max(42.0, ceil(total_h)))
+
+	func _get_minimum_size() -> Vector2:
+		return _calc_required_size()
+
+
+class PriceGazetteRowButton extends Button:
+	var _content: HBoxContainer
+	var _min_width: float = 470.0
+	var _col_item_w: float = 140.0
+	var _col_off_w: float = 164.0
+	var _col_mkt_w: float = 164.0
+	var _item_text: String = ""
+	var _official_text: String = ""
+	var _market_text: String = ""
+
+	func setup_gazette_row(field_key: String, item_text: String, official_text: String, market_text: String, min_width: float = 470.0) -> void:
+		_min_width = min_width
+		_item_text = item_text
+		_official_text = official_text
+		_market_text = market_text
+		_col_item_w = 140.0
+		_col_off_w = floor((min_width - _col_item_w - 2.0) * 0.5)
+		_col_mkt_w = max(120.0, min_width - _col_item_w - _col_off_w - 2.0)
+		text = ""
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		clip_contents = true
+		_content = HBoxContainer.new()
+		_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_content.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_content.add_theme_constant_override("separation", 0)
+		add_child(_content)
+
+		_add_cell("narrative_gz_item_" + field_key, item_text, _col_item_w, ThemeScript.INK_PRIMARY, false, true, HORIZONTAL_ALIGNMENT_LEFT)
+		_add_v_div()
+		_add_cell("narrative_gz_off_" + field_key, official_text, _col_off_w, ThemeScript.INK_PRIMARY, false, true, HORIZONTAL_ALIGNMENT_LEFT)
+		_add_v_div()
+		_add_cell("narrative_gz_mkt_" + field_key, market_text, _col_mkt_w, ThemeScript.INK_SECONDARY, false, false, HORIZONTAL_ALIGNMENT_LEFT)
+
+		custom_minimum_size = _calc_required_size()
+
+	func _add_v_div() -> void:
+		var d := ColorRect.new()
+		d.color = ARCHIVE_BORDER
+		d.custom_minimum_size = Vector2(1.0, 0.0)
+		d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_content.add_child(d)
+
+	func _add_cell(lbl_name: String, txt: String, col_w: float, col: Color, force_mono: bool, force_bold: bool, align: HorizontalAlignment) -> void:
+		var pad := MarginContainer.new()
+		pad.custom_minimum_size = Vector2(col_w, 0.0)
+		pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pad.add_theme_constant_override("margin_left", 6)
+		pad.add_theme_constant_override("margin_right", 4)
+		pad.add_theme_constant_override("margin_top", 6)
+		pad.add_theme_constant_override("margin_bottom", 6)
+		_content.add_child(pad)
+
+		var lbl := Label.new()
+		lbl.name = lbl_name
+		lbl.text = txt
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.horizontal_alignment = align
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ThemeScript.apply_label_style(lbl, ThemeScript.FONT_META, col, force_mono, force_bold)
+		pad.add_child(lbl)
+
+	func _calc_required_size() -> Vector2:
+		var f_reg: Font = ThemeScript.get_serif_font()
+		var f_bold: Font = ThemeScript.get_serif_bold_font()
+		var h1: float = f_bold.get_multiline_string_size(_item_text, HORIZONTAL_ALIGNMENT_LEFT, _col_item_w - 14.0, ThemeScript.FONT_META).y
+		var h2: float = f_bold.get_multiline_string_size(_official_text, HORIZONTAL_ALIGNMENT_LEFT, _col_off_w - 14.0, ThemeScript.FONT_META).y
+		var h3: float = f_reg.get_multiline_string_size(_market_text, HORIZONTAL_ALIGNMENT_LEFT, _col_mkt_w - 14.0, ThemeScript.FONT_META).y
+		return Vector2(_min_width, max(44.0, ceil(max(h1, max(h2, h3))) + 18.0))
 
 	func _get_minimum_size() -> Vector2:
 		return _calc_required_size()
@@ -229,13 +337,13 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 	var outer := PanelContainer.new()
 	outer.custom_minimum_size = DESK_CARD_SIZE
 	outer.mouse_filter = Control.MOUSE_FILTER_PASS
-	outer.add_theme_stylebox_override("panel", ThemeScript.make_box(bg, ThemeScript.PAPER_BORDER, 2, 18, 14))
+	outer.add_theme_stylebox_override("panel", ThemeScript.make_box(bg, ThemeScript.PAPER_BORDER, 2, 18, 12))
 	_active_border_panel = outer
 	add_child(outer)
 
 	var vbox := VBoxContainer.new()
 	vbox.mouse_filter = Control.MOUSE_FILTER_PASS
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 8)
 	outer.add_child(vbox)
 
 	var top_row := HBoxContainer.new()
@@ -388,9 +496,42 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 		vbox.add_child(doc_sample_lbl)
 
 	var fields: Dictionary = doc_data.get("fields", {})
-	for key in fields.keys():
+	var form_table := PanelContainer.new()
+	form_table.name = "StandardFormTable"
+	form_table.mouse_filter = Control.MOUSE_FILTER_PASS
+	form_table.add_theme_stylebox_override("panel", ThemeScript.make_box(bg, ThemeScript.PAPER_BORDER, 2, 2, 2))
+	vbox.add_child(form_table)
+
+	var table_vbox := VBoxContainer.new()
+	table_vbox.mouse_filter = Control.MOUSE_FILTER_PASS
+	table_vbox.add_theme_constant_override("separation", 0)
+	form_table.add_child(table_vbox)
+
+	var f_keys: Array = fields.keys()
+	for i in range(f_keys.size()):
+		var key: String = str(f_keys[i])
 		var fdata: Dictionary = fields[key]
-		_add_inspect_field(vbox, str(key), str(fdata.get("label", "")), str(fdata.get("value_text", "")), bg)
+		if i > 0:
+			var row_div := ColorRect.new()
+			row_div.color = ThemeScript.PAPER_BORDER
+			row_div.custom_minimum_size = Vector2(0, 1)
+			row_div.mouse_filter = Control.MOUSE_FILTER_PASS
+			table_vbox.add_child(row_div)
+		_add_inspect_field(table_vbox, key, str(fdata.get("label", "")), str(fdata.get("value_text", "")), bg)
+
+	_doc_clean_panel = PanelContainer.new()
+	_doc_clean_panel.name = "VerifiedCleanStrip"
+	_doc_clean_panel.visible = false
+	_doc_clean_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	_doc_clean_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(VERIFIED_CLEAN_BG, ThemeScript.STAMP_APPROVE, 2, 10, 6))
+	_doc_clean_lbl = Label.new()
+	_doc_clean_lbl.name = "narrative_doc_clean"
+	_doc_clean_lbl.visible = false
+	_doc_clean_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_doc_clean_lbl.custom_minimum_size = Vector2(520, 0)
+	ThemeScript.apply_label_style(_doc_clean_lbl, ThemeScript.FONT_META, ThemeScript.STAMP_APPROVE, false, true)
+	_doc_clean_panel.add_child(_doc_clean_lbl)
+	vbox.add_child(_doc_clean_panel)
 
 	_doc_evidence_lbl = Label.new()
 	_doc_evidence_lbl.name = "narrative_doc_evidence"
@@ -514,6 +655,21 @@ func _build_archive_body(arch_data: Dictionary) -> void:
 	ThemeScript.apply_label_style(doc_cat, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
 	vbox.add_child(doc_cat)
 
+	var rule_text: String = str(arch_data.get("settlement_rule", ""))
+	if not rule_text.is_empty():
+		var rule_panel := PanelContainer.new()
+		rule_panel.name = "SettlementRuleStrip"
+		rule_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+		rule_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(GAZETTE_RULE_BG, ARCHIVE_BORDER, 2, 10, 6))
+		var doc_rule_lbl := Label.new()
+		doc_rule_lbl.name = "narrative_settlement_rule"
+		doc_rule_lbl.text = rule_text
+		doc_rule_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		doc_rule_lbl.custom_minimum_size = Vector2(450, 0)
+		ThemeScript.apply_label_style(doc_rule_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
+		rule_panel.add_child(doc_rule_lbl)
+		vbox.add_child(rule_panel)
+
 	_add_inspect_field(vbox, "doc_id", "統一文號", doc_id, ARCHIVE_BG)
 
 	var sep := ColorRect.new()
@@ -523,9 +679,20 @@ func _build_archive_body(arch_data: Dictionary) -> void:
 	vbox.add_child(sep)
 
 	var fields: Dictionary = arch_data.get("fields", {})
-	for key in fields.keys():
-		var fdata: Dictionary = fields[key]
-		_add_inspect_field(vbox, str(key), str(fdata.get("label", "")), str(fdata.get("value_text", "")), ARCHIVE_BG)
+	var is_gazette: bool = str(arch_data.get("doc_kind", "")) == "PRICE_GAZETTE"
+	if not is_gazette:
+		for k in fields.keys():
+			var fd: Dictionary = fields[k]
+			if fd.has("official_price") and fd.has("market_price"):
+				is_gazette = true
+				break
+
+	if is_gazette:
+		_build_price_gazette_table(vbox, fields)
+	else:
+		for key in fields.keys():
+			var fdata: Dictionary = fields[key]
+			_add_inspect_field(vbox, str(key), str(fdata.get("label", "")), str(fdata.get("value_text", "")), ARCHIVE_BG)
 
 	var private_note: String = str(arch_data.get("private_note", ""))
 	if not private_note.is_empty():
@@ -541,6 +708,91 @@ func _build_archive_body(arch_data: Dictionary) -> void:
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_PASS
 	vbox.add_child(sp)
+
+
+func _build_price_gazette_table(parent: VBoxContainer, fields: Dictionary) -> void:
+	var table_panel := PanelContainer.new()
+	table_panel.name = "PriceGazetteTable"
+	table_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	table_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ARCHIVE_BG, ARCHIVE_BORDER, 2, 2, 2))
+	parent.add_child(table_panel)
+
+	var table_v := VBoxContainer.new()
+	table_v.mouse_filter = Control.MOUSE_FILTER_PASS
+	table_v.add_theme_constant_override("separation", 0)
+	table_panel.add_child(table_v)
+
+	var header_bg := ColorRect.new()
+	header_bg.color = GAZETTE_HEADER_BG
+	header_bg.custom_minimum_size = Vector2(470.0, 34.0)
+	header_bg.mouse_filter = Control.MOUSE_FILTER_PASS
+	table_v.add_child(header_bg)
+
+	var h_row := HBoxContainer.new()
+	h_row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h_row.add_theme_constant_override("separation", 0)
+	h_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header_bg.add_child(h_row)
+
+	var off_w: float = floor((470.0 - 140.0 - 2.0) * 0.5)
+	var mkt_w: float = max(120.0, 470.0 - 140.0 - off_w - 2.0)
+	var header_specs: Array[Array] = [
+		["品項", 140.0],
+		["官方核定牌價", off_w],
+		["本季市面實價", mkt_w],
+	]
+	for hi in range(header_specs.size()):
+		if hi > 0:
+			var vd := ColorRect.new()
+			vd.color = ARCHIVE_BORDER
+			vd.custom_minimum_size = Vector2(1.0, 0.0)
+			vd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			h_row.add_child(vd)
+		var h_pad := MarginContainer.new()
+		h_pad.custom_minimum_size = Vector2(float(header_specs[hi][1]), 0.0)
+		h_pad.add_theme_constant_override("margin_left", 6)
+		h_pad.add_theme_constant_override("margin_right", 4)
+		h_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var h_lbl := Label.new()
+		h_lbl.text = str(header_specs[hi][0])
+		h_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ThemeScript.apply_label_style(h_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY, false, true)
+		h_pad.add_child(h_lbl)
+		h_row.add_child(h_pad)
+
+	var keys: Array = fields.keys()
+	for i in range(keys.size()):
+		var key: String = str(keys[i])
+		var fdata: Dictionary = fields[key]
+		var r_div := ColorRect.new()
+		r_div.color = ARCHIVE_BORDER
+		r_div.custom_minimum_size = Vector2(0, 1)
+		r_div.mouse_filter = Control.MOUSE_FILTER_PASS
+		table_v.add_child(r_div)
+		var row_btn := PriceGazetteRowButton.new()
+		row_btn.name = "Field_" + key
+		row_btn.setup_gazette_row(
+			key,
+			str(fdata.get("label", "")),
+			str(fdata.get("official_price", fdata.get("value_text", ""))),
+			str(fdata.get("market_price", "")),
+			470.0
+		)
+		_apply_table_row_button_style(row_btn, ARCHIVE_BG, ARCHIVE_BG.darkened(0.06), false)
+		row_btn.pressed.connect(_on_field_pressed.bind(key, row_btn))
+		row_btn.gui_input.connect(_on_field_gui_input.bind(key, row_btn))
+		table_v.add_child(row_btn)
+		_field_buttons[key] = row_btn
+
+
+func _apply_table_row_button_style(btn: Button, normal_bg: Color, hover_bg: Color, red_active: bool) -> void:
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_stylebox_override("normal", ThemeScript.make_box(normal_bg, normal_bg, 0, 0, 0))
+	var hover_border_col: Color = ThemeScript.RED_PENCIL_LINE if red_active else ThemeScript.PAPER_BORDER
+	btn.add_theme_stylebox_override("hover", ThemeScript.make_box(hover_bg, hover_border_col, 2 if red_active else 0, 0, 0))
+	btn.add_theme_stylebox_override("pressed", ThemeScript.make_box(hover_bg.darkened(0.08), hover_border_col, 2 if red_active else 0, 0, 0))
+	btn.add_theme_stylebox_override("disabled", ThemeScript.make_box(normal_bg, normal_bg, 0, 0, 0))
 
 
 func _add_inspect_field(parent: VBoxContainer, field_key: String, label_text: String, value_text: String, bg: Color) -> void:
@@ -574,19 +826,8 @@ func _add_inspect_field(parent: VBoxContainer, field_key: String, label_text: St
 
 	var field_btn := DualColFieldButton.new()
 	field_btn.name = "Field_" + field_key
-	field_btn.setup_dual_column(field_key, label_text, value_text, 540.0)
-	ThemeScript.apply_button_style(
-		field_btn,
-		bg,
-		bg.darkened(0.05),
-		ThemeScript.PAPER_BORDER,
-		ThemeScript.INK_PRIMARY,
-		ThemeScript.FONT_BODY_MIN,
-		2,
-		0,
-		0,
-		ThemeScript.INK_SECONDARY
-	)
+	field_btn.setup_dual_column(field_key, label_text, value_text, 544.0)
+	_apply_table_row_button_style(field_btn, bg, bg.darkened(0.05), false)
 	field_btn.pressed.connect(_on_field_pressed.bind(field_key, field_btn))
 	field_btn.gui_input.connect(_on_field_gui_input.bind(field_key, field_btn))
 	parent.add_child(field_btn)
@@ -677,18 +918,19 @@ func set_red_pencil_mode(active: bool) -> void:
 				ThemeScript.RED_PENCIL_LINE if active else ThemeScript.INK_PRIMARY
 			)
 			continue
-		var pad_h: int = 10 if is_archive else 0
-		var pad_v: int = 6 if is_archive else 0
+		if field_btn is DualColFieldButton or field_btn is PriceGazetteRowButton:
+			_apply_table_row_button_style(field_btn, bg, bg.darkened(0.06 if is_archive else 0.05), active)
+			continue
 		ThemeScript.apply_button_style(
 			field_btn,
 			bg,
-			bg.darkened(0.06 if is_archive else 0.05),
-			ARCHIVE_BORDER if is_archive else ThemeScript.PAPER_BORDER,
+			bg.darkened(0.06),
+			ARCHIVE_BORDER,
 			ThemeScript.INK_PRIMARY,
 			ThemeScript.FONT_BODY_MIN,
 			2,
-			pad_h,
-			pad_v,
+			10,
+			6,
 			hover_border
 		)
 		if is_archive and str(key) == "doc_id":
@@ -707,6 +949,14 @@ func show_evidence_summary(summary: String) -> void:
 		return
 	_doc_evidence_lbl.text = "紅筆實證：%s" % summary
 	_doc_evidence_lbl.visible = true
+
+
+func show_verified_clean(summary: String) -> void:
+	if _doc_clean_panel == null or _doc_clean_lbl == null:
+		return
+	_doc_clean_lbl.text = "核價相符・無浮報　%s" % summary
+	_doc_clean_lbl.visible = true
+	_doc_clean_panel.visible = true
 
 
 func show_prosecute_note(note_text: String, is_unproven: bool) -> void:

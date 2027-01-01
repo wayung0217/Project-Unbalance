@@ -39,8 +39,47 @@
   },
   "archive_docs": [
     {
+      "doc_id": "RFM-1938-PRC-Q1",
+      "department_id": "FIN",
+      "doc_kind": "PRICE_GAZETTE",
+      "title": "1938 第一季帝國物價公報與採購核價基準表",
+      "category_label": "本季核價基準・官價對照",
+      "settlement_rule": "帝國採購通則：公家統購一律按官方核定牌價結算；偏離官價未附特批者，由總主計長室核減。",
+      "fields": {
+        "cracking_pipe_unit_price": {
+          "label": "高壓裂解鋼管",
+          "official_price": "每噸 1000 馬克",
+          "market_price": "每噸 1040 馬克",
+          "value": 1000,
+          "value_text": "官價每噸 1000 馬克　市價每噸 1040 馬克"
+        },
+        "hospital_repair_rate": {
+          "label": "市立醫院常規修繕",
+          "official_price": "每棟上限 35 萬馬克",
+          "market_price": "每棟估價 36 萬馬克",
+          "value": 35,
+          "value_text": "官價每棟上限 35 萬馬克　市價每棟估價 36 萬馬克"
+        },
+        "berlin_anthracite_coal": {
+          "label": "大柏林民用無煙煤",
+          "official_price": "每噸 22 馬克",
+          "market_price": "每噸 24 馬克",
+          "value": 22,
+          "value_text": "官價每噸 22 馬克　市價每噸 24 馬克"
+        },
+        "berlin_pork_retail": {
+          "label": "大柏林市面豬肉",
+          "official_price": "每公斤 1.6 馬克",
+          "market_price": "每公斤 1.8 馬克",
+          "value": 1.6,
+          "value_text": "官價每公斤 1.6 馬克　市價每公斤 1.8 馬克"
+        }
+      }
+    },
+    {
       "doc_id": "RFM-1937-IND-001",
       "department_id": "IND",
+      "doc_kind": "DEPT_BASELINE",
       "title": "1937 年度工業暨能源部採購核價基準表",
       "category_label": "工業暨能源部年度採購基準",
       "note": "基準單價 1000 馬克為待定佔位，供對照魯爾區每噸浮報 180 馬克。",
@@ -83,17 +122,40 @@
       "heavy_ind_bonus": 10.0,
       "note": "heavy_ind_bonus 與基準單價 1000 為待定佔位；浮報 180、單廠 375 萬、160 份、合計 6 億與核減後 28 億為 02 v1.5 已定。",
       "fields": {
-        "cracking_pipe_unit_price": {
-          "label": "高壓裂解鋼管採購單價",
-          "value": 1180,
-          "value_text": "每噸 1180 馬克"
+        "budget_category": {
+          "label": "預算科目",
+          "value": "heavy_ind_fuel",
+          "value_text": "重工擴產　合成燃料第一期鋼構"
         },
-        "single_plant_overcharge": {
-          "label": "抽樣單廠報價總額",
-          "value": 375,
-          "value_text": "較去年同型廠報價多列 375 萬馬克"
+        "cracking_pipe_unit_price": {
+          "label": "主項單價",
+          "value": 1180,
+          "value_text": "高壓裂解鋼管每噸 1180 馬克"
+        },
+        "procurement_scale": {
+          "label": "採購規模",
+          "value": 160,
+          "value_text": "全國擴建分包 160 份，抽樣魯爾二廠多列 375 萬"
+        },
+        "misc_items": {
+          "label": "附加雜項",
+          "value": 0,
+          "value_text": "無另列附屬雜項"
+        },
+        "legal_countersign": {
+          "label": "法規會簽",
+          "value": "four_year_plan",
+          "value_text": "四年計畫署重工擴產處核簽"
         }
       },
+      "alt_evidence_matches": [
+        {
+          "field_a": "cracking_pipe_unit_price",
+          "ref_id": "RFM-1938-PRC-Q1",
+          "field_b": "cracking_pipe_unit_price",
+          "summary": "對照本季帝國物價公報，高壓裂解鋼管官價每噸 1000 馬克、市價 1040 馬克，本案報 1180 馬克屬明確浮報，160 份分包合計虛增 6 億馬克。"
+        }
+      ],
       "audit_evidence_match": {
         "field_a": "cracking_pipe_unit_price",
         "ref_id": "RFM-1937-IND-001",
@@ -130,17 +192,40 @@
       "heavy_ind_bonus": 0.0,
       "note": "完全合規零瑕疵統籌單；附冊保留雅各布・斯特恩醫師簽名欄位。",
       "fields": {
-        "hospital_repair_amount": {
-          "label": "市立醫院內科大樓修繕額",
-          "value": 32,
-          "value_text": "32 萬馬克"
+        "budget_category": {
+          "label": "預算科目",
+          "value": "municipal_medical",
+          "value_text": "內政市政　管網暨公立醫院春季修繕"
         },
-        "former_chief_signature": {
-          "label": "附冊前任內科主任簽名欄",
+        "hospital_repair_amount": {
+          "label": "主項單價",
+          "value": 32,
+          "value_text": "市立醫院內科大樓修繕 32 萬馬克"
+        },
+        "procurement_scale": {
+          "label": "採購規模",
+          "value": "berlin_wide",
+          "value_text": "大柏林直轄區公立院所與春季管網統籌"
+        },
+        "misc_items": {
+          "label": "附加雜項",
+          "value": 0,
+          "value_text": "無另列附屬雜項"
+        },
+        "legal_countersign": {
+          "label": "法規會簽",
           "value": "雅各布・斯特恩醫師",
-          "value_text": "雅各布・斯特恩醫師"
+          "value_text": "首都圈市政科核簽，附冊留存前任主任雅各布・斯特恩醫師簽名"
         }
       },
+      "compliant_checks": [
+        {
+          "field_a": "hospital_repair_amount",
+          "ref_id": "RFM-1938-PRC-Q1",
+          "field_b": "hospital_repair_rate",
+          "summary": "內科大樓修繕 32 萬馬克低於官定每棟上限 35 萬馬克，核價相符、無浮報。"
+        }
+      ],
       "audit_evidence_match": {},
       "stamp_texts": {
         "approve": "全額核准 6 億馬克，市立醫院內科大樓與春季市政管網如期修繕。",
