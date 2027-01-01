@@ -11,6 +11,9 @@ const ASSET_PATHS: Dictionary = {
 	"PORTRAIT-01": "res://assets/portraits/berg.png",
 	"PORTRAIT-02": "res://assets/portraits/martin.png",
 	"PORTRAIT-03": "res://assets/portraits/dietrich.png",
+	"PORTRAIT-KLARA": "res://assets/portraits/klara.png",
+	"PORTRAIT-GEORG": "res://assets/portraits/georg.png",
+	"PORTRAIT-ERICH": "res://assets/portraits/erich.png",
 }
 
 

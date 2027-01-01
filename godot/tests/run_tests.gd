@@ -35,6 +35,8 @@ func _initialize() -> void:
 	await _run_test_async("stage38_card_zorder_and_field_drag", _test_stage38_card_zorder_and_field_drag)
 	_run_test("stage38_ledger_return_stack", _test_stage38_ledger_return_stack)
 	_run_test("stage38_phone_names_flags_and_kickback", _test_stage38_phone_names_flags_and_kickback)
+	_run_test("stage41_berlin_night_routes_branches_and_serialization", _test_stage41_berlin_night_routes_branches_and_serialization)
+	await _run_test_async("stage41_red_pencil_occlusion_layering", _test_stage41_red_pencil_occlusion_layering)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -931,3 +933,149 @@ func _test_stage38_phone_names_flags_and_kickback() -> void:
 	var json_str: String = JSON.stringify(saved)
 	var restored: StateScript = StateScript.from_dict(JSON.parse_string(json_str) as Dictionary)
 	_assert_eq(JSON.stringify(restored.to_dict()), json_str, "stage38 character_trust and flags serialize identically")
+
+
+func _reach_berlin_night(ind_stamp: String, poison_debt: float) -> SessionScript:
+	var sess := SessionScript.new()
+	_enter_q1_desk_review(sess)
+	if ind_stamp == SimConst.STAMP_REDUCE:
+		sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+		sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	elif ind_stamp == SimConst.STAMP_PROSECUTE:
+		sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+		sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	elif ind_stamp == SimConst.STAMP_GREY_PEN:
+		sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_GREY_PEN, {})
+	else:
+		sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	sess.stop_at_1800()
+	sess.apply_settlement_poison(poison_debt, 0.0, 0.0)
+	var fin_res: Dictionary = sess.finalize_ledger_settlement()
+	_assert_true(bool(fin_res.get("ok", false)), "finalize reaches berlin night for " + ind_stamp)
+	return sess
+
+
+func _test_stage41_berlin_night_routes_branches_and_serialization() -> void:
+	var s_reduce := _reach_berlin_night(SimConst.STAMP_REDUCE, 18.0)
+	_assert_eq(s_reduce.get_night_daytime_branch_key(), "if_ind_cut_or_prosecute", "REDUCE maps to cut_or_prosecute branch")
+	var s_pros := _reach_berlin_night(SimConst.STAMP_PROSECUTE, 0.0)
+	_assert_eq(s_pros.get_night_daytime_branch_key(), "if_ind_cut_or_prosecute", "PROSECUTE maps to cut_or_prosecute branch")
+	var s_approve := _reach_berlin_night(SimConst.STAMP_APPROVE, 24.0)
+	_assert_eq(s_approve.get_night_daytime_branch_key(), "if_ind_approved_default", "APPROVE maps to approved_default branch")
+	var s_grey := _reach_berlin_night(SimConst.STAMP_GREY_PEN, 24.0)
+	_assert_eq(s_grey.get_night_daytime_branch_key(), "if_grey_pen_used", "GREY_PEN maps to grey_pen branch")
+	s_reduce.get_state().mark_ledger_falsified()
+	_assert_eq(s_reduce.get_night_daytime_branch_key(), "if_grey_pen_used", "ever_falsified_ledger takes priority over REDUCE")
+
+	var s_home_a := _reach_berlin_night(SimConst.STAMP_REDUCE, 18.0)
+	var r_home_a: Dictionary = s_home_a.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+	_assert_true(bool(r_home_a.get("ok", false)), "HOME_DINNER WARN_GEORG_STEEL ok")
+	var st_ha := s_home_a.get_state()
+	_assert_eq(st_ha.night_choice_id, "HOME_DINNER", "night_choice_id HOME_DINNER")
+	_assert_true(bool(st_ha.flags.get("flag_georg_warned_steel_q1", false)), "flag_georg_warned_steel_q1 set")
+	_assert_eq(int(st_ha.character_trust.get("georg", 0)), 1, "georg trust +1")
+	_assert_eq(int(st_ha.character_trust.get("klara", 0)), 1, "klara trust +1 on WARN_GEORG_STEEL")
+	_assert_true(st_ha.night_memo_text.contains("威丁區"), "WARN_GEORG_STEEL memo text saved")
+
+	var saved_ha: String = JSON.stringify(s_home_a.save_state_dict())
+	var restored_ha: StateScript = StateScript.from_dict(JSON.parse_string(saved_ha) as Dictionary)
+	_assert_eq(JSON.stringify(restored_ha.to_dict()), saved_ha, "HOME_DINNER A serialization identical")
+	_assert_eq(restored_ha.night_memo_text, st_ha.night_memo_text, "night_memo_text restored")
+	_assert_eq(int(restored_ha.character_trust.get("klara", -1)), 1, "klara trust restored")
+	_assert_eq(int(restored_ha.character_trust.get("georg", -1)), 1, "georg trust restored")
+
+	var s_home_b := _reach_berlin_night(SimConst.STAMP_APPROVE, 24.0)
+	var r_home_b: Dictionary = s_home_b.commit_night_dialogue_choice("HOME_DINNER", "SHIELD_FAMILY")
+	_assert_true(bool(r_home_b.get("ok", false)), "HOME_DINNER SHIELD_FAMILY ok")
+	var st_hb := s_home_b.get_state()
+	_assert_true(bool(st_hb.flags.get("flag_family_shielded_q1", false)), "flag_family_shielded_q1 set")
+	_assert_eq(int(st_hb.character_trust.get("klara", 0)), 1, "klara trust +1 on SHIELD_FAMILY")
+	_assert_eq(int(st_hb.character_trust.get("georg", 0)), 0, "georg trust unchanged on SHIELD_FAMILY")
+	_assert_true(st_hb.night_memo_text.contains("銀框相架背面"), "SHIELD_FAMILY memo text saved")
+
+	var s_cafe_a := _reach_berlin_night(SimConst.STAMP_PROSECUTE, 0.0)
+	var r_cafe_a: Dictionary = s_cafe_a.commit_night_dialogue_choice("BECKER_CAFE", "COLD_WATER_REARM")
+	_assert_true(bool(r_cafe_a.get("ok", false)), "BECKER_CAFE COLD_WATER_REARM ok")
+	var st_ca := s_cafe_a.get_state()
+	_assert_true(bool(st_ca.flags.get("flag_erich_warned_rearm_q1", false)), "flag_erich_warned_rearm_q1 set")
+	_assert_eq(int(st_ca.character_trust.get("erich", 0)), 1, "erich trust +1 on COLD_WATER_REARM")
+	_assert_true(st_ca.night_memo_text.contains("陸軍"), "COLD_WATER_REARM memo text saved")
+
+	var s_cafe_b := _reach_berlin_night(SimConst.STAMP_GREY_PEN, 24.0)
+	var r_cafe_b: Dictionary = s_cafe_b.commit_night_dialogue_choice("BECKER_CAFE", "TOAST_OLD_FRIEND")
+	_assert_true(bool(r_cafe_b.get("ok", false)), "BECKER_CAFE TOAST_OLD_FRIEND ok")
+	var st_cb := s_cafe_b.get_state()
+	_assert_true(bool(st_cb.flags.get("flag_erich_toast_q1", false)), "flag_erich_toast_q1 set")
+	_assert_eq(int(st_cb.character_trust.get("erich", 0)), 1, "erich trust +1 on TOAST_OLD_FRIEND")
+	_assert_true(st_cb.night_memo_text.contains("奧地利"), "TOAST_OLD_FRIEND memo text saved")
+
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var night_view: Control = instance.find_child("BerlinNightOverlay", true, false) as Control
+	var s_ui := _reach_berlin_night(SimConst.STAMP_REDUCE, 18.0)
+	night_view.call("show_night_choices", s_ui)
+	_assert_true(night_view.find_child("NightPreviewPortrait_HOME_DINNER", true, false) != null, "HOME_DINNER preview portrait exists")
+	_assert_true(night_view.find_child("NightPreviewPortrait_BECKER_CAFE", true, false) != null, "BECKER_CAFE preview portrait exists")
+	night_view.call("show_night_dialogue", s_ui, s_ui.get_night_choice_data("HOME_DINNER"))
+	var sp_r1: Dictionary = night_view.call("get_current_speaker_info")
+	_assert_eq(str(sp_r1.get("portrait_variant", "")), "georg", "round1 dynamic switches portrait to georg")
+	var ui_res: Dictionary = s_ui.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+	night_view.call("show_night_round3_outcome", s_ui, ui_res)
+	var sp_r3: Dictionary = night_view.call("get_current_speaker_info")
+	_assert_eq(str(sp_r3.get("portrait_variant", "")), "klara", "round3 switches portrait back to klara")
+	var memo_box: Control = night_view.find_child("NightMemoBox", true, false) as Control
+	_assert_true(memo_box != null and memo_box.visible, "round3 shows NightMemoBox")
+	night_view.call("show_quarter_receipt", s_ui)
+	var receipt_memo: Label = night_view.find_child("receipt_night_memo_lbl", true, false) as Label
+	_assert_true(receipt_memo != null and receipt_memo.text.contains("威丁區"), "quarter receipt displays night memo")
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage41_red_pencil_occlusion_layering() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_on_pull_archive_pressed", "RFM-1937-IND-001")
+
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var arch_card: Control = instance.find_child("Archive_RFM-1937-IND-001", true, false) as Control
+	var overlay: Control = instance.find_child("RedPencilOverlay", true, false) as Control
+	ind_card.position = Vector2(90, 42)
+	arch_card.position = Vector2(760, 48)
+	await process_frame
+	await process_frame
+
+	overlay.call("add_bound_evidence_link", ind_card, "cracking_pipe_unit_price", arch_card, "cracking_pipe_unit_price")
+	overlay.call("sync_links")
+	var occ_clear: Dictionary = overlay.call("get_link_occlusion_state", 0)
+	_assert_false(bool(occ_clear.get("any_occluded", true)), "link unobstructed when only linked cards open")
+	_assert_approx(float(occ_clear.get("line_alpha", 0.0)), 1.0, 0.001, "unobstructed link alpha is 1.0")
+
+	instance.call("open_desk_document", "RFM-1938-BER-002")
+	var ber_card: Control = instance.find_child("Paper_RFM-1938-BER-002", true, false) as Control
+	ber_card.position = Vector2(400, 90)
+	ber_card.move_to_front()
+	await process_frame
+	await process_frame
+	overlay.call("sync_links")
+	var occ_blocked: Dictionary = overlay.call("get_link_occlusion_state", 0)
+	_assert_true(bool(occ_blocked.get("any_occluded", false)), "link marked occluded when unrelated card placed on top")
+	_assert_true(bool(occ_blocked.get("line_occluded", false)), "connector line occluded by upper card")
+	_assert_approx(float(occ_blocked.get("line_alpha", 1.0)), 0.18, 0.001, "occluded link alpha lowered to 0.18")
+
+	ber_card.position = Vector2(1280, 90)
+	await process_frame
+	await process_frame
+	overlay.call("sync_links")
+	var occ_cleared: Dictionary = overlay.call("get_link_occlusion_state", 0)
+	_assert_false(bool(occ_cleared.get("any_occluded", true)), "occlusion clears after upper card moved away")
+	_assert_approx(float(occ_cleared.get("line_alpha", 0.0)), 1.0, 0.001, "cleared link alpha restored to 1.0")
+
+	root.remove_child(instance)
+	instance.free()

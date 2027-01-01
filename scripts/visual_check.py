@@ -24,6 +24,11 @@ EXPECTED_CAPTURES = [
     "11_desk_drawer.png",
     "12_ledger_settlement.png",
     "13_berlin_night.png",
+    "14_overlapping_cards.png",
+    "15_berlin_night_dialogue_r1.png",
+    "16_berlin_night_dialogue_r3.png",
+    "17_quarter_receipt.png",
+    "18_berlin_night_cafe.png",
 ]
 
 

@@ -53,6 +53,7 @@ func _setup_initial_state() -> void:
 	state.overtime_used = false
 	state.night_locked_by_overtime = false
 	state.night_choice_id = ""
+	state.night_memo_text = ""
 	state.archive_docs.clear()
 	for arch_id in _archive_index.keys():
 		state.archive_docs.append(arch_id)
@@ -671,6 +672,60 @@ func finalize_ledger_settlement() -> Dictionary:
 		"cash_rm": state.cash_rm,
 		"family_cash": state.family_cash,
 		"risk_score": state.risk_score,
+	}
+
+
+func get_night_daytime_branch_key() -> String:
+	if bool(state.ever_falsified_ledger):
+		return "if_grey_pen_used"
+	var ind_state: Dictionary = state.document_states.get("RFM-1938-IND-004", {})
+	var ind_stamp: String = str(ind_state.get("stamp_type", ""))
+	if ind_stamp == SimConst.STAMP_REDUCE or ind_stamp == SimConst.STAMP_PROSECUTE:
+		return "if_ind_cut_or_prosecute"
+	return "if_ind_approved_default"
+
+
+func get_night_choice_data(choice_id: String) -> Dictionary:
+	for entry in quarter_data.get("berlin_night_choices", []):
+		if str(entry.get("choice_id", "")) == choice_id:
+			return (entry as Dictionary).duplicate(true)
+	return {}
+
+
+func commit_night_dialogue_choice(choice_id: String, option_id: String) -> Dictionary:
+	if state.night_locked_by_overtime:
+		return {"ok": false, "error": "night_locked_by_overtime"}
+	if state.phase != SimConst.PHASE_BERLIN_NIGHT:
+		return {"ok": false, "error": "invalid_phase"}
+	var chosen_data: Dictionary = get_night_choice_data(choice_id)
+	if chosen_data.is_empty():
+		return {"ok": false, "error": "invalid_night_choice"}
+	var matched_option: Dictionary = {}
+	for opt in chosen_data.get("round2_options", []):
+		if str((opt as Dictionary).get("option_id", "")) == option_id:
+			matched_option = (opt as Dictionary).duplicate(true)
+			break
+	if matched_option.is_empty():
+		return {"ok": false, "error": "invalid_night_option"}
+
+	state.night_choice_id = choice_id
+	state.flags["Q1_NIGHT_" + choice_id] = true
+	for flag_name in matched_option.get("flags", []):
+		state.flags[str(flag_name)] = true
+	var trust_deltas: Dictionary = matched_option.get("trust_deltas", {})
+	for char_key in trust_deltas.keys():
+		state.add_character_trust(str(char_key), int(trust_deltas[char_key]))
+	state.night_memo_text = str(matched_option.get("memo", ""))
+	state.phase = SimConst.PHASE_QUARTER_COMPLETE
+	return {
+		"ok": true,
+		"error": "",
+		"phase": state.phase,
+		"choice_id": choice_id,
+		"option_id": option_id,
+		"memo": state.night_memo_text,
+		"choice": chosen_data,
+		"option": matched_option,
 	}
 
 

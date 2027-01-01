@@ -428,6 +428,7 @@ func _build_focus_layer() -> void:
 
 	_berlin_night_overlay = BerlinNightViewScript.new()
 	_berlin_night_overlay.night_choice_selected.connect(_on_night_choice_selected)
+	_berlin_night_overlay.night_option_selected.connect(_on_night_option_selected)
 	_berlin_night_overlay.open_save_requested.connect(open_save_load)
 	_berlin_night_overlay.restart_requested.connect(_on_restart_quarter)
 	_focus_layer.add_child(_berlin_night_overlay)
@@ -2768,9 +2769,16 @@ func _on_finalize_ledger_requested() -> void:
 
 
 func _on_night_choice_selected(choice_id: String) -> void:
-	var res: Dictionary = session.choose_berlin_night(choice_id)
+	var choice_data: Dictionary = session.get_night_choice_data(choice_id)
+	if not choice_data.is_empty():
+		_berlin_night_overlay.show_night_dialogue(session, choice_data)
+		_sync_all_visuals()
+
+
+func _on_night_option_selected(choice_id: String, option_id: String) -> void:
+	var res: Dictionary = session.commit_night_dialogue_choice(choice_id, option_id)
 	if bool(res.get("ok", false)):
-		_berlin_night_overlay.show_night_story(session, res.get("choice", {}))
+		_berlin_night_overlay.show_night_round3_outcome(session, res)
 		_sync_all_visuals()
 
 
@@ -3024,5 +3032,31 @@ func _run_visual_capture(target_dir: String) -> void:
 	_berlin_night_overlay.snap_opaque()
 	_sync_all_visuals()
 	await _save_shot(target_dir, "13_berlin_night.png")
+
+	var home_data: Dictionary = session.get_night_choice_data("HOME_DINNER")
+	_berlin_night_overlay.show_night_dialogue(session, home_data)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "15_berlin_night_dialogue_r1.png")
+
+	var r3_res: Dictionary = session.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+	if bool(r3_res.get("ok", false)):
+		_berlin_night_overlay.show_night_round3_outcome(session, r3_res)
+	_berlin_night_overlay.snap_opaque()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "16_berlin_night_dialogue_r3.png")
+
+	var cafe_data: Dictionary = session.get_night_choice_data("BECKER_CAFE")
+	_berlin_night_overlay.show_night_dialogue(session, cafe_data)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "18_berlin_night_cafe.png")
+
+	_berlin_night_overlay.show_quarter_receipt(session)
+	_berlin_night_overlay.snap_opaque()
+	await _wait_frames(2)
+	await _save_shot(target_dir, "17_quarter_receipt.png")
 
 	get_tree().quit(0)
