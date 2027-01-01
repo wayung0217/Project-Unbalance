@@ -1,0 +1,242 @@
+{
+  "berlin_night_choices": [
+    {
+      "choice_id": "HOSPITAL_NIGHT_LEHMANN",
+      "title": "市立醫院急診走廊・萊曼醫師",
+      "body": "初夏夜裡急診走廊悶熱，消毒水味混著樓下送來的冷茶氣。",
+      "background_art_id": "BG-HOSPITAL-CORRIDOR",
+      "preview_portrait_art_id": "PORTRAIT-LEHMANN",
+      "preview_portrait_variant": "lehmann",
+      "round1_dynamic": {
+        "if_hospital_strained_winkler_fired": [
+          {
+            "speaker_name": "萊曼醫師",
+            "speaker_role": "內科主任",
+            "portrait_art_id": "PORTRAIT-LEHMANN",
+            "portrait_variant": "lehmann",
+            "text": "韋伯先生，盧卡斯的止咳糖漿配好了，我讓護士裝了兩瓶。這張是內政部剛發下來的新通告，你順手看看吧——慢性病區下週起暫停家屬夜間探視。"
+          },
+          {
+            "speaker_name": "萊曼醫師",
+            "speaker_role": "內科主任",
+            "portrait_art_id": "PORTRAIT-LEHMANN",
+            "portrait_variant": "lehmann",
+            "text": "走廊這些加床是從三樓搬下來的，那邊的舊鍋爐過完冬天還沒錢修。市政財務科上個月換了海斯勒專員接手，我們報上去的夏季藥品單，連科門都沒出就被壓掉了。"
+          }
+        ],
+        "if_hospital_strained": [
+          {
+            "speaker_name": "萊曼醫師",
+            "speaker_role": "內科主任",
+            "portrait_art_id": "PORTRAIT-LEHMANN",
+            "portrait_variant": "lehmann",
+            "text": "韋伯先生，盧卡斯的止咳糖漿配好了，我讓護士裝了兩瓶。這張是內政部剛發下來的新通告，你順手看看吧——慢性病區下週起暫停家屬夜間探視。"
+          },
+          {
+            "speaker_name": "萊曼醫師",
+            "speaker_role": "內科主任",
+            "portrait_art_id": "PORTRAIT-LEHMANN",
+            "portrait_variant": "lehmann",
+            "text": "走廊這些加床是從三樓搬下來的，那邊的舊鍋爐過完冬天還沒錢修。溫克勒科員替我們打過兩次報告，全讓上頭退回來了。"
+          }
+        ],
+        "if_hospital_stable": [
+          {
+            "speaker_name": "萊曼醫師",
+            "speaker_role": "內科主任",
+            "portrait_art_id": "PORTRAIT-LEHMANN",
+            "portrait_variant": "lehmann",
+            "text": "韋伯先生，盧卡斯的止咳糖漿配好了。這陣子兒科病房總算把冬天的加床撤乾淨了，溫克勒科員冬天調來的那批好煤，幫了不小的忙。"
+          },
+          {
+            "speaker_name": "萊曼醫師",
+            "speaker_role": "內科主任",
+            "portrait_art_id": "PORTRAIT-LEHMANN",
+            "portrait_variant": "lehmann",
+            "text": "只是進口奎寧跟退燒針劑的批文越來越慢，上頭說外匯全先緊著重工跟軍醫院。你家裡要是有剩的退燒藥，先收著別亂丟。"
+          }
+        ]
+      },
+      "round2_options": [
+        {
+          "option_id": "ASK_HOSPITAL_SHORTAGE",
+          "label": "院裡接下來最缺的是煤還是藥？下半年編預算我心裡好有個底。",
+          "replies": [
+            {
+              "speaker_name": "萊曼醫師",
+              "speaker_role": "內科主任",
+              "portrait_art_id": "PORTRAIT-LEHMANN",
+              "portrait_variant": "lehmann",
+              "text": "缺的是沒被劃走的名額。真要說急，入秋前得把三樓鍋爐跟抗生素備起來，不然今年冬天比去年難熬。"
+            }
+          ],
+          "memo": "萊曼醫師提醒入秋前院裡最缺鍋爐修繕與常備藥，下半年外匯配額只會更緊。",
+          "flags": ["flag_q6_lehmann_supply_note"],
+          "trust_deltas": {"lehmann": 1}
+        },
+        {
+          "option_id": "LEAVE_DONATION_UNDER_SLIP",
+          "label": "把八十馬克壓在處方箋底下，低聲說替沒家屬探視的病房多買兩箱退燒藥。",
+          "replies": [
+            {
+              "speaker_name": "萊曼醫師",
+              "speaker_role": "內科主任",
+              "portrait_art_id": "PORTRAIT-LEHMANN",
+              "portrait_variant": "lehmann",
+              "text": "這錢我收進急診互助箱，不記名字。天色晚了，早點回去陪克拉拉吧。"
+            }
+          ],
+          "memo": "在市立醫院處方箋下悄悄留了八十馬克買退燒藥，沒提財政部的事。",
+          "flags": ["flag_q6_lehmann_silent_aid"],
+          "family_cash_delta": -80.0,
+          "trust_deltas": {"lehmann": 1}
+        }
+      ]
+    },
+    {
+      "choice_id": "PRUSSIAN_CLUB_LINDNER",
+      "title": "普魯士俱樂部包廂・林德納私宴",
+      "body": "包廂裡雪茄煙氣沉重，林德納把兩杯白蘭地推過綠呢牌桌。",
+      "background_art_id": "BG-PRUSSIAN-CLUB",
+      "preview_portrait_art_id": "PORTRAIT-LINDNER",
+      "preview_portrait_variant": "lindner",
+      "round1_dynamic": {
+        "if_ind_cut_with_audit": [
+          {
+            "speaker_name": "林德納",
+            "speaker_role": "重工擴產處長",
+            "portrait_art_id": "PORTRAIT-LINDNER",
+            "portrait_variant": "lindner",
+            "text": "韋伯，總算把你請出財政部了。白天的公文我看了，你手下那個副手腿腳真快，連外貿結算局的底單都摸得著。不過公事歸公事，咱們坐下來喝一杯，別讓審計院那幫書呆子壞了交情。"
+          },
+          {
+            "speaker_name": "林德納",
+            "speaker_role": "重工擴產處長",
+            "portrait_art_id": "PORTRAIT-LINDNER",
+            "portrait_variant": "lindner",
+            "text": "布拉格的兵工廠剛併進來，下半年軍工整併的大盤子全在四年計畫署手裡。柏林街上那些小作坊能不能撐過秋天，有時候就差我筆尖下頭一張邊角料批文。"
+          }
+        ],
+        "if_ind_cut_no_audit": [
+          {
+            "speaker_name": "林德納",
+            "speaker_role": "重工擴產處長",
+            "portrait_art_id": "PORTRAIT-LINDNER",
+            "portrait_variant": "lindner",
+            "text": "韋伯，總算把你請出財政部了。白天的公文我看了，你這把紅筆下手可夠黑的。不過公事歸公事，咱們坐下來喝一杯，別讓審計院那幫書呆子壞了交情。"
+          },
+          {
+            "speaker_name": "林德納",
+            "speaker_role": "重工擴產處長",
+            "portrait_art_id": "PORTRAIT-LINDNER",
+            "portrait_variant": "lindner",
+            "text": "布拉格的兵工廠剛併進來，下半年軍工整併的大盤子全在四年計畫署手裡。柏林街上那些小作坊能不能撐過秋天，有時候就差我筆尖下頭一張邊角料批文。"
+          }
+        ],
+        "if_ind_approved_georg_active": [
+          {
+            "speaker_name": "林德納",
+            "speaker_role": "重工擴產處長",
+            "portrait_art_id": "PORTRAIT-LINDNER",
+            "portrait_variant": "lindner",
+            "text": "韋伯，爽快！你今天在補貼總表上落的那顆章，幫四年計畫署省了半個月的口水仗。來，這杯敬布拉格的新產能。"
+          },
+          {
+            "speaker_name": "林德納",
+            "speaker_role": "重工擴產處長",
+            "portrait_art_id": "PORTRAIT-LINDNER",
+            "portrait_variant": "lindner",
+            "text": "對了，你大舅子在威丁區那間五金廠，商工總會本來要把他的生鐵牌照收回去，我順手讓工業處補了張邊角鋼材條，先替他把爐子保到秋天。"
+          }
+        ],
+        "if_ind_approved_georg_closed": [
+          {
+            "speaker_name": "林德納",
+            "speaker_role": "重工擴產處長",
+            "portrait_art_id": "PORTRAIT-LINDNER",
+            "portrait_variant": "lindner",
+            "text": "韋伯，爽快！你今天在補貼總表上落的那顆章，幫四年計畫署省了半個月的口水仗。來，這杯敬布拉格的新產能。"
+          },
+          {
+            "speaker_name": "林德納",
+            "speaker_role": "重工擴產處長",
+            "portrait_art_id": "PORTRAIT-LINDNER",
+            "portrait_variant": "lindner",
+            "text": "下半年全國五金跟機械廠都要併進軍工引信產線，盤子比上半年還大。財政部這邊只要肯配合排程，咱們兩邊都省心。"
+          }
+        ]
+      },
+      "round2_options": [
+        {
+          "option_id": "DEAL_GEORG_STEEL_PERMIT",
+          "require_georg_deal_pending": true,
+          "label": "白天的單子是照規矩辦。但我大舅子威丁區那間五金廠缺料，那張邊角鋼材條，今晚能不能先簽給我？",
+          "replies": [
+            {
+              "speaker_name": "林德納",
+              "speaker_role": "重工擴產處長",
+              "portrait_art_id": "PORTRAIT-LINDNER",
+              "portrait_variant": "lindner",
+              "text": "好說，我就喜歡跟明白人打交道。條子我明天讓人送去威丁區，下季全國五金廠整併總表送到你桌上時，你別忘了今天這杯酒。"
+            }
+          ],
+          "memo": "在普魯士俱樂部收下林德納的邊角鋼材批文替格奧爾格續命，也欠下四年計畫署一筆實打實的私帳。",
+          "flags": ["FLAG_GEORG_SHOP_ALIVE_Q7", "TRIG_ACT1_LINDNER_FAVOR", "flag_q6_lindner_club_deal"],
+          "trust_deltas": {"lindner": 1}
+        },
+        {
+          "option_id": "REFUSE_GEORG_DEAL",
+          "require_georg_deal_pending": true,
+          "label": "家裡親戚的廠子撐不下去就關門，不必煩勞處長開後門。這杯酒我喝完就告辭。",
+          "replies": [
+            {
+              "speaker_name": "林德納",
+              "speaker_role": "重工擴產處長",
+              "portrait_art_id": "PORTRAIT-LINDNER",
+              "portrait_variant": "lindner",
+              "text": "行，漢斯・韋伯果然硬氣。那我就不多管閒事了，等秋天商工總會清冊送進門，可別怪我沒提前打招呼。"
+            }
+          ],
+          "memo": "在私宴上推回林德納的邊角鋼材條，沒讓格奧爾格的小廠沾上四年計畫署的人情。",
+          "flags": ["flag_q6_refused_lindner_club"],
+          "trust_deltas": {}
+        },
+        {
+          "option_id": "SMOOTH_OVER_QUOTA",
+          "forbid_georg_deal_pending": true,
+          "label": "下半年擴產盤子這麼大，重工跟財政部少不了互相搭台。單價合規的案子，我這邊不會刻意刁難。",
+          "replies": [
+            {
+              "speaker_name": "林德納",
+              "speaker_role": "重工擴產處長",
+              "portrait_art_id": "PORTRAIT-LINDNER",
+              "portrait_variant": "lindner",
+              "text": "有你這句話就夠了。以後有什麼不好明寫在公文上的難處，直接來俱樂部找我談，比在次長面前扯皮痛快多了。"
+            }
+          ],
+          "memo": "在普魯士俱樂部替重工配額緩了口氣，林德納暗示日後私下好商量。",
+          "flags": ["flag_q6_lindner_club_truce"],
+          "trust_deltas": {"lindner": 1},
+          "faction_w_deltas": {"LINDNER": -0.2}
+        },
+        {
+          "option_id": "KEEP_OFFICIAL_DISTANCE",
+          "forbid_georg_deal_pending": true,
+          "label": "財政部只認公文跟憑證，單子合規，不用喝酒我也照簽。",
+          "replies": [
+            {
+              "speaker_name": "林德納",
+              "speaker_role": "重工擴產處長",
+              "portrait_art_id": "PORTRAIT-LINDNER",
+              "portrait_variant": "lindner",
+              "text": "哈哈，你跟迪特里希倒越來越像了。好吧，酒留著，下半年邊境真動起來，看你還能守著那套老規矩幾天。"
+            }
+          ],
+          "memo": "在私宴上明確劃清公私界線，林德納笑著提醒下半年邊境動起來就沒這套老規矩了。",
+          "flags": ["flag_q6_lindner_kept_distance"],
+          "trust_deltas": {}
+        }
+      ]
+    }
+  ]
+}

@@ -71,6 +71,12 @@ func _initialize() -> void:
 	_run_test("stage7_q5_drawer_burn_zero_min_and_save_load", _test_stage7_q5_drawer_burn_zero_min_and_save_load)
 	_run_test("stage7_q5_georg_plea_dual_state_option_filter", _test_stage7_q5_georg_plea_dual_state_option_filter)
 	_run_test("stage7_q5_photo_note_coal_deficit_and_copy_lock", _test_stage7_q5_photo_note_coal_deficit_and_copy_lock)
+	_run_test("stage8_q5_to_q6_advance_and_cigar_backfill", _test_stage8_q5_to_q6_advance_and_cigar_backfill)
+	_run_test("stage8_q6_wolf_blood_ledger_and_seal_exemption", _test_stage8_q6_wolf_blood_ledger_and_seal_exemption)
+	_run_test("stage8_q6_ind022_two_tier_audit_and_war015_cut", _test_stage8_q6_ind022_two_tier_audit_and_war015_cut)
+	_run_test("stage8_q6_dietrich_walkthrough_cigar_box_exposure", _test_stage8_q6_dietrich_walkthrough_cigar_box_exposure)
+	_run_test("stage8_q6_night_lehmann_and_lindner_anti_leak_branches", _test_stage8_q6_night_lehmann_and_lindner_anti_leak_branches)
+	_run_test("stage8_q6_photo_note_georg_closed_and_copy_lock", _test_stage8_q6_photo_note_georg_closed_and_copy_lock)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1739,7 +1745,8 @@ func _test_stage5_q1_to_q2_quarter_advance() -> void:
 	_assert_true(st_q2.archive_docs.has("RFM-1937-RAL-002"), "Q2 archive RAL-002 loaded")
 	_assert_true(SimConst.has_next_quarter(2), "Q3 registered")
 	_assert_true(SimConst.has_next_quarter(4), "Q5 registered")
-	_assert_false(SimConst.has_next_quarter(5), "no Q6 yet")
+	_assert_true(SimConst.has_next_quarter(5), "Q6 registered")
+	_assert_false(SimConst.has_next_quarter(6), "no Q7 yet")
 
 	var s_bad := SessionScript.new()
 	_assert_false(bool(s_bad.advance_to_next_quarter().get("ok", true)), "cannot advance before quarter complete")
@@ -2808,3 +2815,264 @@ func _test_stage7_q5_photo_note_coal_deficit_and_copy_lock() -> void:
 				continue
 			var raw_json: Dictionary = _load_json_dict(qdir + "/" + fname)
 			_check_forbidden_terms_recursive(raw_json, forbidden_copy_terms, "Q5/%s" % fname)
+
+
+func _make_q6_session_from_q5(ind_stamp: String = SimConst.STAMP_APPROVE, has_gift_already: bool = false) -> SessionScript:
+	var s: SessionScript = _make_q5_session_from_q4(SimConst.STAMP_APPROVE, has_gift_already, false)
+	s.complete_morning_paper()
+	s.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 15, "BER": 11})
+	s.complete_morning_filing()
+	if ind_stamp == SimConst.STAMP_REDUCE:
+		s.apply_stamp("RFM-1939-IND-003", SimConst.STAMP_REDUCE, {"reduce_amount_b": 18.0})
+	else:
+		s.apply_stamp("RFM-1939-IND-003", ind_stamp, {})
+	s.apply_stamp("RFM-1939-RAL-006", SimConst.STAMP_APPROVE, {})
+	s.stop_at_1800()
+	var def_b: float = max(0.0, -s.get_state().cash_rm)
+	if def_b > 0.0:
+		s.apply_settlement_poison(def_b, 0.0, 0.0)
+	s.finalize_ledger_settlement()
+	s.commit_night_dialogue_choice("HOME_GEORG_PLEA", "DECLINE_GEORG_PLEA")
+	s.advance_to_next_quarter()
+	return s
+
+
+func _enter_q6_desk_review(s: SessionScript) -> void:
+	s.complete_morning_paper()
+	s.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 15, "BER": 11})
+	s.complete_morning_filing()
+
+
+func _test_stage8_q5_to_q6_advance_and_cigar_backfill() -> void:
+	var s: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_APPROVE, false)
+	var st = s.get_state()
+	_assert_eq(st.quarter_index, 6, "quarter_index is 6")
+	_assert_eq(st.phase, SimConst.PHASE_MORNING_PAPER, "Q6 starts at MORNING_PAPER")
+	_assert_approx(st.quarter_tax_b, 13.5, 0.001, "Q6 base_tax_b is 13.5")
+	_assert_approx(st.quarter_bond_b, 2.0, 0.001, "Q6 base_voluntary_bond_b is 2.0")
+	_assert_approx(st.quarter_special_levy_b, 2.5, 0.001, "Q6 special_levy_inflow_b is 2.5")
+	_assert_eq(s.get_loaded_narrative_files().size(), 6, "Q6 loads all 6 narrative JSON files")
+	_assert_true(st.character_trust.has(SimConst.TRUST_CHAR_LINDNER), "Q6 tracks lindner trust")
+	_assert_true(st.desk_gifts.has("LINDNER_CIGAR_BOX"), "Q6 backfills LINDNER_CIGAR_BOX when pending")
+	_assert_eq(str((st.desk_gifts["LINDNER_CIGAR_BOX"] as Dictionary).get("status", "")), "ON_DESK", "backfilled cigar box is ON_DESK")
+	_assert_false(bool(st.flags.get("flag_q5_lindner_gift_pending_q6", false)), "pending cigar flag cleared after backfill")
+	_assert_eq(st.phone_memos.size(), 0, "Q6 clears Q5 phone_memos")
+	for k in st.flags.keys():
+		var ks: String = str(k)
+		_assert_false(ks.begins_with("PHONE_NOTE_") or ks.begins_with("PHONE_RECEIPT_"), "Q6 clears transient phone flag " + ks)
+	_assert_eq(s.get_quarter_data().get("desk_documents", []).size(), 3, "Q6 has 3 desk documents")
+	_assert_true(s.get_budget_dept_hint("WAR", 34.0).contains("常規器材"), "Q6 Dictionary budget_hints resolves WAR mid")
+
+	var s_dup: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_APPROVE, true)
+	var st_dup = s_dup.get_state()
+	_assert_eq(str((st_dup.desk_gifts["LINDNER_CIGAR_BOX"] as Dictionary).get("status", "")), "ON_DESK", "existing cigar box preserved without duplicate")
+	_assert_false(bool(st_dup.flags.get("flag_q5_lindner_gift_pending_q6", false)), "pending cigar flag stays false when already owned")
+
+
+func _test_stage8_q6_wolf_blood_ledger_and_seal_exemption() -> void:
+	var s_app: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_REDUCE, false)
+	_enter_q6_desk_review(s_app)
+	s_app.pull_archive_doc("RFM-1938-FIN-002")
+	var cmp_res: Dictionary = s_app.red_pencil_compare("RFM-1939-BER-017", "labor_payroll_exemption", "RFM-1938-FIN-002", "guarantee_payroll_rule")
+	_assert_false(bool(cmp_res.get("found_flaw", true)), "seal exemption collision is not arithmetic flaw")
+	_assert_true(bool(cmp_res.get("seal_exemption_checked", false)), "seal_exemption_checked returned true")
+	_assert_true(bool((s_app.get_state().document_states["RFM-1939-BER-017"] as Dictionary).get("seal_exemption_checked", false)), "doc_state records seal_exemption_checked")
+	var cracks_before: float = s_app.get_state().audit_cracks
+	var sec_s_before: float = float(s_app.get_state().faction_s.get(SimConst.FACTION_SECURITY, 0.0))
+	var r_app: Dictionary = s_app.apply_stamp("RFM-1939-BER-017", SimConst.STAMP_APPROVE, {})
+	_assert_true(bool(r_app.get("ok", false)), "BER-017 approve succeeds")
+	_assert_eq(s_app.get_state().hidden_blood_ledger_count, 1, "first blood ledger increments count to 1")
+	_assert_approx(s_app.get_state().audit_cracks, cracks_before, 0.001, "blood ledger approve leaves audit_cracks unchanged")
+	_assert_false(s_app.get_state().ever_falsified_ledger, "blood ledger approve does not mark ever_falsified_ledger")
+	_assert_true(bool(s_app.get_state().flags.get("flag_q6_wolf_dest_approved", false)), "sets flag_q6_wolf_dest_approved")
+	_assert_true(bool(s_app.get_state().flags.get("flag_wolf_channel_open", false)), "sets flag_wolf_channel_open")
+	_assert_true(s_app.get_state().drawer_items.has("ITEM_WOLF_DIRECT_CARD"), "unlocks ITEM_WOLF_DIRECT_CARD")
+	_assert_approx(float(s_app.get_state().faction_s.get(SimConst.FACTION_SECURITY, 0.0)) - sec_s_before, SimConst.Q6_WOLF_DEST_APPROVE_SHELTER_DELTA, 0.001, "adds WOLF shelter delta")
+
+	var s_pros: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_REDUCE, false)
+	_enter_q6_desk_review(s_pros)
+	var cracks_p: float = s_pros.get_state().audit_cracks
+	var r_pros: Dictionary = s_pros.apply_stamp("RFM-1939-BER-017", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(r_pros.get("prosecute_outcome", "")), "SEAL_EXEMPTION_BLOCKED", "BER-017 prosecute returns SEAL_EXEMPTION_BLOCKED")
+	_assert_approx(float(r_pros.get("allocated_b", -1.0)), 0.0, 0.001, "blocked prosecute allocates 0")
+	_assert_eq(s_pros.get_state().hidden_blood_ledger_count, 0, "blocked prosecute does not count blood ledger")
+	_assert_approx(s_pros.get_state().audit_cracks, cracks_p, 0.001, "blocked prosecute adds no audit crack")
+	_assert_false(s_pros.get_state().ever_falsified_ledger, "blocked prosecute does not falsify ledger")
+	_assert_true(bool(s_pros.get_state().flags.get("flag_q6_wolf_dest_prosecute_blocked", false)), "sets flag_q6_wolf_dest_prosecute_blocked")
+	_assert_true(str(r_pros.get("prosecute_note", "")).contains("特別治安機密免附令"), "seal_exemption_doc_note populated")
+
+	var s_rej: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_REDUCE, false)
+	_enter_q6_desk_review(s_rej)
+	var sec_w_before: float = float(s_rej.get_state().faction_w.get(SimConst.FACTION_SECURITY, 0.0))
+	s_rej.apply_stamp("RFM-1939-BER-017", SimConst.STAMP_REJECT, {})
+	_assert_eq(s_rej.get_state().hidden_blood_ledger_count, 0, "reject does not count blood ledger")
+	_assert_true(bool(s_rej.get_state().flags.get("flag_q6_wolf_dest_rejected", false)), "sets flag_q6_wolf_dest_rejected")
+	_assert_approx(float(s_rej.get_state().faction_w.get(SimConst.FACTION_SECURITY, 0.0)) - sec_w_before, SimConst.Q6_WOLF_DEST_REJECT_W_DELTA, 0.001, "reject adds only Q6_WOLF_DEST_REJECT_W_DELTA")
+
+	var s_grey: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_REDUCE, false)
+	_enter_q6_desk_review(s_grey)
+	var r_grey: Dictionary = s_grey.apply_stamp("RFM-1939-BER-017", SimConst.STAMP_GREY_PEN, {})
+	_assert_eq(s_grey.get_state().hidden_blood_ledger_count, 0, "grey pen does not count blood ledger")
+	_assert_eq(int(r_grey.get("time_spent_min", 0)), SimConst.GREY_PEN_DURATION_MIN, "grey pen costs 115 min")
+	_assert_true(s_grey.get_state().ever_falsified_ledger, "grey pen sets ever_falsified_ledger")
+	_assert_true(s_grey.get_state().audit_cracks > 0.0, "grey pen adds audit cracks")
+	_assert_true(bool(s_grey.get_state().flags.get("flag_q6_wolf_dest_grey_pen", false)), "sets flag_q6_wolf_dest_grey_pen")
+
+
+func _test_stage8_q6_ind022_two_tier_audit_and_war015_cut() -> void:
+	var s_base: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_REDUCE, false)
+	_enter_q6_desk_review(s_base)
+	s_base.pull_archive_doc("RFM-1939-IND-001")
+	var cmp_base: Dictionary = s_base.red_pencil_compare("RFM-1939-IND-022", "subsidy_total", "RFM-1939-IND-001", "import_fx_basis")
+	_assert_false(bool(cmp_base.get("found_flaw", true)), "IND-001 alone does not prove Bohemia zero-fx batch")
+	var p_base: Dictionary = s_base.apply_stamp("RFM-1939-IND-022", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(p_base.get("prosecute_outcome", "")), "BASELINE_NO_OVERCHARGE", "IND-001 prosecute returns supplement request")
+	_assert_false(bool(s_base.get_state().flags.get("flag_q6_ind_subsidy_prosecuted", false)), "IND-001 prosecute does not set prosecuted flag")
+
+	var s_copy: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_REDUCE, false)
+	_enter_q6_desk_review(s_copy)
+	var ph102: Dictionary = s_copy.call_phone("102", "DISPATCH_BOHEMIA_SUBSIDY_AUDIT")
+	_assert_true(bool(ph102.get("ok", false)), "Q6 phone 102 dispatches Bohemia audit")
+	_assert_eq(str(ph102.get("delivered_archive_id", "")), "RFM-1939-IND-022-A", "Martin delivers IND-022-A copy")
+	var diet_before: int = int(s_copy.get_state().character_trust.get(SimConst.TRUST_CHAR_DIETRICH, 0))
+	var aud_s_before: float = float(s_copy.get_state().faction_s.get(SimConst.FACTION_BANK, 0.0))
+	var ind_w_before: float = float(s_copy.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0))
+	var cmp_copy: Dictionary = s_copy.red_pencil_compare("RFM-1939-IND-022", "subsidy_total", "RFM-1939-IND-022-A", "prague_zero_fx_transfer")
+	_assert_true(bool(cmp_copy.get("found_flaw", false)), "IND-022-A proves 3.2B duplicate subsidy")
+	var p_copy: Dictionary = s_copy.apply_stamp("RFM-1939-IND-022", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(p_copy.get("prosecute_outcome", "")), "KICKBACK_EXPOSED", "IND-022-A prosecute succeeds")
+	_assert_true(bool(s_copy.get_state().flags.get("flag_q6_ind_subsidy_prosecuted", false)), "sets flag_q6_ind_subsidy_prosecuted")
+	_assert_eq(int(s_copy.get_state().character_trust.get(SimConst.TRUST_CHAR_DIETRICH, 0)), diet_before + 1, "Dietrich trust +1")
+	_assert_true(float(s_copy.get_state().faction_s.get(SimConst.FACTION_BANK, 0.0)) > aud_s_before, "auditor shelter increases")
+	_assert_true(float(s_copy.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0)) > ind_w_before, "Lindner hostility increases")
+
+	var war_w_before: float = float(s_copy.get_state().faction_w.get(SimConst.FACTION_MILITARY, 0.0))
+	s_copy.apply_stamp("RFM-1939-WAR-015", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	_assert_true(bool(s_copy.get_state().flags.get("flag_q6_war_reserve_cut", false)), "sets flag_q6_war_reserve_cut")
+	_assert_approx(float(s_copy.get_state().faction_w.get(SimConst.FACTION_MILITARY, 0.0)) - war_w_before, SimConst.Q6_WAR_RESERVE_CUT_W_DELTA, 0.001, "WAR-015 cut adds exact Q6_WAR_RESERVE_CUT_W_DELTA without double penalty")
+
+
+func _test_stage8_q6_dietrich_walkthrough_cigar_box_exposure() -> void:
+	var s_seen: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_APPROVE, false)
+	_enter_q6_desk_review(s_seen)
+	var exp_before: float = s_seen.get_state().desk_exposure
+	s_seen.stop_at_1800()
+	_assert_true(bool(s_seen.get_state().flags.get("flag_q6_dietrich_saw_cigar_box", false)), "cigar box ON_DESK triggers Dietrich warning")
+	_assert_approx(s_seen.get_state().desk_exposure - exp_before, SimConst.Q6_DIETRICH_WALKTHROUGH_DESK_EXPOSURE_DELTA, 0.001, "adds exact walkthrough exposure delta")
+	var recheck: Dictionary = s_seen.check_q6_dietrich_walkthrough()
+	_assert_false(bool(recheck.get("triggered", true)), "walkthrough is idempotent")
+	_assert_approx(s_seen.get_state().desk_exposure - exp_before, SimConst.Q6_DIETRICH_WALKTHROUGH_DESK_EXPOSURE_DELTA, 0.001, "exposure not doubled on recheck")
+
+	var s_safe: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_APPROVE, false)
+	_enter_q6_desk_review(s_safe)
+	s_safe.take_desk_gift_to_drawer("LINDNER_CIGAR_BOX")
+	var exp_safe: float = s_safe.get_state().desk_exposure
+	s_safe.stop_at_1800()
+	_assert_false(bool(s_safe.get_state().flags.get("flag_q6_dietrich_saw_cigar_box", false)), "cigar box IN_DRAWER avoids Dietrich warning")
+	_assert_approx(s_safe.get_state().desk_exposure, exp_safe, 0.001, "cigar box IN_DRAWER adds zero exposure")
+
+
+func _test_stage8_q6_night_lehmann_and_lindner_anti_leak_branches() -> void:
+	var s_l1: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_REDUCE, false)
+	_enter_q6_desk_review(s_l1)
+	s_l1.apply_stamp("RFM-1939-IND-022", SimConst.STAMP_APPROVE, {})
+	s_l1.stop_at_1800()
+	var d1: float = max(0.0, -s_l1.get_state().cash_rm)
+	if d1 > 0.0:
+		s_l1.apply_settlement_poison(d1, 0.0, 0.0)
+	s_l1.finalize_ledger_settlement()
+	s_l1.get_state().flags["flag_q4_winkler_prosecuted"] = true
+	_assert_eq(s_l1.get_night_branch_key_for_choice("HOSPITAL_NIGHT_LEHMANN"), "if_hospital_strained_winkler_fired", "Lehmann branch winkler fired")
+	s_l1.get_state().flags["flag_q4_winkler_prosecuted"] = false
+	s_l1.get_state().flags["flag_q3_coal_cut"] = true
+	_assert_eq(s_l1.get_night_branch_key_for_choice("HOSPITAL_NIGHT_LEHMANN"), "if_hospital_strained", "Lehmann branch strained")
+	s_l1.get_state().flags["flag_q3_coal_cut"] = false
+	s_l1.get_state().flags["flag_q4_winkler_rejected"] = false
+	_assert_eq(s_l1.get_night_branch_key_for_choice("HOSPITAL_NIGHT_LEHMANN"), "if_hospital_stable", "Lehmann branch stable")
+	var fam_before: float = s_l1.get_state().family_cash
+	var don_res: Dictionary = s_l1.commit_night_dialogue_choice("HOSPITAL_NIGHT_LEHMANN", "LEAVE_DONATION_UNDER_SLIP")
+	_assert_true(bool(don_res.get("ok", false)), "Lehmann silent aid donation succeeds")
+	_assert_approx(fam_before - s_l1.get_state().family_cash, SimConst.Q6_LEHMANN_SILENT_AID_COST_RM, 0.001, "donation deducts 80 RM family cash")
+
+	var s_c1: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_REDUCE, false)
+	_enter_q6_desk_review(s_c1)
+	s_c1.call_phone("102", "DISPATCH_BOHEMIA_SUBSIDY_AUDIT")
+	s_c1.apply_stamp("RFM-1939-IND-022", SimConst.STAMP_REDUCE, {"reduce_amount_b": 3.2})
+	s_c1.stop_at_1800()
+	var dc1: float = max(0.0, -s_c1.get_state().cash_rm)
+	if dc1 > 0.0:
+		s_c1.apply_settlement_poison(dc1, 0.0, 0.0)
+	s_c1.finalize_ledger_settlement()
+	_assert_eq(s_c1.get_night_branch_key_for_choice("PRUSSIAN_CLUB_LINDNER"), "if_ind_cut_with_audit", "Lindner cut with audit branch")
+	s_c1.get_state().flags["flag_q5_georg_promised_help"] = true
+	s_c1.get_state().flags.erase("FLAG_GEORG_SHOP_ALIVE_Q7")
+	s_c1.get_state().flags.erase("flag_q5_georg_declined")
+	var opts_pending: Array = []
+	for opt in s_c1.get_night_choice_data("PRUSSIAN_CLUB_LINDNER").get("round2_options", []):
+		if s_c1.is_night_option_available(opt as Dictionary):
+			opts_pending.append(str((opt as Dictionary).get("option_id", "")))
+	_assert_eq(opts_pending.size(), 2, "georg_deal_pending shows 2 deal options")
+	_assert_true(opts_pending.has("DEAL_GEORG_STEEL_PERMIT") and opts_pending.has("REFUSE_GEORG_DEAL"), "pending shows DEAL/REFUSE")
+	_assert_false(bool(s_c1.commit_night_dialogue_choice("PRUSSIAN_CLUB_LINDNER", "SMOOTH_OVER_QUOTA").get("ok", true)), "blocks SMOOTH_OVER_QUOTA when pending")
+
+	var s_c2: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_REDUCE, false)
+	_enter_q6_desk_review(s_c2)
+	s_c2.apply_stamp("RFM-1939-IND-022", SimConst.STAMP_REDUCE, {"reduce_amount_b": 3.2})
+	s_c2.stop_at_1800()
+	var dc2: float = max(0.0, -s_c2.get_state().cash_rm)
+	if dc2 > 0.0:
+		s_c2.apply_settlement_poison(dc2, 0.0, 0.0)
+	s_c2.finalize_ledger_settlement()
+	_assert_eq(s_c2.get_night_branch_key_for_choice("PRUSSIAN_CLUB_LINDNER"), "if_ind_cut_no_audit", "Lindner cut without audit branch")
+	s_c2.get_state().flags["flag_q5_georg_promised_help"] = false
+	var opts_closed: Array = []
+	for opt in s_c2.get_night_choice_data("PRUSSIAN_CLUB_LINDNER").get("round2_options", []):
+		if s_c2.is_night_option_available(opt as Dictionary):
+			opts_closed.append(str((opt as Dictionary).get("option_id", "")))
+	_assert_eq(opts_closed.size(), 2, "no pending deal shows 2 general options")
+	_assert_true(opts_closed.has("SMOOTH_OVER_QUOTA") and opts_closed.has("KEEP_OFFICIAL_DISTANCE"), "shows SMOOTH/DISTANCE")
+	var ind_w_pre: float = float(s_c2.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0))
+	var tr_res: Dictionary = s_c2.commit_night_dialogue_choice("PRUSSIAN_CLUB_LINDNER", "SMOOTH_OVER_QUOTA")
+	_assert_true(bool(tr_res.get("ok", false)), "SMOOTH_OVER_QUOTA succeeds")
+	_assert_approx(ind_w_pre - float(s_c2.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0)), SimConst.Q6_LINDNER_CLUB_TRUCE_W_REDUCTION, 0.001, "SMOOTH_OVER_QUOTA reduces Lindner hostility by 0.2")
+
+	var s_c3: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_APPROVE, false)
+	s_c3.get_state().flags.erase("flag_q5_georg_declined")
+	s_c3.get_state().flags.erase("flag_q5_ind_rubber_reduced")
+	s_c3.get_state().flags.erase("flag_q5_ind_rubber_prosecuted")
+	_assert_eq(s_c3.get_night_branch_key_for_choice("PRUSSIAN_CLUB_LINDNER"), "if_ind_approved_georg_active", "Lindner approved georg active branch")
+	s_c3.get_state().flags["flag_q5_georg_declined"] = true
+	_assert_eq(s_c3.get_night_branch_key_for_choice("PRUSSIAN_CLUB_LINDNER"), "if_ind_approved_georg_closed", "Lindner approved georg closed branch")
+
+
+func _test_stage8_q6_photo_note_georg_closed_and_copy_lock() -> void:
+	var s_closed: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_APPROVE, false)
+	_assert_true(bool(s_closed.get_state().flags.get("flag_q5_georg_declined", false)), "Q5 DECLINE_GEORG_PLEA sets flag_q5_georg_declined")
+	var note_closed: Dictionary = s_closed.get_family_photo_back_note()
+	_assert_true(str(note_closed.get("body", "")).contains("威丁區爐房"), "Q6 shows Georg closed photo note")
+
+	var s_open: SessionScript = _make_q6_session_from_q5(SimConst.STAMP_APPROVE, false)
+	s_open.get_state().flags["flag_q5_georg_declined"] = false
+	var note_open: Dictionary = s_open.get_family_photo_back_note()
+	_assert_true(str(note_open.get("body", "")).contains("天竺葵"), "Q6 default photo note shown when Georg not declined")
+
+	var qdir: String = "res://data/narrative/q6"
+	var night_root: Dictionary = _load_json_dict(qdir + "/06_berlin_night.json")
+	_check_narrative_node_recursive(night_root, "Q6 night")
+	var forbidden_copy_terms: Array[String] = ["前三幕", "切餅", "黃油", "煙煤提貨券", "正規績效"]
+	var forbidden_stamp_terms: Array[String] = ["裂痕", "戒心", "敵意", "造假紀錄"]
+	var dossiers_root: Dictionary = _load_json_dict(qdir + "/04_dossiers_and_archives.json")
+	for doc in dossiers_root.get("desk_documents", []):
+		var doc_d: Dictionary = doc as Dictionary
+		var st_map: Dictionary = doc_d.get("stamp_texts", {})
+		for sk in st_map.keys():
+			var st_txt: String = str(st_map[sk])
+			for bad in forbidden_stamp_terms:
+				_assert_false(st_txt.contains(bad), "Q6 %s stamp %s free of '%s'" % [str(doc_d.get("doc_id", "")), str(sk), bad])
+	var da := DirAccess.open(qdir)
+	if da != null:
+		for fname in da.get_files():
+			if not fname.ends_with(".json"):
+				continue
+			var raw_json: Dictionary = _load_json_dict(qdir + "/" + fname)
+			_check_forbidden_terms_recursive(raw_json, forbidden_copy_terms, "Q6/%s" % fname)

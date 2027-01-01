@@ -35,6 +35,7 @@ const TRUST_CHAR_SCHMIDT: String = "schmidt"
 const TRUST_CHAR_LEHMANN: String = "lehmann"
 const TRUST_CHAR_MEYER: String = "meyer"
 const TRUST_CHAR_HARTENSTEIN: String = "hartenstein"
+const TRUST_CHAR_LINDNER: String = "lindner"
 const ALL_TRUST_CHARS: Array[String] = [
 	TRUST_CHAR_BERG,
 	TRUST_CHAR_MARTIN,
@@ -46,6 +47,7 @@ const ALL_TRUST_CHARS: Array[String] = [
 	TRUST_CHAR_LEHMANN,
 	TRUST_CHAR_MEYER,
 	TRUST_CHAR_HARTENSTEIN,
+	TRUST_CHAR_LINDNER,
 ]
 const TRUST_DELTA_PHONE: int = 1
 const TRUST_DELTA_KICKBACK_EXPOSED: int = 2
@@ -60,6 +62,15 @@ const Q5_IND_RUBBER_PROSECUTE_IND_W_DELTA: float = 0.6
 const Q5_IND_RUBBER_CUT_IND_W_DELTA: float = 0.3
 const Q5_IND_RUBBER_APPROVE_HEAVY_CAP_BONUS: float = 15.0
 const Q5_RAL_EAST_CUT_WAR_W_DELTA: float = 0.3
+const Q6_WOLF_DEST_APPROVE_SHELTER_DELTA: float = 0.3
+const Q6_WOLF_DEST_REJECT_W_DELTA: float = 0.25
+const Q6_WAR_RESERVE_CUT_W_DELTA: float = 0.4
+const Q6_IND_SUBSIDY_PROSECUTE_AUDITOR_S_DELTA: float = 0.4
+const Q6_IND_SUBSIDY_PROSECUTE_IND_W_DELTA: float = 0.5
+const Q6_IND_SUBSIDY_CUT_IND_W_DELTA: float = 0.25
+const Q6_DIETRICH_WALKTHROUGH_DESK_EXPOSURE_DELTA: float = 12.0
+const Q6_LEHMANN_SILENT_AID_COST_RM: float = 80.0
+const Q6_LINDNER_CLUB_TRUCE_W_REDUCTION: float = 0.2
 const KICKBACK_EXPOSED_AUDITOR_S_DELTA: float = 0.4
 const KICKBACK_EXPOSED_IND_W_DELTA: float = 0.5
 const DEPUTY_AUDIT_COPY_DOC_ID: String = "RFM-1938-IND-004-A"
@@ -207,12 +218,14 @@ const Q2_DATA_PATH: String = "res://data/q2_data.json"
 const Q3_DATA_PATH: String = "res://data/q3_data.json"
 const Q4_DATA_PATH: String = "res://data/q4_data.json"
 const Q5_DATA_PATH: String = "res://data/q5_data.json"
+const Q6_DATA_PATH: String = "res://data/q6_data.json"
 const QUARTER_DATA_PATHS: Dictionary = {
 	1: Q1_DATA_PATH,
 	2: Q2_DATA_PATH,
 	3: Q3_DATA_PATH,
 	4: Q4_DATA_PATH,
 	5: Q5_DATA_PATH,
+	6: Q6_DATA_PATH,
 }
 
 
@@ -287,4 +300,13 @@ const METADATA: Dictionary = {
 	"Q5_IND_RUBBER_CUT_IND_W_DELTA": {"purpose": "Q5 核減或駁回合成橡膠擔保案之重工戒心增量", "unit": "戒心點", "source": "已定（Stage 7）"},
 	"Q5_IND_RUBBER_APPROVE_HEAVY_CAP_BONUS": {"purpose": "Q5 全額核准合成橡膠案後於 Q7 兌現之重工產能上限提升", "unit": "萬噸", "source": "已定（Stage 7）"},
 	"Q5_RAL_EAST_CUT_WAR_W_DELTA": {"purpose": "Q5 核減或駁回東部鐵路案之陸軍戒心增量", "unit": "戒心點", "source": "已定（Stage 7）"},
+	"Q6_WOLF_DEST_APPROVE_SHELTER_DELTA": {"purpose": "Q6 核准沃爾夫特別營區磚廠擔保案之黨衛軍庇護增量", "unit": "庇護點", "source": "已定（Stage 8）"},
+	"Q6_WOLF_DEST_REJECT_W_DELTA": {"purpose": "Q6 駁回或核減沃爾夫特別營區磚廠擔保案之黨衛軍戒心增量", "unit": "戒心點", "source": "已定（Stage 8）"},
+	"Q6_WAR_RESERVE_CUT_W_DELTA": {"purpose": "Q6 核減或駁回第三軍區戰備儲備案之陸軍戒心增量", "unit": "戒心點", "source": "已定（Stage 8）"},
+	"Q6_IND_SUBSIDY_PROSECUTE_AUDITOR_S_DELTA": {"purpose": "Q6 憑抄件移送外匯補貼虛列案之審計庇護增量", "unit": "庇護點", "source": "已定（Stage 8）"},
+	"Q6_IND_SUBSIDY_PROSECUTE_IND_W_DELTA": {"purpose": "Q6 憑抄件移送外匯補貼虛列案之重工戒心增量", "unit": "戒心點", "source": "已定（Stage 8）"},
+	"Q6_IND_SUBSIDY_CUT_IND_W_DELTA": {"purpose": "Q6 核減或駁回外匯補貼總表之重工戒心增量", "unit": "戒心點", "source": "已定（Stage 8）"},
+	"Q6_DIETRICH_WALKTHROUGH_DESK_EXPOSURE_DELTA": {"purpose": "Q6 迪特里希巡桌查見案頭未收之雪茄木盒曝險增量", "unit": "曝險點", "source": "已定（Stage 8）"},
+	"Q6_LEHMANN_SILENT_AID_COST_RM": {"purpose": "Q6 市立醫院夜訪處方箋下匿名捐助現金", "unit": "RM", "source": "已定（Stage 8）"},
+	"Q6_LINDNER_CLUB_TRUCE_W_REDUCTION": {"purpose": "Q6 普魯士俱樂部緩和重工配額之林德納戒心減量", "unit": "戒心點", "source": "已定（Stage 8）"},
 }

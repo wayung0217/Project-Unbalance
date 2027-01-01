@@ -116,3 +116,9 @@
 - 擴充 GameSession：RFM-1939-IND-003 兩階移送（舊檔 RFM-1938-FIN-001 覆函退回補證，馬丁抄件 RFM-1939-IND-003-A 才正式立案查辦）、核減抗議紅電、全額核准排程 Q7 重工產能提升與 Q6 雪茄禮盒防重複標記；RFM-1939-RAL-006 核准／核減與駁回權重；哈爾滕斯坦私宅表外暗帳 200 億分流與 ITEM_HARTENSTEIN_MEMO_DRAFT 解鎖及 0 分鐘不可逆焚毀；HOME_GEORG_PLEA 條件選項過濾；以及相框背面煤荒回流短箋條件切換。
 - 新增 3 項無縫換圖 2D 向量美術（BG-HARTENSTEIN-STUDY 格魯內瓦爾德書房夜景、PORTRAIT-HARTENSTEIN 央行副總裁炭筆半身像、抽屜《央行貼現合規背書函》厚棉紙火漆印圖示），並於桌下抽屜新增正交暗紅邊「焚入菸灰缸」按鈕與平靜焚毀提示。
 - 通過 scripts/lint_redlines.py（0 violations）、Godot 4.8 無頭測試 58/58 全綠（新增 6 組 Q5 專項測試，並更新 Stage 5 has_next_quarter 邊界斷言至 Q6），以及 1920×1080 與 1280×720 雙解析度 50 張實機截圖目視檢查（含微調書房木箱、檯燈與瓷茶壺位置避免重疊）；同步更新 docs/REPO_MAP.md、docs/TEST_GUIDE.md 與 DEV_LOG.md。
+
+## Stage 8：1939 Q6（第一幕第 6 季）實裝、首筆血帳、迪特里希巡桌與普魯士俱樂部私宴
+- 新增 1939 Q6 全套 7 份逐字鎖稿 JSON（`q6_data.json` 與 `godot/data/narrative/q6/` 6 檔），於 `SimConstants` 註冊 `Q6_DATA_PATH`、`TRUST_CHAR_LINDNER` 與 Q6 權重／曝險常數，並保留 Q1–Q5 既有鎖稿原封不動。
+- 擴充 `GameSession`：Q6 跨季雪茄木盒防重複補擺；`RFM-1939-BER-017` 首筆血帳與特別治安機密免附令（紅筆比對 `RFM-1938-FIN-002` 不判浮報、核准計首筆血帳並解鎖 `ITEM_WOLF_DIRECT_CARD`、移送走 `SEAL_EXEMPTION_BLOCKED`）；`RFM-1939-IND-022` 兩階移送與 `RFM-1939-WAR-015` 核減權重不雙倍疊加；`check_q6_dietrich_walkthrough()` 巡桌查雪茄盒冪等曝險與官箴警示紅單；萊曼 3 分支／林德納 4 分支防穿幫與條件選項互斥；相框背面格奧爾格停爐短箋條件切換；並相容 `03_budget_hints.json` 的字典型 `departments` 結構。
+- 新增 3 項無縫換圖 2D 向量美術（`BG-PRUSSIAN-CLUB` 普魯士俱樂部深綠呢牌桌夜景、`PORTRAIT-LINDNER` 林德納條紋西裝炭筆立繪、抽屜《沃爾夫直線聯絡箋》冷灰卡紙圖示），並補上 `BG-HOSPITAL-CORRIDOR` 背景映射與通告欄官箴警示紅單。
+- 通過 `scripts/lint_redlines.py`（0 violations）、Godot 4.8 無頭測試 64/64 全綠及 `1920×1080` 與 `1280×720` 雙解析度 55 張截圖目視檢查；同步更新 `docs/REPO_MAP.md`、`docs/TEST_GUIDE.md` 與 `DEV_LOG.md`。

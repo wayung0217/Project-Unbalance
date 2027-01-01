@@ -791,7 +791,32 @@ func _rebuild_budget_rows() -> void:
 	_budget_effect_labels.clear()
 	_budget_dept_hint_labels.clear()
 	_budget_dept_baselines.clear()
-	for entry in hints_data.get("departments", []):
+	var default_baselines: Dictionary = {"WAR": 34.0, "IND": 26.0, "RAL": 14.0, "CIV": 15.0, "BER": 11.0}
+	var default_accents: Dictionary = {
+		"WAR": "#8C2D28",
+		"IND": "#35516B",
+		"RAL": "#6E5A35",
+		"CIV": "#26533D",
+		"BER": "#4A2B4F",
+	}
+	var dept_items: Array = []
+	var raw_depts: Variant = hints_data.get("departments", [])
+	if raw_depts is Dictionary:
+		var dept_map: Dictionary = raw_depts as Dictionary
+		for dk in ["WAR", "IND", "RAL", "CIV", "BER"]:
+			if dept_map.has(dk):
+				var entry_d: Dictionary = (dept_map[dk] as Dictionary).duplicate(true)
+				entry_d["department_id"] = dk
+				if not entry_d.has("label"):
+					entry_d["label"] = str(entry_d.get("short_name", dk))
+				if not entry_d.has("baseline_pct"):
+					entry_d["baseline_pct"] = float(default_baselines.get(dk, 20.0))
+				if not entry_d.has("accent"):
+					entry_d["accent"] = str(default_accents.get(dk, "#6E5A35"))
+				dept_items.append(entry_d)
+	else:
+		dept_items = raw_depts as Array
+	for entry in dept_items:
 		var item: Dictionary = entry as Dictionary
 		var key: String = str(item.get("department_id", ""))
 		var zh: String = str(item.get("label", key))
@@ -2504,6 +2529,27 @@ func _collect_notices() -> Array:
 			"title": str(fb.get("baseline_notice_title", "擔保授權爭議覆函")),
 			"body": str(fb.get("baseline_notice_body", "")),
 		})
+	if bool(st.flags.get("flag_q6_dietrich_saw_cigar_box", false)):
+		items.append({
+			"short_label": str(fb.get("walkthrough_notice_short", "官箴警示")),
+			"tone": "red",
+			"title": str(fb.get("walkthrough_notice_title", "帝國審計院官箴警示紅單")),
+			"body": str(fb.get("walkthrough_notice_body", "")),
+		})
+	if bool(st.flags.get("flag_q6_ind_subsidy_prosecuted", false)):
+		items.append({
+			"short_label": str(fb.get("kickback_notice_short", "立案查辦")),
+			"tone": "red",
+			"title": str(fb.get("kickback_notice_title", "保護國原料重複補貼立案通報")),
+			"body": str(fb.get("kickback_notice_body", "")),
+		})
+	elif bool(st.flags.get("PROSECUTED_BASELINE_RFM-1939-IND-022", false)):
+		items.append({
+			"short_label": str(fb.get("baseline_notice_short", "補具清冊")),
+			"tone": "telegram",
+			"title": str(fb.get("baseline_notice_title", "外匯補貼補證覆函")),
+			"body": str(fb.get("baseline_notice_body", "")),
+		})
 	if bool(st.flags.get("Q1_BER_OVER_REDUCED", false)):
 		items.append({
 			"short_label": "市政呈函",
@@ -2585,7 +2631,7 @@ func open_desk_document(doc_id: String) -> void:
 	_open_cards[doc_id] = card
 
 	var ds: Dictionary = session.get_state().document_states.get(doc_id, {})
-	if bool(ds.get("evidence_found", false)):
+	if bool(ds.get("evidence_found", false)) or bool(ds.get("seal_exemption_checked", false)):
 		card.show_evidence_summary(str(ds.get("evidence_summary", "")))
 	if str(ds.get("status", "PENDING")) == "STAMPED":
 		card.show_stamp_imprint(str(ds.get("stamp_type", "")), float(ds.get("allocated_b", 0.0)), float(ds.get("reduced_b", 0.0)))
@@ -2857,6 +2903,13 @@ func _on_card_field_clicked(doc_id: String, field_key: String, global_rect: Rect
 		if desk_card != null:
 			desk_card.show_evidence_summary(summary)
 		_show_toast("已標記紅筆實證")
+	elif bool(res.get("seal_exemption_checked", false)):
+		var ex_summary: String = str(res.get("summary", ""))
+		if desk_card != null and ref_card != null:
+			_red_pencil_overlay.add_bound_evidence_link(desk_card, desk_field, ref_card, ref_field)
+		if desk_card != null:
+			desk_card.show_evidence_summary(ex_summary)
+		_show_toast("已核對保密免附條款")
 	else:
 		_red_pencil_overlay.show_miss_marker(global_rect.get_center())
 		_show_toast("未發現單價矛盾")
@@ -3021,6 +3074,8 @@ func _execute_stamp(doc_id: String, stamp_type: String, payload: Dictionary) -> 
 		var outcome: String = str(res.get("prosecute_outcome", ""))
 		if outcome == "UNPROVEN":
 			_show_toast("無證移送遭審計院退回")
+		elif outcome == "SEAL_EXEMPTION_BLOCKED":
+			_show_toast("保密令退回無權調閱")
 		elif outcome == "KICKBACK_EXPOSED":
 			_show_toast("已附鐵證立案查辦")
 		else:
@@ -4244,5 +4299,85 @@ func _run_visual_capture(target_dir: String) -> void:
 	_hide_transient_banners()
 	await _wait_frames(3)
 	await _save_shot(target_dir, "49_q5_drawer_endorsement_burn.png")
+
+	_on_advance_next_quarter()
+	session.get_state().desk_gifts["LINDNER_CIGAR_BOX"] = {
+		"status": "ON_DESK",
+		"voucher_used": false,
+	}
+	_snap_focus_opaque(_morning_paper_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "50_q6_morning_paper.png")
+
+	session.complete_morning_paper()
+	session.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 15, "BER": 11})
+	session.complete_morning_filing()
+	session.pull_archive_doc("RFM-1938-FIN-002")
+	open_desk_document("RFM-1939-BER-017")
+	_ensure_archive_card_on_desk("RFM-1938-FIN-002", false)
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var q6_wolf_card: PaperCardScript = _open_cards.get("RFM-1939-BER-017", null)
+	var q6_fin_card: PaperCardScript = _open_cards.get("RFM-1938-FIN-002", null)
+	if q6_wolf_card != null and q6_fin_card != null:
+		q6_wolf_card.position = Vector2(90, 42)
+		q6_fin_card.position = Vector2(760, 48)
+		await _wait_frames(3)
+		var q6_cmp: Dictionary = session.red_pencil_compare("RFM-1939-BER-017", "labor_payroll_exemption", "RFM-1938-FIN-002", "guarantee_payroll_rule")
+		if bool(q6_cmp.get("seal_exemption_checked", false)):
+			q6_wolf_card.show_evidence_summary(str(q6_cmp.get("summary", "")))
+			await _wait_frames(2)
+			_red_pencil_overlay.add_bound_evidence_link(q6_wolf_card, "labor_payroll_exemption", q6_fin_card, "guarantee_payroll_rule")
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _save_shot(target_dir, "51_q6_wolf_dest_red_pencil.png")
+
+	session.apply_stamp("RFM-1939-BER-017", SimConst.STAMP_APPROVE, {})
+	session.apply_stamp("RFM-1939-WAR-015", SimConst.STAMP_APPROVE, {})
+	session.apply_stamp("RFM-1939-IND-022", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	var q6_notices: Array = _collect_notices()
+	_selected_notice_idx = 0
+	for ni in range(q6_notices.size()):
+		if str((q6_notices[ni] as Dictionary).get("short_label", "")) == "官箴警示":
+			_selected_notice_idx = ni
+			break
+	open_notice_board()
+	_snap_focus_opaque(_notice_board_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "52_q6_notice_cigar_warning.png")
+
+	var q6_def: float = max(0.0, -session.get_state().cash_rm)
+	if q6_def > 0.0:
+		session.apply_settlement_poison(q6_def, 0.0, 0.0)
+	session.finalize_ledger_settlement()
+	session.get_state().flags["flag_q5_georg_promised_help"] = true
+	session.get_state().flags.erase("FLAG_GEORG_SHOP_ALIVE_Q7")
+	session.get_state().flags.erase("flag_q5_georg_declined")
+	var lindner_data: Dictionary = session.get_night_choice_data("PRUSSIAN_CLUB_LINDNER")
+	_berlin_night_overlay.show_night_dialogue(session, lindner_data)
+	_show_focus_view(_berlin_night_overlay)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "53_q6_night_prussian_club_lindner.png")
+
+	_drawer_burn_notice = ""
+	_selected_drawer_item_id = "ITEM_WOLF_DIRECT_CARD"
+	_rebuild_drawer_grid()
+	_show_focus_view(_desk_drawer_overlay)
+	_snap_focus_opaque(_desk_drawer_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "54_q6_drawer_wolf_card.png")
 
 	get_tree().quit(0)

@@ -20,14 +20,17 @@ const ASSET_PATHS: Dictionary = {
 	"PORTRAIT-LEHMANN": "res://assets/portraits/lehmann.png",
 	"PORTRAIT-MEYER": "res://assets/portraits/meyer.png",
 	"PORTRAIT-HARTENSTEIN": "res://assets/portraits/portrait_hartenstein.png",
+	"PORTRAIT-LINDNER": "res://assets/portraits/portrait_lindner.png",
 	"BG-HOME-DINNER": "res://assets/backgrounds/bg_home_dinner.png",
 	"BG-BECKER-CAFE": "res://assets/backgrounds/bg_becker_cafe.png",
 	"BG-ALLEY-TAVERN": "res://assets/backgrounds/bg_alley_tavern.png",
 	"BG-HOSPITAL-CLINIC": "res://assets/backgrounds/bg_hospital_clinic.png",
+	"BG-HOSPITAL-CORRIDOR": "res://assets/backgrounds/bg_hospital_corridor.png",
 	"BG-POTSDAM-CHESS": "res://assets/backgrounds/bg_potsdam_chess.png",
 	"BG-CORNER-BEERHALL": "res://assets/backgrounds/bg_corner_beerhall.png",
 	"BG-PRESS-TAVERN": "res://assets/backgrounds/bg_press_tavern.png",
 	"BG-HARTENSTEIN-STUDY": "res://assets/backgrounds/bg_hartenstein_study.png",
+	"BG-PRUSSIAN-CLUB": "res://assets/backgrounds/bg_prussian_club.png",
 }
 
 

@@ -61,6 +61,11 @@ EXPECTED_CAPTURES = [
     "47_q5_night_georg_no_favor.png",
     "48_q5_night_georg_favor.png",
     "49_q5_drawer_endorsement_burn.png",
+    "50_q6_morning_paper.png",
+    "51_q6_wolf_dest_red_pencil.png",
+    "52_q6_notice_cigar_warning.png",
+    "53_q6_night_prussian_club_lindner.png",
+    "54_q6_drawer_wolf_card.png",
 ]
 
 

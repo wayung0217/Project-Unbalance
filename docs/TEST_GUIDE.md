@@ -29,7 +29,7 @@
 
 ## 二、Godot 4.8 自動化核心與互動測試（`godot/tests/run_tests.gd`）
 
-在無畫面模式下自動模擬玩家整季操作，共有 58 組測試：
+在無畫面模式下自動模擬玩家整季操作，共有 64 組測試：
 
 1. **Q1 標準流程與存讀檔完整還原**
    - 走完早報、切餅、翻閱統一檔號 `RFM-1937-IND-001`、紅筆抓包、核減、撥打電話、18:00 平帳、柏林之夜，並確認整份進度轉成存檔再讀回來完全一模一樣。
@@ -147,12 +147,24 @@
     - 確認未觸發 `TRIG_ACT1_LINDNER_FAVOR` 時僅開放 `PROMISE_HELP_GEORG`／`DECLINE_GEORG_PLEA`；已觸發時僅開放 `ACCEPT_LINDNER_STEEL`／`WARN_CLOSE_SHOP`，並正確寫入對應旗標。
 58. **Stage 7 相框背面煤荒回流短箋與 Q5 文案禁詞掃描**
     - 確認 Q4 駁回或核減溫克勒案寫入 `flag_q4_winkler_rejected` 後，Q5 相框背面自動切換為煤荒回流短箋，並掃描 Q5 全檔禁詞與公文批示用語。
+59. **Stage 8 Q5 推進至 Q6 與雪茄禮盒補擺防重複驗證**
+    - 確認 Q5 季末可自然推進至 Q6，`base_tax_b == 13.5`、`base_voluntary_bond_b == 2.0`、`special_levy_inflow_b == 2.5`，載入全部 6 份 Q6 敘事 JSON 與 `lindner` 信任追蹤，且 `flag_q5_lindner_gift_pending_q6` 在未持有雪茄盒時補擺 `LINDNER_CIGAR_BOX`（已持有不重複），前季電話殘留清空。
+60. **Stage 8 `RFM-1939-BER-017` 首筆血帳與特別治安機密免附令驗證**
+    - 確認紅筆比對 `RFM-1938-FIN-002` 回傳 `found_flaw == false` 且標記 `seal_exemption_checked`；核准後 `hidden_blood_ledger_count == 1`、零審計裂痕、不觸發造假鎖並解鎖 `ITEM_WOLF_DIRECT_CARD` 與 `flag_wolf_channel_open`；移送走 `SEAL_EXEMPTION_BLOCKED`（不計血帳與失職）；駁回與灰筆皆不計血帳。
+61. **Stage 8 `RFM-1939-IND-022` 兩階查核與 `RFM-1939-WAR-015` 核減權重驗證**
+    - 確認僅附舊檔 `RFM-1939-IND-001` 移送退回補證；派馬丁取得 `RFM-1939-IND-022-A` 紅筆比對移送後立案並寫入 `flag_q6_ind_subsidy_prosecuted`；核減 `WAR-015` 精準增加 `Q6_WAR_RESERVE_CUT_W_DELTA` 無雙倍疊加。
+62. **Stage 8 迪特里希巡桌查雪茄盒曝險與冪等驗證**
+    - 確認 Q6 18:00 停筆封袋時雪茄盒留在桌面會寫入 `flag_q6_dietrich_saw_cigar_box`、增加 `desk_exposure` 並保持冪等；已收進抽屜則零曝險、不發紅單。
+63. **Stage 8 萊曼三分支、林德納四分支與條件選項互斥驗證**
+    - 確認萊曼醫師 3 分支與 80 馬克捐款扣款；林德納私宴 4 分支防穿幫；第 2 輪選項依 `georg_deal_pending` 嚴格互斥，且 `SMOOTH_OVER_QUOTA` 正確降低林德納敵對。
+64. **Stage 8 相框背面格奧爾格停爐短箋與 Q6 文案禁詞掃描**
+    - 確認 `flag_q5_georg_declined` 觸發 Q6 相框背面停爐短箋，並掃描 Q6 全檔禁詞與公文批示用語。
 
 ---
 
 ## 三、雙解析度實機截圖檢查（`scripts/visual_check.py`）
 
-會在 `1920×1080` 與 `1280×720` 兩種解析度實際啟動 Godot 4.8，自動拍下 50 張關鍵畫面存放在 `godot/.visual_check/` 內供人工目視檢驗：
+會在 `1920×1080` 與 `1280×720` 兩種解析度實際啟動 Godot 4.8，自動拍下 55 張關鍵畫面存放在 `godot/.visual_check/` 內供人工目視檢驗：
 
 - `00_prologue.png`：開局序章深胡桃暗幕、淡黃銅細框與鉛字宋體排版
 
@@ -205,6 +217,11 @@
 - `47_q5_night_georg_no_favor.png`：Q5《柏林之夜》格奧爾格晚餐線（無林德納人情雙選項）
 - `48_q5_night_georg_favor.png`：Q5《柏林之夜》格奧爾格晚餐線（已觸發林德納人情雙選項）
 - `49_q5_drawer_endorsement_burn.png`：Q5 桌下木抽屜《央行貼現合規背書函》圖示與「焚入菸灰缸」按鈕
+- `50_q6_morning_paper.png`：Q6《柏林晨報》布拉格整併頭條與特別收容營區公報
+- `51_q6_wolf_dest_red_pencil.png`：Q6 `RFM-1939-BER-017` 與 `RFM-1938-FIN-002` 紅筆對撞特別治安機密免附
+- `52_q6_notice_cigar_warning.png`：Q6 通告欄《帝國審計院官箴警示紅單》
+- `53_q6_night_prussian_club_lindner.png`：Q6 普魯士俱樂部包廂夜景與林德納炭筆立繪、兩層名牌與第 2 輪選項
+- `54_q6_drawer_wolf_card.png`：Q6 桌下木抽屜《沃爾夫直線聯絡箋》圖示與詳情
 
 ---
 
@@ -213,4 +230,4 @@
 每次推送到 `main` 或 `stage-**` 分支時，雲端機器會自動依序執行：
 
 1. **紅線靜態掃描**（上述第 一 大項全部規則）。
-2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 58 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。
+2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 64 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。

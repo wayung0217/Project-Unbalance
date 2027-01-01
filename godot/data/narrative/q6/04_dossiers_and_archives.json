@@ -1,0 +1,195 @@
+{
+  "prosecute_feedback": {
+    "unproven_doc_note": "審計院退件：未附紅筆比對憑證，移送不予受理，記失職一次",
+    "unproven_notice_short": "退件警誡",
+    "unproven_notice_title": "無證移送退件警誡單",
+    "unproven_notice_body": "帝國審計院第二複核庭海因里希・迪特里希簽發：本案因缺乏紅筆比對憑證，遭第二複核庭退回不予受理，記失職一次。",
+    "baseline_doc_note": "審計院覆函：僅憑年初基準表不足確認免外匯批次金額，須補具外貿結算局交接清冊方能立案",
+    "baseline_notice_short": "補具清冊",
+    "baseline_notice_title": "外匯補貼補證覆函",
+    "baseline_notice_body": "帝國審計院第二複核庭覆函：僅憑年初基準表尚不足確認具體免外匯批次金額，請補具外貿結算局交接清冊後再行移送。",
+    "kickback_doc_note": "已附 RFM-1939-IND-022-A 調撥抄件實證，移送審計院就重複申報 3.2 億外匯補貼立案查辦",
+    "kickback_notice_short": "立案查辦",
+    "kickback_notice_title": "保護國原料重複補貼立案通報",
+    "kickback_notice_body": "帝國審計院第二複核庭通報：憑 RFM-1939-IND-022-A 調撥抄件實證，已就四年計畫署重複申報布拉格免外匯庫存 3.2 億差價補貼立案核減。",
+    "seal_exemption_doc_note": "審計院退回：單據已加蓋法定特別治安機密免附令，本院依法無權調閱用工底冊",
+    "walkthrough_notice_short": "官箴警示",
+    "walkthrough_notice_title": "帝國審計院官箴警示紅單",
+    "walkthrough_notice_body": "第二複核庭海因里希・迪特里希例行巡視總主計長室時，查見案頭顯眼處仍置有四年計畫署林德納處長所贈之高價雪茄木盒。本院已就公務避嫌事宜立案留存紀錄。"
+  },
+  "deputy_audit_copy_doc": {
+    "doc_id": "RFM-1939-IND-022-A",
+    "department_id": "IND",
+    "title": "經濟部外貿結算局布拉格併入原料無償調撥清冊抄件",
+    "category_label": "馬丁手寫密查",
+    "private_note": "外貿結算局的熟人讓我抄了這份 4 月交接單。布拉格那批化工溶劑跟合成原料是 3 月底免外匯直接調過來的，四年計畫署卻照舊塞進進口差價表裡，多報了 3.2 億補貼。",
+    "fields": {
+      "prague_zero_fx_transfer": {
+        "label": "布拉格免外匯調撥覆核",
+        "value": 3.2,
+        "value_text": "3 月 28 日自波希米亞保護國無償調撥予四年計畫署之合成原料與溶劑折算計 3.2 億馬克，未動用任何外匯配額，卻仍全額列入年度外匯替代差價補貼申報"
+      }
+    }
+  },
+  "archive_docs": [
+    {
+      "doc_id": "RFM-1938-FIN-002",
+      "department_id": "FIN",
+      "title": "1938 年度帝國財政部國庫低息周轉信貸擔保審核通則",
+      "category_label": "財政部擔保舊規",
+      "fields": {
+        "guarantee_payroll_rule": {
+          "label": "用工與薪資憑證要件",
+          "value": "payroll_required",
+          "value_text": "凡申請國庫低息周轉信貸擔保之公營或特設廠礦，須隨卷檢附常僱勞工名冊、工時清冊及日薪攤提明細表，缺件者應依規退回補正"
+        }
+      }
+    },
+    {
+      "doc_id": "RFM-1939-IND-001",
+      "department_id": "IND",
+      "title": "1939 年初外匯替代合成原料進口差價補貼基準表",
+      "category_label": "四年計畫署基準表",
+      "fields": {
+        "import_fx_basis": {
+          "label": "外匯差價申報基準",
+          "value": "fx_only",
+          "value_text": "本基準僅適用於須以自由外匯自境外採購之天然橡膠與工業溶劑替代差價；屬帝國關稅區內直接調撥之無外匯庫存，不得列入外匯差價補貼"
+        }
+      }
+    }
+  ],
+  "desk_documents": [
+    {
+      "doc_id": "RFM-1939-BER-017",
+      "department_id": "BER",
+      "faction_id": "WOLF",
+      "title": "內政特別收容營區擴建暨德意志土石建材廠國庫低息周轉擔保核撥案",
+      "sample_title": "附表一：薩克森豪森附屬磚廠周轉信貸憑證（勞務來源與日薪攤提欄均蓋特別治安機密免附章）",
+      "presenter_name": "萊因哈德・沃爾夫（黨衛軍特別行政與經濟管理代表）",
+      "requested_amount_b": 1.8,
+      "reduced_amount_b": 0.0,
+      "overcharge_total_b": 1.8,
+      "has_flaw": false,
+      "is_blood_ledger": true,
+      "has_seal_exemption": true,
+      "default_on_1800": "SS_OVERDUE_REJECT",
+      "fields": {
+        "credit_amount": {
+          "label": "擔保周轉總額",
+          "value": 1.8,
+          "value_text": "申請由國庫提供 1.8 億馬克低息周轉信貸擔保，撥供特別收容營區擴建及德意志土石建材廠薩克森豪森附屬磚廠採購窯爐與採石機具"
+        },
+        "labor_payroll_exemption": {
+          "label": "勞務與日薪攤提欄",
+          "value": "security_exempt",
+          "value_text": "勞務來源、在冊人數與日薪攤提明細全數加蓋「依 1939 年特別治安機密行政令免附」紅印，無附件可查"
+        },
+        "repayment_source": {
+          "label": "還款來源說明",
+          "value": "berlin_stone_contract",
+          "value_text": "以首都改建工程處簽訂之紅磚與花崗岩長期統購合約作為質押，合約單價與市面公營磚廠持平"
+        }
+      },
+      "audit_evidence_match": {
+        "field_a": "labor_payroll_exemption",
+        "ref_id": "RFM-1938-FIN-002",
+        "field_b": "guarantee_payroll_rule",
+        "is_seal_exemption_collision": true,
+        "summary": "對照 RFM-1938-FIN-002 擔保舊規，本案確無用工名冊與日薪明細，惟單據加蓋法定「特別治安機密免附」印記，審計法條上不構成算術浮報。"
+      },
+      "stamp_texts": {
+        "approve": "照數核發 1.8 億馬克國庫低息周轉信貸擔保，依特別治安機密免附條款准予歸檔。",
+        "reduce": "本案周轉擔保缺具用工明細，實撥核減為零，退回原呈報單位補正。",
+        "reject": "依 1938 年國庫擔保審核通則駁回本案，待補齊勞務名冊與日薪攤提表後再議。",
+        "prosecute": "本案已蓋法定特別治安機密免附令，審計院無權以缺明細立案，退回總主計長室。",
+        "grey_pen": "以灰色鋼筆轉列「內政特設工程待覆核暫存」壓件緩辦，灰墨批註留存卷宗。"
+      }
+    },
+    {
+      "doc_id": "RFM-1939-WAR-015",
+      "department_id": "WAR",
+      "faction_id": "WALTER",
+      "title": "陸軍第三軍區預備動員建制夏秋戰備儲備器材統籌撥款",
+      "sample_title": "附表三：大柏林與波茨坦第二波預備動員建制配發清冊——列載第 76 步兵師第 176 工兵營",
+      "presenter_name": "弗里德里希・馮・瓦爾特將軍（陸軍總司令部軍需與後勤總監）",
+      "requested_amount_b": 30.0,
+      "reduced_amount_b": 24.0,
+      "overcharge_total_b": 6.0,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_CLEAN",
+      "fields": {
+        "mobilization_budget": {
+          "label": "戰備儲備總額",
+          "value": 30.0,
+          "value_text": "申報 30 億馬克，用於第三軍區夏秋預備動員建制之野戰渡河橋材、工兵炸藥、防毒器材與營團級運補卡車儲備"
+        },
+        "unit_roster_excerpt": {
+          "label": "第二波預編番號節錄",
+          "value": "76id_176pio",
+          "value_text": "附表三第 14 列載明大柏林與波茨坦預備役動員編組「第 76 步兵師第 176 工兵營」，器材儲備庫點設於波茨坦西站倉庫"
+        },
+        "price_verification": {
+          "label": "單價核對",
+          "value": "verified",
+          "value_text": "全案器材與車輛均按陸軍軍械局 1939 年統一合約牌價編列，檢附軍需複核章，無虛報情事"
+        }
+      },
+      "audit_evidence_match": {},
+      "stamp_texts": {
+        "approve": "照數核撥 30 億馬克，准予辦理第三軍區預備動員建制夏秋戰備儲備。",
+        "reduce": "核減第二波預備建制非急要備料 6 億馬克，實撥 24 億馬克。",
+        "reject": "駁回本季第三軍區追加戰備儲備撥款，維持現行常備師團基數。",
+        "prosecute": "無實證移送合規陸軍戰備撥款，審計院依規退件並記失職一次。",
+        "grey_pen": "以灰色鋼筆分拆轉列跨季軍需備料暫付款，灰墨批註留存卷宗。"
+      }
+    },
+    {
+      "doc_id": "RFM-1939-IND-022",
+      "department_id": "IND",
+      "faction_id": "LINDNER",
+      "title": "四年計畫署外匯替代合成原料差價補貼年度結算總表",
+      "sample_title": "附表一：全國合成溶劑與替代橡膠原料外匯差價申報清冊",
+      "presenter_name": "赫爾曼・林德納（四年計畫署重工擴產處）",
+      "requested_amount_b": 14.0,
+      "reduced_amount_b": 10.8,
+      "overcharge_total_b": 3.2,
+      "has_flaw": true,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_WITH_FAKE",
+      "fields": {
+        "subsidy_total": {
+          "label": "差價補貼總額",
+          "value": 14.0,
+          "value_text": "申報 14 億馬克，補貼各重工與化工聯合體採購進口替代合成原料之高價差額"
+        },
+        "pricing_basis": {
+          "label": "申報口徑",
+          "value": "pre_bohemia_rate",
+          "value_text": "全表沿用年初進口外匯差價單價核算，未另行拆分 4 月起由波希米亞保護國調入之原料批次"
+        },
+        "quota_note": {
+          "label": "附帶配額備註",
+          "value": "berlin_scrap_steel",
+          "value_text": "總表頁尾附四年計畫署工業處簽註「本案如期結算後，釋出大柏林區邊角型鋼計畫外調劑指標」"
+        }
+      },
+      "audit_evidence_match": {
+        "field_a": "subsidy_total",
+        "ref_id": "RFM-1939-IND-001",
+        "field_b": "import_fx_basis",
+        "summary": "對照 RFM-1939-IND-001 基準表，境內無外匯調撥不得申報外匯差價補貼，惟須補具外貿結算局實際調撥清冊以確認金額。"
+      },
+      "stamp_texts": {
+        "approve": "照數核撥 14 億馬克外匯替代差價補貼，撥交四年計畫署結算。",
+        "reduce": "剔除波希米亞免外匯調撥重複報領之 3.2 億馬克，實撥差價補貼 10.8 億馬克。",
+        "reject": "駁回全案外匯差價結算總表，責成剔除保護國無償調撥批次後重報。",
+        "prosecute": "附外貿結算局調撥抄件實證，移送帝國審計院查辦重複報領 3.2 億外匯補貼。",
+        "grey_pen": "以灰色鋼筆將爭議差價改列「保護國整併過渡備抵金」留案，灰墨批註留存卷宗。"
+      }
+    }
+  ]
+}

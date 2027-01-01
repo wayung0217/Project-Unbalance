@@ -180,6 +180,9 @@ func burn_drawer_item(item_id: String) -> Dictionary:
 
 
 func get_family_photo_back_note() -> Dictionary:
+	var georg_closed_note: Dictionary = quarter_data.get("family_photo_back_note_georg_closed", {})
+	if not georg_closed_note.is_empty() and bool(state.flags.get("flag_q5_georg_declined", false)):
+		return georg_closed_note.duplicate(true)
 	var coal_deficit_note: Dictionary = quarter_data.get("family_photo_back_note_coal_deficit", {})
 	if not coal_deficit_note.is_empty():
 		var coal_flags: Array[String] = [
@@ -231,7 +234,20 @@ func get_budget_hints_data() -> Dictionary:
 func get_budget_dept_hint(dept_id: String, value_pct: float) -> String:
 	var hints: Dictionary = quarter_data.get("budget_hints", {})
 	var band: float = float(hints.get("band_pct", 4.0))
-	for entry in hints.get("departments", []):
+	var default_baselines: Dictionary = {"WAR": 34.0, "IND": 26.0, "RAL": 14.0, "CIV": 15.0, "BER": 11.0}
+	var raw_depts: Variant = hints.get("departments", [])
+	if raw_depts is Dictionary:
+		var dept_map: Dictionary = raw_depts as Dictionary
+		if dept_map.has(dept_id):
+			var d_entry: Dictionary = dept_map[dept_id] as Dictionary
+			var base_v: float = float(d_entry.get("baseline_pct", default_baselines.get(dept_id, 20.0)))
+			if value_pct < base_v - band:
+				return str(d_entry.get("low", ""))
+			if value_pct > base_v + band:
+				return str(d_entry.get("high", ""))
+			return str(d_entry.get("mid", ""))
+		return ""
+	for entry in raw_depts:
 		var d: Dictionary = entry as Dictionary
 		if str(d.get("department_id", "")) == dept_id:
 			var base_v: float = float(d.get("baseline_pct", 20.0))
@@ -389,6 +405,13 @@ func advance_to_next_quarter() -> Dictionary:
 				"status": "ON_DESK",
 				"voucher_used": false,
 			}
+	elif state.quarter_index == 6 and bool(state.flags.get("flag_q5_lindner_gift_pending_q6", false)):
+		if not state.desk_gifts.has("LINDNER_CIGAR_BOX"):
+			state.desk_gifts["LINDNER_CIGAR_BOX"] = {
+				"status": "ON_DESK",
+				"voucher_used": false,
+			}
+		state.flags["flag_q5_lindner_gift_pending_q6"] = false
 
 	state.phone_memos.clear()
 	var transient_phone_keys: Array[String] = []
@@ -631,6 +654,7 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 	var cfg_base_proven: bool = bool(audit_cfg.get("baseline_is_proven", true))
 
 	var found_flaw: bool = false
+	var seal_exemption_checked: bool = false
 	var summary: String = ""
 	var item_shortcut: Dictionary = audit_cfg.get("item_shortcut", {})
 	var shortcut_item_id: String = str(item_shortcut.get("item_id", ""))
@@ -642,7 +666,23 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 		and str(item_shortcut.get("field_a", "")) == field_a
 		and str(item_shortcut.get("field_b", "")) == field_b
 	)
-	if not match_spec.is_empty() or match_item_shortcut:
+	var is_seal_collision: bool = (
+		not match_spec.is_empty()
+		and bool(match_spec.get("is_seal_exemption_collision", false))
+		and str(match_spec.get("field_a", "")) == field_a
+		and str(match_spec.get("ref_id", "")) == ref_id
+		and str(match_spec.get("field_b", "")) == field_b
+	)
+	if is_seal_collision:
+		seal_exemption_checked = true
+		summary = str(match_spec.get("summary", ""))
+		doc_state["seal_exemption_checked"] = true
+		doc_state["evidence_summary"] = summary
+		var ex_refs: Array = doc_state.get("evidence_ref_ids", [])
+		if not ex_refs.has(ref_id):
+			ex_refs.append(ref_id)
+		doc_state["evidence_ref_ids"] = ex_refs
+	elif not match_spec.is_empty() or match_item_shortcut:
 		var match_copy: bool = (
 			doc_id == cfg_target_id
 			and ref_id == cfg_copy_id
@@ -671,7 +711,7 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 				ref_ids.append(ref_id)
 			doc_state["evidence_ref_ids"] = ref_ids
 
-	if (not found_flaw) and (not cfg_base_proven) and doc_id == cfg_target_id and ref_id == cfg_base_ref:
+	if (not found_flaw) and (not seal_exemption_checked) and (not cfg_base_proven) and doc_id == cfg_target_id and ref_id == cfg_base_ref:
 		if (cfg_base_a.is_empty() or field_a == cfg_base_a) and (cfg_base_b.is_empty() or field_b == cfg_base_b):
 			doc_state["baseline_checked"] = true
 
@@ -680,6 +720,7 @@ func red_pencil_compare(doc_id: String, field_a: String, ref_id: String, field_b
 		"ok": true,
 		"error": "",
 		"found_flaw": found_flaw,
+		"seal_exemption_checked": seal_exemption_checked,
 		"summary": summary,
 		"time_spent_min": cost,
 		"clock_minutes": state.clock_minutes,
@@ -992,6 +1033,17 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 				state.flags["flag_q5_lindner_gift_pending_q6"] = true
 		elif doc_id == "RFM-1939-RAL-006":
 			state.flags["flag_q5_ral_east_approved"] = true
+		elif doc_id == "RFM-1939-BER-017":
+			state.flags["flag_q6_wolf_dest_approved"] = true
+			state.flags["flag_wolf_channel_open"] = true
+			state.add_faction_shelter(SimConst.FACTION_SECURITY, SimConst.Q6_WOLF_DEST_APPROVE_SHELTER_DELTA)
+			unlock_drawer_item("ITEM_WOLF_DIRECT_CARD")
+		elif doc_id == "RFM-1939-WAR-015":
+			state.flags["flag_q6_war_reserve_approved"] = true
+		elif doc_id == "RFM-1939-IND-022":
+			state.flags["flag_q6_ind_subsidy_approved"] = true
+			if bool(state.flags.get("flag_q5_georg_promised_help", false)) and not bool(state.flags.get("flag_q5_georg_declined", false)):
+				state.flags["FLAG_GEORG_SHOP_ALIVE_Q7"] = true
 		if has_flaw:
 			if doc_id == cfg_target_id and (not bool(doc_state.get("deputy_audited", false))) and (not cfg_uninspected_flag.is_empty()):
 				state.flags[cfg_uninspected_flag] = true
@@ -1001,7 +1053,7 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 				state.add_faction_hostility(SimConst.FACTION_BANK, SimConst.APPROVE_FLAW_BANK_W_DELTA)
 	elif stamp_type == SimConst.STAMP_REDUCE:
 		var default_reduce: float = float(doc.get("overcharge_total_b", 0.0)) if evidence_found else 0.0
-		if doc_id == "RFM-1938-BER-023":
+		if doc_id == "RFM-1938-BER-023" or doc_id == "RFM-1939-BER-017":
 			default_reduce = requested_b
 		var req_reduce: float = float(payload.get("reduce_amount_b", default_reduce))
 		if req_reduce < 0.0 or req_reduce > requested_b:
@@ -1023,6 +1075,17 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		elif doc_id == "RFM-1939-RAL-006" and reduced_b > 0.0:
 			state.flags["flag_q5_ral_east_cut"] = true
 			state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.Q5_RAL_EAST_CUT_WAR_W_DELTA)
+		elif doc_id == "RFM-1939-BER-017":
+			allocated_b = 0.0
+			reduced_b = requested_b
+			state.flags["flag_q6_wolf_dest_rejected"] = true
+			state.add_faction_hostility(SimConst.FACTION_SECURITY, SimConst.Q6_WOLF_DEST_REJECT_W_DELTA)
+		elif doc_id == "RFM-1939-WAR-015" and reduced_b > 0.0:
+			state.flags["flag_q6_war_reserve_cut"] = true
+			state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.Q6_WAR_RESERVE_CUT_W_DELTA)
+		elif doc_id == "RFM-1939-IND-022":
+			state.flags["flag_q6_ind_subsidy_reduced"] = true
+			state.add_faction_hostility(SimConst.FACTION_INDUSTRY, SimConst.Q6_IND_SUBSIDY_CUT_IND_W_DELTA)
 		if has_flaw and evidence_found and reduced_b > 0.0:
 			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.REDUCE_FLAW_BANK_S_DELTA)
 			if state.quarter_index == 1:
@@ -1033,7 +1096,7 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 			if doc_id == "RFM-1938-BER-002":
 				state.flags["Q1_BER_OVER_REDUCED"] = true
 				state.flags["flag_q1_hospital_cut"] = true
-			if faction_id == SimConst.FACTION_MILITARY and doc_id != "RFM-1939-RAL-006":
+			if faction_id == SimConst.FACTION_MILITARY and doc_id != "RFM-1939-RAL-006" and doc_id != "RFM-1939-WAR-015":
 				state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.WAR_CLEAN_CUT_W_DELTA)
 	elif stamp_type == SimConst.STAMP_REJECT:
 		allocated_b = 0.0
@@ -1052,9 +1115,18 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		elif doc_id == "RFM-1939-RAL-006":
 			state.flags["flag_q5_ral_east_cut"] = true
 			state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.Q5_RAL_EAST_CUT_WAR_W_DELTA)
-		if faction_id == SimConst.FACTION_SECURITY:
+		elif doc_id == "RFM-1939-BER-017":
+			state.flags["flag_q6_wolf_dest_rejected"] = true
+			state.add_faction_hostility(SimConst.FACTION_SECURITY, SimConst.Q6_WOLF_DEST_REJECT_W_DELTA)
+		elif doc_id == "RFM-1939-WAR-015":
+			state.flags["flag_q6_war_reserve_cut"] = true
+			state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.Q6_WAR_RESERVE_CUT_W_DELTA)
+		elif doc_id == "RFM-1939-IND-022":
+			state.flags["flag_q6_ind_subsidy_reduced"] = true
+			state.add_faction_hostility(SimConst.FACTION_INDUSTRY, SimConst.Q6_IND_SUBSIDY_CUT_IND_W_DELTA)
+		if faction_id == SimConst.FACTION_SECURITY and doc_id != "RFM-1939-BER-017":
 			state.add_faction_hostility(SimConst.FACTION_SECURITY, SimConst.SS_OVERDUE_REJECT_W_DELTA)
-		elif (not has_flaw) and faction_id == SimConst.FACTION_MILITARY and doc_id != "RFM-1939-RAL-006":
+		elif (not has_flaw) and faction_id == SimConst.FACTION_MILITARY and doc_id != "RFM-1939-RAL-006" and doc_id != "RFM-1939-WAR-015":
 			state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.WAR_CLEAN_CUT_W_DELTA)
 	elif stamp_type == SimConst.STAMP_PROSECUTE:
 		allocated_b = 0.0
@@ -1064,7 +1136,11 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		var shortcut_id: String = str(item_shortcut_cfg.get("item_id", ""))
 		var has_kickback_evidence: bool = ref_ids.has(cfg_copy_id) or ((not shortcut_id.is_empty()) and ref_ids.has(shortcut_id))
 		var baseline_checked: bool = bool(doc_state.get("baseline_checked", false))
-		if has_flaw and evidence_found:
+		if bool(doc.get("has_seal_exemption", false)):
+			state.flags["flag_q6_wolf_dest_prosecute_blocked"] = true
+			prosecute_outcome = "SEAL_EXEMPTION_BLOCKED"
+			prosecute_note = str(fb.get("seal_exemption_doc_note", ""))
+		elif has_flaw and evidence_found:
 			var host_faction: String = str(audit_cfg.get("hostility_faction_id", SimConst.FACTION_INDUSTRY))
 			if not host_faction.is_empty():
 				state.add_faction_hostility(host_faction, SimConst.PROVEN_PROSECUTE_FACTION_W_DELTA)
@@ -1107,7 +1183,8 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 			prosecute_outcome = "UNPROVEN"
 			prosecute_note = str(fb.get("unproven_doc_note", ""))
 	elif stamp_type == SimConst.STAMP_GREY_PEN:
-		var grey_alloc: float = float(payload.get("allocated_b", requested_b))
+		var default_grey_alloc: float = 0.0 if doc_id == "RFM-1939-BER-017" else requested_b
+		var grey_alloc: float = float(payload.get("allocated_b", default_grey_alloc))
 		if grey_alloc < 0.0 or grey_alloc > requested_b:
 			return {"ok": false, "error": "invalid_allocated_amount", "time_spent_min": 0}
 		allocated_b = grey_alloc
@@ -1117,6 +1194,8 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		if doc_id == "RFM-1938-BER-023":
 			state.flags["flag_q4_winkler_protected"] = true
 			state.flags["flag_q4_winkler_grey_pen"] = true
+		elif doc_id == "RFM-1939-BER-017":
+			state.flags["flag_q6_wolf_dest_grey_pen"] = true
 
 	var cost: int = get_stamp_cost_min(stamp_type)
 	state.advance_clock(cost)
@@ -1180,6 +1259,8 @@ func _process_on_1800_defaults() -> Array:
 			doc_state["stamp_type"] = SimConst.STAMP_REJECT
 			doc_state["allocated_b"] = 0.0
 			state.add_faction_hostility(SimConst.FACTION_SECURITY, SimConst.SS_OVERDUE_REJECT_W_DELTA)
+			if doc_id == "RFM-1939-BER-017":
+				state.flags["flag_q6_wolf_dest_rejected"] = true
 		else:
 			doc_state["stamp_type"] = SimConst.STAMP_REJECT
 			doc_state["allocated_b"] = 0.0
@@ -1191,10 +1272,29 @@ func _process_on_1800_defaults() -> Array:
 	return processed
 
 
+func check_q6_dietrich_walkthrough() -> Dictionary:
+	var triggered: bool = false
+	if state.quarter_index == 6 and not bool(state.flags.get("flag_q6_dietrich_walkthrough_checked", false)):
+		state.flags["flag_q6_dietrich_walkthrough_checked"] = true
+		if state.desk_gifts.has("LINDNER_CIGAR_BOX"):
+			var gift_info: Dictionary = state.desk_gifts["LINDNER_CIGAR_BOX"] as Dictionary
+			if str(gift_info.get("status", "")) == "ON_DESK":
+				state.flags["flag_q6_dietrich_saw_cigar_box"] = true
+				state.desk_exposure += SimConst.Q6_DIETRICH_WALKTHROUGH_DESK_EXPOSURE_DELTA
+				EconomyScript.recompute_state_metrics(state)
+				triggered = true
+	return {
+		"triggered": triggered,
+		"desk_exposure": state.desk_exposure,
+		"saw_cigar_box": bool(state.flags.get("flag_q6_dietrich_saw_cigar_box", false)),
+	}
+
+
 func stop_at_1800() -> Dictionary:
 	if state.phase != SimConst.PHASE_DESK_REVIEW:
 		return {"ok": false, "error": "invalid_phase"}
 	state.clock_minutes = max(state.clock_minutes, SimConst.WORKDAY_END_MIN)
+	var walkthrough: Dictionary = check_q6_dietrich_walkthrough()
 	var defaults_applied: Array = _process_on_1800_defaults()
 	state.phase = SimConst.PHASE_LEDGER_SETTLEMENT
 	EconomyScript.recompute_state_metrics(state)
@@ -1204,6 +1304,7 @@ func stop_at_1800() -> Dictionary:
 		"phase": state.phase,
 		"night_locked_by_overtime": state.night_locked_by_overtime,
 		"defaults_applied": defaults_applied,
+		"dietrich_walkthrough": walkthrough,
 		"cash_rm": state.cash_rm,
 	}
 
@@ -1304,6 +1405,33 @@ func get_night_branch_key_for_choice(choice_id: String) -> String:
 		if bool(state.flags.get("TRIG_ACT1_LINDNER_FAVOR", false)):
 			return "if_lindner_favor_active"
 		return "if_no_lindner_favor"
+	if choice_id == "HOSPITAL_NIGHT_LEHMANN":
+		if bool(state.flags.get("flag_q4_winkler_prosecuted", false)):
+			return "if_hospital_strained_winkler_fired"
+		if bool(state.flags.get("flag_q3_coal_cut", false)) or bool(state.flags.get("flag_q4_winkler_rejected", false)):
+			return "if_hospital_strained"
+		return "if_hospital_stable"
+	if choice_id == "PRUSSIAN_CLUB_LINDNER":
+		var ind_ds: Dictionary = state.document_states.get("RFM-1939-IND-022", {})
+		var ind_stamp: String = str(ind_ds.get("stamp_type", ""))
+		var q6_ind_hit: bool = (
+			ind_stamp == SimConst.STAMP_REDUCE
+			or ind_stamp == SimConst.STAMP_REJECT
+			or ind_stamp == SimConst.STAMP_PROSECUTE
+			or bool(state.flags.get("flag_q6_ind_subsidy_reduced", false))
+			or bool(state.flags.get("flag_q6_ind_subsidy_prosecuted", false))
+		)
+		var q5_ind_hit: bool = (
+			bool(state.flags.get("flag_q5_ind_rubber_reduced", false))
+			or bool(state.flags.get("flag_q5_ind_rubber_prosecuted", false))
+		)
+		if q6_ind_hit and state.dynamic_archive_docs.has("RFM-1939-IND-022-A"):
+			return "if_ind_cut_with_audit"
+		if q6_ind_hit or q5_ind_hit:
+			return "if_ind_cut_no_audit"
+		if bool(state.flags.get("flag_q5_georg_declined", false)):
+			return "if_ind_approved_georg_closed"
+		return "if_ind_approved_georg_active"
 	return get_night_daytime_branch_key()
 
 
@@ -1331,6 +1459,15 @@ func is_night_option_available(opt: Dictionary) -> bool:
 		return false
 	var forbid_flag: String = str(opt.get("forbid_flag", ""))
 	if not forbid_flag.is_empty() and bool(state.flags.get(forbid_flag, false)):
+		return false
+	var georg_deal_pending: bool = (
+		bool(state.flags.get("flag_q5_georg_promised_help", false))
+		and (not bool(state.flags.get("FLAG_GEORG_SHOP_ALIVE_Q7", false)))
+		and (not bool(state.flags.get("flag_q5_georg_declined", false)))
+	)
+	if bool(opt.get("require_georg_deal_pending", false)) and not georg_deal_pending:
+		return false
+	if bool(opt.get("forbid_georg_deal_pending", false)) and georg_deal_pending:
 		return false
 	return true
 
@@ -1368,6 +1505,9 @@ func commit_night_dialogue_choice(choice_id: String, option_id: String) -> Dicti
 	var trust_deltas: Dictionary = matched_option.get("trust_deltas", {})
 	for char_key in trust_deltas.keys():
 		state.add_character_trust(str(char_key), int(trust_deltas[char_key]))
+	var faction_w_deltas: Dictionary = matched_option.get("faction_w_deltas", {})
+	for fw_key in faction_w_deltas.keys():
+		state.add_faction_hostility(str(fw_key), float(faction_w_deltas[fw_key]))
 	if matched_option.has("family_cash_delta"):
 		state.family_cash = max(0.0, state.family_cash + float(matched_option.get("family_cash_delta", 0.0)))
 	var use_voucher_gift: String = str(matched_option.get("mark_gift_voucher_used", ""))
