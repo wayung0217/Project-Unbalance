@@ -169,8 +169,8 @@ func update_step(step_id: String, highlight_rect: Rect2, note_pos: Vector2, note
 			"panel",
 			ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.BRASS_PRIMARY, 2, 12, 6)
 		)
-		_portrait.custom_minimum_size = Vector2(56.0, 68.0)
-		_portrait.size = Vector2(56.0, 68.0)
+		_portrait.custom_minimum_size = Vector2(56.0, 62.0)
+		_portrait.size = Vector2(56.0, 62.0)
 		_content_col.add_theme_constant_override("separation", 2)
 		_skip_btn.custom_minimum_size = Vector2(96.0, 26.0)
 		_narrative_body_lbl.add_theme_constant_override("line_spacing", 3)
@@ -178,19 +178,24 @@ func update_step(step_id: String, highlight_rect: Rect2, note_pos: Vector2, note
 	else:
 		_note_panel.add_theme_stylebox_override(
 			"panel",
-			ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.BRASS_PRIMARY, 2, 16, 10)
+			ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.BRASS_PRIMARY, 2, 16, 8)
 		)
-		_portrait.custom_minimum_size = Vector2(72.0, 86.0)
-		_portrait.size = Vector2(72.0, 86.0)
-		_content_col.add_theme_constant_override("separation", 4)
-		_skip_btn.custom_minimum_size = Vector2(108.0, 32.0)
-		_narrative_body_lbl.add_theme_constant_override("line_spacing", 6)
-		ThemeScript.apply_label_style(_narrative_body_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
-	var min_h: float = 84.0 if compact else 104.0
+		_portrait.custom_minimum_size = Vector2(64.0, 72.0)
+		_portrait.size = Vector2(64.0, 72.0)
+		_content_col.add_theme_constant_override("separation", 3)
+		_skip_btn.custom_minimum_size = Vector2(104.0, 28.0)
+		_narrative_body_lbl.add_theme_constant_override("line_spacing", 4)
+		ThemeScript.apply_label_style(_narrative_body_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
+	var body_w: float = max(240.0, note_width - 140.0)
+	_narrative_body_lbl.custom_minimum_size = Vector2(body_w, 0.0)
+	_narrative_body_lbl.size = Vector2(body_w, 0.0)
+	var min_h: float = 76.0 if compact else 86.0
+	var max_h: float = 92.0 if compact else 104.0
 	_note_panel.custom_minimum_size = Vector2(note_width, min_h)
-	_note_panel.size = Vector2(note_width, min_h)
-	var min_sz: Vector2 = _note_panel.get_combined_minimum_size()
-	_note_panel.size = Vector2(note_width, max(min_h, min_sz.y))
+	var raw_h: float = _note_panel.get_combined_minimum_size().y
+	var final_h: float = min(108.0, clamp(raw_h, min_h, max_h))
+	_note_panel.custom_minimum_size = Vector2(note_width, final_h)
+	_note_panel.size = Vector2(note_width, final_h)
 	_note_panel.position = Vector2(
 		clamp(note_pos.x, 20.0, float(ThemeScript.VIEWPORT_WIDTH) - _note_panel.size.x - 20.0),
 		clamp(note_pos.y, 6.0, float(ThemeScript.VIEWPORT_HEIGHT) - _note_panel.size.y - 10.0)

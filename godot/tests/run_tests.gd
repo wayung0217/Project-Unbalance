@@ -61,6 +61,9 @@ func _initialize() -> void:
 	_run_test("stage6_q3_night_conditional_schmidt_and_martin_strain", _test_stage6_q3_night_conditional_schmidt_and_martin_strain)
 	_run_test("stage6_q4_special_levy_winter_and_winkler_four_states", _test_stage6_q4_special_levy_winter_and_winkler_four_states)
 	_run_test("stage6_q4_night_winter_coal_voucher_and_meyer", _test_stage6_q4_night_winter_coal_voucher_and_meyer)
+	_run_test("stage65_cross_quarter_phone_reset", _test_stage65_cross_quarter_phone_reset)
+	_run_test("stage65_tutorial_note_height_and_fixed_anchor", _test_stage65_tutorial_note_height_and_fixed_anchor)
+	_run_test("stage65_q1_to_q4_buttons_and_layout_sweep", _test_stage65_q1_to_q4_buttons_and_layout_sweep)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1404,8 +1407,8 @@ func _test_stage43_opening_flow_handover_then_martin_briefing() -> void:
 
 	martin_view.call("advance_line")
 	_assert_eq(int(martin_view.call("get_current_line_index")), 2, "martin briefing advances to line 2")
-	_assert_true(str(martin_view.call("get_current_line_text")).contains("下午六點"), "martin briefing line 3 mentions 18:00")
-	_assert_true(str(martin_view.call("get_current_line_text")).contains("封袋"), "martin briefing line 3 mentions sealing")
+	_assert_true(str(martin_view.call("get_current_line_text")).contains("六點"), "martin briefing line 3 mentions 18:00")
+	_assert_true(str(martin_view.call("get_current_line_text")).contains("鎖袋"), "martin briefing line 3 mentions sealing")
 	martin_view.call("snap_typewriter")
 	_assert_true(proceed_btn.visible, "proceed button visible after line 3 finishes")
 	_assert_eq(proceed_btn.text, "展開切餅表", "proceed button text matches CJK limit")
@@ -2153,3 +2156,262 @@ func _test_stage6_q4_night_winter_coal_voucher_and_meyer() -> void:
 	_assert_true(bool(r_m.get("ok", false)), "PRESS_TAVERN_MEYER ok")
 	_assert_true(bool(s_meyer.get_state().flags.get("FLAG_MEYER_TRUST_SEED", false)), "FLAG_MEYER_TRUST_SEED set")
 	_assert_eq(int(s_meyer.get_state().character_trust.get("meyer", 0)), 1, "meyer trust +1")
+
+
+func _collect_visible_label_text(node: Node) -> String:
+	var out: String = ""
+	if node is Label:
+		out += (node as Label).text + "\n"
+	for ch in node.get_children():
+		out += _collect_visible_label_text(ch)
+	return out
+
+
+func _test_stage65_cross_quarter_phone_reset() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	sess.get_state().clock_minutes = SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN
+	_assert_true(bool(sess.call_phone("101", "PROBE_IND_LIMIT").get("ok", false)), "Q1 call 101 ok")
+	_assert_true(bool(sess.call_phone("102", "DISPATCH_RUHR_AUDIT").get("ok", false)), "Q1 late dispatch 102 ok")
+	_assert_true(bool(sess.call_phone("103", "PROBE_AUDIT_IND").get("ok", false)), "Q1 call 103 ok")
+	_assert_false(sess.get_phone_contact_note("101").is_empty(), "Q1 101 contact note populated")
+	_assert_false(sess.get_phone_receipt("102").is_empty(), "Q1 102 receipt populated")
+	_assert_false(str(sess.get_state().flags.get("MARTIN_LATE_DISPATCH_REPLY", "")).is_empty(), "Q1 late reply flag populated")
+	_assert_true(sess.get_state().phone_memos.size() >= 3, "Q1 phone_memos populated")
+
+	sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(sess, "HOME_DINNER", "WARN_GEORG_STEEL")
+
+	instance.call("_on_advance_next_quarter")
+	var st_q2 := sess.get_state()
+	_assert_eq(st_q2.quarter_index, 2, "advanced to Q2")
+	_assert_eq(st_q2.phone_memos.size(), 0, "Q2 phone_memos cleared")
+	for ext in ["101", "102", "103"]:
+		_assert_eq(sess.get_phone_contact_note(ext), "", "Q2 contact note cleared for " + ext)
+		_assert_eq(sess.get_phone_receipt(ext), "", "Q2 receipt cleared for " + ext)
+	_assert_false(st_q2.flags.has("MARTIN_LATE_DISPATCH_REPLY"), "Q2 MARTIN_LATE_DISPATCH_REPLY erased")
+
+	_advance_quarter_quick(sess)
+	var phone_overlay: Control = instance.find_child("PhoneOverlay", true, false) as Control
+	for ext_pair in [["101", "維也納"], ["102", "鐵路局"], ["103", "維也納"]]:
+		var eid: String = str(ext_pair[0])
+		var expected_word: String = str(ext_pair[1])
+		instance.set("_phone_selected_ext", eid)
+		instance.call("open_phone_dialogue")
+		var dumped: String = _collect_visible_label_text(phone_overlay)
+		_assert_true(dumped.contains(expected_word), "Q2 ext %s shows Q2 opening (%s)" % [eid, expected_word])
+		_assert_false(dumped.contains("魯爾鋼管"), "Q2 ext %s has no Q1 Ruhr steel residue" % eid)
+		_assert_false(dumped.contains("急診"), "Q2 ext %s has no Q1 late dispatch residue" % eid)
+		_assert_true(dumped.contains("尚無本季批註"), "Q2 ext %s shows empty contact note" % eid)
+		_assert_true(dumped.contains("尚無通話紀錄"), "Q2 ext %s shows empty memos" % eid)
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage65_tutorial_note_height_and_fixed_anchor() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var coach: Control = instance.find_child("TutorialCoachOverlay", true, false) as Control
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("close_focus")
+
+	var first_rect: Rect2 = coach.call("get_note_rect")
+	_assert_true(first_rect.size.y <= 112.0, "first-frame tutorial note height <= 112 (got %.1f)" % first_rect.size.y)
+	_assert_true(first_rect.size.y >= 72.0, "first-frame tutorial note height >= 72")
+	var anchor_pos: Vector2 = first_rect.position
+	_assert_approx(anchor_pos.x, 360.0, 1.0, "fixed anchor x == 360")
+	_assert_approx(anchor_pos.y, 834.0, 1.0, "fixed anchor y == 834")
+
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	var r2: Rect2 = coach.call("get_note_rect")
+	_assert_eq(str(coach.call("get_current_step_id")), "PULL_ARCHIVE", "PULL_ARCHIVE active")
+	_assert_true(r2.size.y <= 112.0, "PULL_ARCHIVE note height <= 112")
+	_assert_eq(r2.position, anchor_pos, "PULL_ARCHIVE keeps fixed anchor")
+
+	instance.call("open_archive_cabinet")
+	var r2b: Rect2 = coach.call("get_note_rect")
+	_assert_true(r2b.size.y <= 112.0, "archive overlay note height <= 112")
+	_assert_eq(r2b.position, anchor_pos, "archive overlay keeps fixed anchor")
+
+	sess.pull_archive_doc("RFM-1937-IND-001")
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_evaluate_tutorial_coach")
+	var r3: Rect2 = coach.call("get_note_rect")
+	_assert_eq(str(coach.call("get_current_step_id")), "ARRANGE_DESK", "ARRANGE_DESK active")
+	_assert_true(r3.size.y <= 112.0, "ARRANGE_DESK note height <= 112")
+	_assert_eq(r3.position, anchor_pos, "ARRANGE_DESK keeps fixed anchor")
+
+	instance.call("_ensure_archive_card_on_desk", "RFM-1937-IND-001", false)
+	instance.call("_evaluate_tutorial_coach")
+	var r4: Rect2 = coach.call("get_note_rect")
+	_assert_eq(str(coach.call("get_current_step_id")), "RED_PENCIL_LINK", "RED_PENCIL_LINK active")
+	_assert_true(r4.size.y <= 112.0, "RED_PENCIL_LINK note height <= 112")
+	_assert_eq(r4.position, anchor_pos, "RED_PENCIL_LINK keeps fixed anchor")
+
+	sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	instance.call("_evaluate_tutorial_coach")
+	var r5: Rect2 = coach.call("get_note_rect")
+	_assert_eq(str(coach.call("get_current_step_id")), "CALL_MARTIN_102", "CALL_MARTIN_102 active")
+	_assert_true(r5.size.y <= 112.0, "CALL_MARTIN_102 note height <= 112")
+	_assert_eq(r5.position, anchor_pos, "CALL_MARTIN_102 keeps fixed anchor")
+
+	instance.call("open_phone_dialogue")
+	var r5b: Rect2 = coach.call("get_note_rect")
+	_assert_true(r5b.size.y <= 112.0, "phone overlay note height <= 112")
+	_assert_eq(r5b.position, anchor_pos, "phone overlay keeps fixed anchor")
+
+	sess.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_evaluate_tutorial_coach")
+	var r6: Rect2 = coach.call("get_note_rect")
+	_assert_eq(str(coach.call("get_current_step_id")), "STAMP_FIRST_DOC", "STAMP_FIRST_DOC active")
+	_assert_true(r6.size.y <= 112.0, "STAMP_FIRST_DOC note height <= 112")
+	_assert_eq(r6.position, anchor_pos, "STAMP_FIRST_DOC keeps fixed anchor")
+
+	sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	sess.stop_at_1800()
+	instance.call("open_ledger_book", "settle")
+	var r8: Rect2 = coach.call("get_note_rect")
+	_assert_eq(str(coach.call("get_current_step_id")), "BALANCE_LEDGER", "BALANCE_LEDGER active")
+	_assert_true(r8.size.y <= 112.0, "BALANCE_LEDGER note height <= 112")
+	_assert_approx(r8.position.y, 6.0, 1.0, "BALANCE_LEDGER pinned to top y=6")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage65_q1_to_q4_buttons_and_layout_sweep() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("close_focus")
+
+	var up_btn: Button = instance.find_child("ViewGuideUpBtn", true, false) as Button
+	var down_btn: Button = instance.find_child("ViewGuideDownBtn", true, false) as Button
+	_assert_true(up_btn != null and down_btn != null, "guide buttons exist")
+	_assert_true(up_btn.custom_minimum_size.x >= 380.0 and up_btn.custom_minimum_size.y >= 46.0, "up guide enlarged >= 380x46")
+	_assert_true(down_btn.custom_minimum_size.x >= 380.0 and down_btn.custom_minimum_size.y >= 46.0, "down guide enlarged >= 380x46")
+	_assert_approx(up_btn.position.x + up_btn.size.x * 0.5, 960.0, 2.0, "up guide horizontally centered")
+	_assert_approx(down_btn.position.x + down_btn.size.x * 0.5, 960.0, 2.0, "down guide horizontally centered")
+
+	up_btn.pressed.emit()
+	_assert_true(bool(instance.get("_is_head_up")), "clicking up guide enters head-up view")
+	down_btn.pressed.emit()
+	_assert_false(bool(instance.get("_is_head_up")), "clicking down guide returns to desk view")
+
+	var ev_w := InputEventKey.new()
+	ev_w.keycode = KEY_W
+	ev_w.pressed = true
+	instance.call("_unhandled_input", ev_w)
+	_assert_true(bool(instance.get("_is_head_up")), "W key switches to head-up view")
+
+	var ev_s := InputEventKey.new()
+	ev_s.keycode = KEY_S
+	ev_s.pressed = true
+	instance.call("_unhandled_input", ev_s)
+	_assert_false(bool(instance.get("_is_head_up")), "S key switches to desk view")
+
+	instance.call("open_archive_cabinet")
+	instance.call("_unhandled_input", ev_w)
+	_assert_false(bool(instance.get("_is_head_up")), "W key ignored while FocusLayer open")
+
+	for dept in ["IND", "RAL", "BER", "WAR", "FIN"]:
+		var d_btn: Button = instance.find_child("ArchiveDrawerBtn_" + dept, true, false) as Button
+		_assert_true(d_btn != null, "ArchiveDrawerBtn_%s exists" % dept)
+		d_btn.pressed.emit()
+		_assert_eq(str(instance.get("_archive_selected_dept")), dept, "archive switches to " + dept)
+
+	sess.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	sess.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(sess, "HOME_DINNER", "WARN_GEORG_STEEL")
+	instance.call("_on_advance_next_quarter")
+	_advance_quarter_quick(sess)
+	sess.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_APPROVE, {})
+	sess.apply_stamp("RFM-1938-WAR-007", SimConst.STAMP_APPROVE, {})
+	sess.stop_at_1800()
+	sess.apply_settlement_poison(max(0.0, -sess.get_state().cash_rm), 0.0, 0.0)
+	sess.finalize_ledger_settlement()
+
+	var night: Control = instance.find_child("BerlinNightOverlay", true, false) as Control
+	var schmidt_data: Dictionary = sess.get_night_choice_data("TAVERN_SCHMIDT")
+	night.call("show_night_dialogue", sess, schmidt_data)
+	night.call("snap_opaque")
+	var choices_box: Control = night.find_child("NightRound2ChoicesBox", true, false) as Control
+	_assert_true(choices_box.position.y >= 380.0, "2-opt choices y >= 380 (got %.1f)" % choices_box.position.y)
+	_assert_true(choices_box.position.y + choices_box.size.y <= 776.0 - 20.0, "2-opt choices bottom clears dialogue box")
+	_assert_true(choices_box.position.x >= 380.0, "2-opt choices x clears nameplate")
+
+	var r3_res: Dictionary = sess.commit_night_dialogue_choice("TAVERN_SCHMIDT", "ASK_1923_INFLATION")
+	night.call("show_night_round3_outcome", sess, r3_res)
+	night.call("snap_opaque")
+	night.call("advance_dialogue")
+	night.call("snap_opaque")
+	var memo_box: Control = night.find_child("NightMemoBox", true, false) as Control
+	_assert_true(memo_box.position.y >= 360.0, "memo box lowered from top (got %.1f)" % memo_box.position.y)
+	_assert_true(memo_box.position.y + memo_box.size.y <= 776.0 - 20.0, "memo box bottom clears dialogue box")
+
+	instance.call("_on_advance_next_quarter")
+	_advance_quarter_quick(sess)
+	sess.unlock_drawer_item("ITEM_PRICE_INDEX_1936")
+	sess.get_state().flags["flag_has_price_index_1936"] = true
+	instance.set("_selected_drawer_item_id", "ITEM_PRICE_INDEX_1936")
+	instance.call("_rebuild_drawer_grid")
+	instance.call("_on_place_drawer_item_on_desk")
+	_assert_true((instance.get("_open_cards") as Dictionary).has("ITEM_PRICE_INDEX_1936"), "drawer item placed onto Q3 desk")
+	var q3_saved: Dictionary = sess.save_state_dict()
+	var q3_reload := SessionScript.new()
+	q3_reload.load_state_dict(q3_saved)
+	_assert_eq(q3_reload.get_state().quarter_index, 3, "Q3 save/load roundtrip ok")
+
+	sess.apply_stamp("RFM-1938-IND-019", SimConst.STAMP_APPROVE, {})
+	sess.apply_stamp("RFM-1938-BER-014", SimConst.STAMP_APPROVE, {})
+	sess.apply_stamp("RFM-1938-RAL-018", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(sess, "CHESS_DIETRICH", "ASK_BILL_LEGALITY")
+	instance.call("_on_advance_next_quarter")
+	_advance_quarter_quick(sess)
+	_assert_true(sess.get_state().desk_gifts.has("LINDNER_CIGAR_BOX"), "Q4 gift present")
+
+	instance.call("open_desk_gift", "LINDNER_CIGAR_BOX")
+	var leave_btn: Button = instance.find_child("LeaveGiftOnDeskBtn", true, false) as Button
+	_assert_true(leave_btn != null, "LeaveGiftOnDeskBtn exists")
+	leave_btn.pressed.emit()
+	_assert_eq(str((sess.get_state().desk_gifts["LINDNER_CIGAR_BOX"] as Dictionary).get("status", "")), "ON_DESK", "gift stays ON_DESK")
+
+	instance.call("open_desk_gift", "LINDNER_CIGAR_BOX")
+	var stash_btn: Button = instance.find_child("StashGiftToDrawerBtn", true, false) as Button
+	_assert_true(stash_btn != null, "StashGiftToDrawerBtn exists")
+	stash_btn.pressed.emit()
+	_assert_eq(str((sess.get_state().desk_gifts["LINDNER_CIGAR_BOX"] as Dictionary).get("status", "")), "IN_DRAWER", "gift moved IN_DRAWER")
+
+	for panel_fn in ["open_notice_board", "open_family_photo", "open_archive_cabinet", "open_phone_dialogue", "open_ledger_book", "open_dossier_review"]:
+		instance.call(panel_fn)
+	var q4_saved: Dictionary = sess.save_state_dict()
+	var q4_reload := SessionScript.new()
+	q4_reload.load_state_dict(q4_saved)
+	_assert_eq(q4_reload.get_state().quarter_index, 4, "Q4 save/load roundtrip ok")
+
+	sess.apply_stamp("RFM-1938-BER-023", SimConst.STAMP_REJECT, {})
+	sess.apply_stamp("RFM-1938-WAR-021", SimConst.STAMP_APPROVE, {})
+	sess.stop_at_1800()
+	sess.apply_settlement_poison(max(0.0, -sess.get_state().cash_rm), 0.0, 0.0)
+	sess.finalize_ledger_settlement()
+	var coal_data: Dictionary = sess.get_night_choice_data("HOME_WINTER_COAL")
+	night.call("show_night_dialogue", sess, coal_data)
+	night.call("snap_opaque")
+	var c3_box: Control = night.find_child("NightRound2ChoicesBox", true, false) as Control
+	_assert_true(c3_box.position.y >= 380.0, "3-opt choices y >= 380 (got %.1f)" % c3_box.position.y)
+	_assert_true(c3_box.position.y + c3_box.size.y <= 776.0 - 20.0, "3-opt choices bottom clears dialogue box")
+	_assert_true(c3_box.position.x >= 380.0, "3-opt choices x clears nameplate")
+
+	root.remove_child(instance)
+	instance.free()

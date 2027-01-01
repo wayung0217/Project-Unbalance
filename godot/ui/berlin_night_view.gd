@@ -142,18 +142,18 @@ func _build_rpg_stage() -> void:
 
 	_dialogue_choices_box = VBoxContainer.new()
 	_dialogue_choices_box.name = "NightRound2ChoicesBox"
-	_dialogue_choices_box.position = Vector2(360.0, 96.0)
-	_dialogue_choices_box.custom_minimum_size = Vector2(1200.0, 0.0)
-	_dialogue_choices_box.size = Vector2(1200.0, 140.0)
+	_dialogue_choices_box.position = Vector2(440.0, 616.0)
+	_dialogue_choices_box.custom_minimum_size = Vector2(1080.0, 0.0)
+	_dialogue_choices_box.size = Vector2(1080.0, 134.0)
 	_dialogue_choices_box.add_theme_constant_override("separation", 10)
 	_dialogue_choices_box.visible = false
 	_rpg_stage.add_child(_dialogue_choices_box)
 
 	_memo_panel = PanelContainer.new()
 	_memo_panel.name = "NightMemoBox"
-	_memo_panel.position = Vector2(340.0, 96.0)
-	_memo_panel.custom_minimum_size = Vector2(1240.0, 0.0)
-	_memo_panel.size = Vector2(1240.0, 120.0)
+	_memo_panel.position = Vector2(440.0, 560.0)
+	_memo_panel.custom_minimum_size = Vector2(1080.0, 140.0)
+	_memo_panel.size = Vector2(1080.0, 140.0)
 	_memo_panel.visible = false
 	_memo_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_MEMO_BG, ThemeScript.BRASS_PRIMARY, 2, 26, 14))
 	_rpg_stage.add_child(_memo_panel)
@@ -164,6 +164,9 @@ func _build_rpg_stage() -> void:
 
 	_narrative_memo_lbl = Label.new()
 	_narrative_memo_lbl.name = "narrative_memo_lbl"
+	_narrative_memo_lbl.custom_minimum_size = Vector2(1024.0, 0.0)
+	_narrative_memo_lbl.size = Vector2(1024.0, 0.0)
+	_narrative_memo_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_narrative_memo_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_narrative_memo_lbl.add_theme_constant_override("line_spacing", 6)
 	ThemeScript.apply_label_style(_narrative_memo_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
@@ -531,12 +534,57 @@ func advance_dialogue() -> void:
 			_reveal_round3_memo()
 
 
+func _position_dialogue_choices_box(option_count: int = -1) -> void:
+	if _dialogue_choices_box == null:
+		return
+	var count: int = option_count if option_count >= 0 else _dialogue_choices_box.get_child_count()
+	for ch in _dialogue_choices_box.get_children():
+		if ch is Control:
+			(ch as Control).custom_minimum_size.x = 1080.0
+			(ch as Control).size.x = 1080.0
+	var est_h: float = float(count) * 62.0 + float(max(0, count - 1)) * 10.0
+	var measured_h: float = _dialogue_choices_box.get_combined_minimum_size().y
+	var bottom_y: float = DIALOGUE_BOX_Y - 26.0
+	var box_h: float = clamp(max(est_h, measured_h), 56.0, bottom_y - 480.0)
+	var target_y: float = clamp(bottom_y - box_h, 480.0, 680.0)
+	_dialogue_choices_box.size = Vector2(1080.0, box_h)
+	_dialogue_choices_box.position = Vector2(440.0, target_y)
+
+
+func _position_memo_panel() -> void:
+	if _memo_panel == null:
+		return
+	var text_w: float = 1024.0
+	var text_h: float = 56.0
+	if _narrative_memo_lbl != null:
+		var lbl_font: Font = _narrative_memo_lbl.get_theme_font("font")
+		if lbl_font != null:
+			var sz: Vector2 = lbl_font.get_multiline_string_size(
+				_narrative_memo_lbl.text,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				text_w,
+				ThemeScript.FONT_BODY
+			)
+			var extra_lines: int = max(0, int(ceil(sz.y / float(ThemeScript.FONT_BODY + 6))) - 1)
+			text_h = max(36.0, sz.y + float(extra_lines) * 6.0)
+		_narrative_memo_lbl.custom_minimum_size = Vector2(text_w, text_h)
+		_narrative_memo_lbl.size = Vector2(text_w, text_h)
+	var btn_h: float = 60.0 if (_archive_btn != null and _archive_btn.visible) else 0.0
+	var bottom_y: float = DIALOGUE_BOX_Y - 36.0
+	var box_h: float = clamp(28.0 + text_h + btn_h, 136.0, bottom_y - 420.0)
+	_memo_panel.custom_minimum_size = Vector2(1080.0, box_h)
+	_memo_panel.size = Vector2(1080.0, box_h)
+	_memo_panel.position = Vector2(440.0, bottom_y - box_h)
+
+
 func _reveal_round2_choices() -> void:
 	_beat_stage = BeatStage.ROUND2_CHOICES
+	_position_dialogue_choices_box()
 	_dialogue_choices_box.visible = true
 	_memo_panel.visible = false
 	_archive_btn.visible = false
 	_continue_indicator.visible = false
+	call_deferred("_position_dialogue_choices_box")
 
 
 func _reveal_round3_memo() -> void:
@@ -546,8 +594,10 @@ func _reveal_round3_memo() -> void:
 	_continue_indicator.visible = false
 	if not _pending_memo_text.is_empty():
 		_narrative_memo_lbl.text = "當晚記要：%s" % _pending_memo_text
-	_memo_panel.visible = true
 	_archive_btn.visible = true
+	_position_memo_panel()
+	_memo_panel.visible = true
+	call_deferred("_position_memo_panel")
 
 
 func show_night_choices(session: SessionScript) -> void:
@@ -637,12 +687,15 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 	_scene_title_lbl.text = str(choice_data.get("title", "柏林之夜"))
 
 	for child in _dialogue_choices_box.get_children():
+		_dialogue_choices_box.remove_child(child)
 		child.queue_free()
 
+	var option_count: int = 0
 	for opt in choice_data.get("round2_options", []):
 		var opt_dict: Dictionary = opt as Dictionary
 		if not session.is_night_option_available(opt_dict):
 			continue
+		option_count += 1
 		var opt_id: String = str(opt_dict.get("option_id", ""))
 		var opt_label: String = str(opt_dict.get("label", ""))
 		var choice_opt_btn := Button.new()
@@ -675,6 +728,7 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 		)
 		choice_opt_btn.pressed.connect(func() -> void: _on_round2_option_pressed(_active_choice_id, opt_id))
 		_dialogue_choices_box.add_child(choice_opt_btn)
+	_position_dialogue_choices_box(option_count)
 
 	_script_queue.clear()
 	var opening: Dictionary = choice_data.get("round1_opening", {})

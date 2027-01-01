@@ -289,6 +289,16 @@ func _setup_initial_state() -> void:
 	state.drawer_items.clear()
 	for item_entry in quarter_data.get("drawer_items", []):
 		unlock_drawer_item(str(item_entry.get("item_id", "")))
+	state.phone_memos.clear()
+	var transient_phone_keys: Array[String] = []
+	for raw_k in state.flags.keys():
+		var k: String = str(raw_k)
+		if k.begins_with("PHONE_NOTE_") or k.begins_with("PHONE_RECEIPT_"):
+			transient_phone_keys.append(k)
+	for tk in transient_phone_keys:
+		state.flags.erase(tk)
+	state.flags.erase("MARTIN_LATE_DISPATCH_REPLY")
+
 	_reset_doc_and_archive_state()
 	EconomyScript.recompute_state_metrics(state)
 
@@ -344,6 +354,16 @@ func advance_to_next_quarter() -> Dictionary:
 				"status": "ON_DESK",
 				"voucher_used": false,
 			}
+
+	state.phone_memos.clear()
+	var transient_phone_keys: Array[String] = []
+	for raw_k in state.flags.keys():
+		var k: String = str(raw_k)
+		if k.begins_with("PHONE_NOTE_") or k.begins_with("PHONE_RECEIPT_"):
+			transient_phone_keys.append(k)
+	for tk in transient_phone_keys:
+		state.flags.erase(tk)
+	state.flags.erase("MARTIN_LATE_DISPATCH_REPLY")
 
 	_reset_doc_and_archive_state()
 	EconomyScript.recompute_state_metrics(state)

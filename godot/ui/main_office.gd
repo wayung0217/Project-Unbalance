@@ -24,6 +24,9 @@ var _desk_backdrop: PropsScript.DeskBackdropCanvas
 var _focus_layer: Control
 var _view_guide_up_btn: Button
 var _view_guide_down_btn: Button
+var _guide_up_box: StyleBoxFlat
+var _guide_down_box: StyleBoxFlat
+var _guide_pulse_time: float = 0.0
 var _esc_menu_btn: Button
 
 var _window_prop: PropsScript.TallWindowProp
@@ -353,41 +356,81 @@ func _build_world_host() -> void:
 func _build_guide_bars() -> void:
 	_view_guide_up_btn = Button.new()
 	_view_guide_up_btn.name = "ViewGuideUpBtn"
-	_view_guide_up_btn.text = "▲ 抬頭看牆面"
-	_view_guide_up_btn.position = Vector2(840.0, 14.0)
-	_view_guide_up_btn.custom_minimum_size = Vector2(240.0, 38.0)
+	_view_guide_up_btn.text = ""
+	_view_guide_up_btn.custom_minimum_size = Vector2(380.0, 46.0)
+	_view_guide_up_btn.size = Vector2(380.0, 46.0)
+	_view_guide_up_btn.position = Vector2((float(ThemeScript.VIEWPORT_WIDTH) - 380.0) * 0.5, 14.0)
 	_view_guide_up_btn.z_index = 25
+	_view_guide_up_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	ThemeScript.apply_button_style(
 		_view_guide_up_btn,
-		Color(0.17, 0.12, 0.10, 0.84),
+		ThemeScript.BG_WALNUT_DARK,
 		ThemeScript.BG_WALNUT_MID,
-		ThemeScript.BRASS_PRIMARY,
+		ThemeScript.BRASS_HOVER,
 		ThemeScript.BRASS_HOVER,
 		ThemeScript.FONT_META,
-		1,
+		2,
 		16,
-		4
+		6
 	)
+	_guide_up_box = ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_HOVER, 2, 16, 6)
+	_view_guide_up_btn.add_theme_stylebox_override("normal", _guide_up_box)
+	var up_row := HBoxContainer.new()
+	up_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	up_row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	up_row.add_theme_constant_override("separation", 12)
+	up_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view_guide_up_btn.add_child(up_row)
+	var up_main_lbl := Label.new()
+	up_main_lbl.text = "▲ 抬頭看牆面"
+	up_main_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(up_main_lbl, ThemeScript.FONT_META, ThemeScript.BRASS_HOVER, false, true)
+	up_row.add_child(up_main_lbl)
+	var up_sub_lbl := Label.new()
+	up_sub_lbl.text = "卷宗櫃・掛鐘・通告欄"
+	up_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(up_sub_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
+	up_row.add_child(up_sub_lbl)
 	_view_guide_up_btn.pressed.connect(func() -> void: set_camera_view(true))
 	add_child(_view_guide_up_btn)
 
 	_view_guide_down_btn = Button.new()
 	_view_guide_down_btn.name = "ViewGuideDownBtn"
-	_view_guide_down_btn.text = "▼ 低頭看桌面"
-	_view_guide_down_btn.position = Vector2(840.0, 1028.0)
-	_view_guide_down_btn.custom_minimum_size = Vector2(240.0, 38.0)
+	_view_guide_down_btn.text = ""
+	_view_guide_down_btn.custom_minimum_size = Vector2(380.0, 46.0)
+	_view_guide_down_btn.size = Vector2(380.0, 46.0)
+	_view_guide_down_btn.position = Vector2((float(ThemeScript.VIEWPORT_WIDTH) - 380.0) * 0.5, 1020.0)
 	_view_guide_down_btn.z_index = 25
+	_view_guide_down_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	ThemeScript.apply_button_style(
 		_view_guide_down_btn,
-		Color(0.17, 0.12, 0.10, 0.84),
+		ThemeScript.BG_WALNUT_DARK,
 		ThemeScript.BG_WALNUT_MID,
-		ThemeScript.BRASS_PRIMARY,
+		ThemeScript.BRASS_HOVER,
 		ThemeScript.BRASS_HOVER,
 		ThemeScript.FONT_META,
-		1,
+		2,
 		16,
-		4
+		6
 	)
+	_guide_down_box = ThemeScript.make_box(ThemeScript.BG_WALNUT_DARK, ThemeScript.BRASS_HOVER, 2, 16, 6)
+	_view_guide_down_btn.add_theme_stylebox_override("normal", _guide_down_box)
+	var down_row := HBoxContainer.new()
+	down_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	down_row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	down_row.add_theme_constant_override("separation", 12)
+	down_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view_guide_down_btn.add_child(down_row)
+	var down_main_lbl := Label.new()
+	down_main_lbl.text = "▼ 低頭回案頭"
+	down_main_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(down_main_lbl, ThemeScript.FONT_META, ThemeScript.BRASS_HOVER, false, true)
+	down_row.add_child(down_main_lbl)
+	var down_sub_lbl := Label.new()
+	down_sub_lbl.text = "公文・電話・總務帳簿"
+	down_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(down_sub_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
+	down_row.add_child(down_sub_lbl)
 	_view_guide_down_btn.pressed.connect(func() -> void: set_camera_view(false))
 	add_child(_view_guide_down_btn)
 
@@ -475,8 +518,21 @@ func set_camera_view(head_up: bool, instant: bool = false) -> void:
 	_evaluate_tutorial_coach()
 
 
+func _process(delta: float) -> void:
+	var save_vis: bool = (_save_load_overlay != null and _save_load_overlay.visible)
+	if (not _focus_open) and (not _sys_menu_open) and (not save_vis):
+		_guide_pulse_time += delta * 2.2
+		var pulse: float = 0.5 + 0.5 * sin(_guide_pulse_time)
+		var border_col: Color = ThemeScript.BRASS_PRIMARY.lerp(ThemeScript.BRASS_HOVER.lightened(0.22), pulse)
+		if _guide_up_box != null and _view_guide_up_btn != null and _view_guide_up_btn.visible:
+			_guide_up_box.border_color = border_col
+		if _guide_down_box != null and _view_guide_down_btn != null and _view_guide_down_btn.visible:
+			_guide_down_box.border_color = border_col
+
+
 func _update_guide_bars() -> void:
-	var show_guides: bool = (not _focus_open) and (not _sys_menu_open)
+	var save_vis: bool = (_save_load_overlay != null and _save_load_overlay.visible)
+	var show_guides: bool = (not _focus_open) and (not _sys_menu_open) and (not save_vis)
 	if _view_guide_up_btn != null:
 		_view_guide_up_btn.visible = show_guides and (not _is_head_up)
 	if _view_guide_down_btn != null:
@@ -496,14 +552,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle_system_menu()
 			get_viewport().set_input_as_handled()
 			return
-		if (not _focus_open) and (not _sys_menu_open):
+		var save_vis: bool = (_save_load_overlay != null and _save_load_overlay.visible)
+		if (not _focus_open) and (not _sys_menu_open) and (not save_vis):
 			if ke.keycode == KEY_W or ke.keycode == KEY_UP:
 				set_camera_view(true)
 				get_viewport().set_input_as_handled()
 			elif ke.keycode == KEY_S or ke.keycode == KEY_DOWN:
 				set_camera_view(false)
 				get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.pressed and (not _focus_open) and (not _sys_menu_open):
+	elif event is InputEventMouseButton and event.pressed and (not _focus_open) and (not _sys_menu_open) and not (_save_load_overlay != null and _save_load_overlay.visible):
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			set_camera_view(true)
@@ -592,10 +649,10 @@ func _evaluate_tutorial_coach() -> void:
 		return
 	if st.phase == SimConst.PHASE_LEDGER_SETTLEMENT:
 		if _ledger_overlay != null and _ledger_overlay.visible:
-			_tutorial_coach.update_step("BALANCE_LEDGER", Rect2(), Vector2(170.0, 6.0), 1200.0, true)
+			_tutorial_coach.update_step("BALANCE_LEDGER", Rect2(), Vector2(360.0, 6.0), 1200.0, true)
 		elif not _focus_open:
 			var l_rect: Rect2 = _ledger_prop.get_global_rect() if _ledger_prop != null else Rect2()
-			_tutorial_coach.update_step("BALANCE_LEDGER", l_rect, Vector2(60.0, 82.0), 980.0, false)
+			_tutorial_coach.update_step("BALANCE_LEDGER", l_rect, Vector2(360.0, 834.0), 1120.0, true)
 		else:
 			_tutorial_coach.hide_coach()
 		return
@@ -619,9 +676,11 @@ func _evaluate_tutorial_coach() -> void:
 
 	var step_id: String = ""
 	var hl_rect := Rect2()
-	var note_pos := Vector2(36.0, 816.0)
-	var note_w: float = 1080.0
-	var use_compact: bool = false
+	const FIXED_TUTORIAL_POS := Vector2(360.0, 834.0)
+	const FIXED_TUTORIAL_WIDTH: float = 1120.0
+	var note_pos := FIXED_TUTORIAL_POS
+	var note_w: float = FIXED_TUTORIAL_WIDTH
+	var use_compact: bool = true
 
 	if not ind_stamped:
 		if not base_pulled and not ind_opened:
@@ -629,44 +688,28 @@ func _evaluate_tutorial_coach() -> void:
 			if _dossier_overlay.visible:
 				var btn1 := _dossier_doc_btns_box.find_child("OpenDocBtn_RFM-1938-IND-004", true, false) as Control
 				hl_rect = btn1.get_global_rect() if btn1 != null else Rect2()
-				note_pos = Vector2(36.0, 818.0)
-				use_compact = true
 			elif not _focus_open and not _is_head_up:
 				hl_rect = _pending_tray_prop.get_global_rect() if _pending_tray_prop != null else Rect2()
-				note_pos = Vector2(880.0, 76.0)
-				note_w = 880.0
 			elif not _focus_open and _is_head_up:
 				hl_rect = _view_guide_down_btn.get_global_rect() if _view_guide_down_btn != null else Rect2()
-				note_pos = Vector2(56.0, 848.0)
-				note_w = 760.0
 		elif not base_pulled and ind_opened:
 			step_id = "PULL_ARCHIVE"
 			if _archive_overlay.visible:
 				var pull_btn := _archive_list_box.find_child("PullArchiveBtn_RFM-1937-IND-001", true, false) as Control
 				hl_rect = pull_btn.get_global_rect() if pull_btn != null else Rect2()
-				note_pos = Vector2(450.0, 836.0)
-				note_w = 1020.0
 			elif _dossier_overlay.visible:
 				var cab_btn := _dossier_overlay.find_child("OpenCabinetFromDeskBtn", true, false) as Control
 				hl_rect = cab_btn.get_global_rect() if cab_btn != null else Rect2()
-				note_pos = Vector2(36.0, 818.0)
-				note_w = 1140.0
-				use_compact = true
 			elif not _focus_open and _is_head_up:
 				hl_rect = _archive_prop.get_global_rect() if _archive_prop != null else Rect2()
-				note_pos = Vector2(56.0, 848.0)
 			elif not _focus_open and not _is_head_up:
 				hl_rect = _view_guide_up_btn.get_global_rect() if _view_guide_up_btn != null else Rect2()
-				note_pos = Vector2(880.0, 76.0)
-				note_w = 880.0
 		elif base_pulled and (_is_head_up and not _focus_open or not _dossier_overlay.visible or not ind_opened or not base_opened):
 			if _phone_overlay.visible:
 				if ind_evidence and not called_102:
 					step_id = "CALL_MARTIN_102"
 					var ext_btn := _phone_overlay.find_child("ExtBtn_102", true, false) as Control
 					hl_rect = ext_btn.get_global_rect() if ext_btn != null else Rect2()
-					note_pos = Vector2(460.0, 882.0)
-					note_w = 1000.0
 				else:
 					_tutorial_coach.hide_coach()
 					return
@@ -674,58 +717,34 @@ func _evaluate_tutorial_coach() -> void:
 				step_id = "ARRANGE_DESK"
 				if _is_head_up and not _focus_open:
 					hl_rect = _view_guide_down_btn.get_global_rect() if _view_guide_down_btn != null else Rect2()
-					note_pos = Vector2(56.0, 848.0)
-					note_w = 760.0
 				elif not _focus_open:
 					hl_rect = _pending_tray_prop.get_global_rect() if _pending_tray_prop != null else Rect2()
-					note_pos = Vector2(880.0, 76.0)
-					note_w = 880.0
 				else:
 					var ob := _dossier_doc_btns_box.find_child("OpenDocBtn_RFM-1938-IND-004", true, false) as Control
 					hl_rect = ob.get_global_rect() if ob != null else Rect2()
-					note_pos = Vector2(36.0, 818.0)
-					use_compact = true
 		elif not ind_evidence:
 			step_id = "RED_PENCIL_LINK"
 			hl_rect = _red_pencil_btn.get_global_rect() if (_red_pencil_btn != null and _stamp_dock.visible) else Rect2()
-			note_pos = Vector2(36.0, 818.0)
-			note_w = 1140.0
-			use_compact = true
 		elif not called_102:
 			step_id = "CALL_MARTIN_102"
 			if _phone_overlay.visible:
 				var ext_btn2 := _phone_overlay.find_child("ExtBtn_102", true, false) as Control
 				hl_rect = ext_btn2.get_global_rect() if ext_btn2 != null else Rect2()
-				note_pos = Vector2(460.0, 882.0)
-				note_w = 1000.0
 			elif not _focus_open and not _is_head_up:
 				hl_rect = _phone_prop.get_global_rect() if _phone_prop != null else Rect2()
-				note_pos = Vector2(880.0, 76.0)
-				note_w = 880.0
 			else:
 				var back_btn := _dossier_overlay.find_child("BackToOfficeBtn", true, false) as Control
 				hl_rect = back_btn.get_global_rect() if back_btn != null else Rect2()
-				note_pos = Vector2(36.0, 818.0)
-				note_w = 1140.0
-				use_compact = true
 		else:
 			step_id = "STAMP_FIRST_DOC"
 			hl_rect = _stamp_dock.get_global_rect() if _stamp_dock.visible else Rect2()
-			note_pos = Vector2(36.0, 818.0)
-			note_w = 1140.0
-			use_compact = true
 	elif not ber_stamped:
 		step_id = "REVIEW_CLEAN_DOC"
 		if _dossier_overlay.visible:
 			var ber_btn := _dossier_doc_btns_box.find_child("OpenDocBtn_RFM-1938-BER-002", true, false) as Control
 			hl_rect = ber_btn.get_global_rect() if ber_btn != null else Rect2()
-			note_pos = Vector2(36.0, 818.0)
-			note_w = 1140.0
-			use_compact = true
 		elif not _focus_open and not _is_head_up:
 			hl_rect = _pending_tray_prop.get_global_rect() if _pending_tray_prop != null else Rect2()
-			note_pos = Vector2(880.0, 76.0)
-			note_w = 880.0
 		else:
 			_tutorial_coach.hide_coach()
 			return
@@ -1577,9 +1596,16 @@ func _build_phone_overlay() -> void:
 	_phone_overlay.visible = false
 	_focus_layer.add_child(_phone_overlay)
 
+	var phone_margin := MarginContainer.new()
+	phone_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	phone_margin.add_theme_constant_override("margin_top", 24)
+	phone_margin.add_theme_constant_override("margin_bottom", 148)
+	_phone_overlay.add_child(phone_margin)
+
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_phone_overlay.add_child(center)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	phone_margin.add_child(center)
 
 	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
 		ThemeScript.PAPER_LEDGER,
@@ -1587,9 +1613,9 @@ func _build_phone_overlay() -> void:
 		ThemeScript.BRASS_PRIMARY,
 		8,
 		28,
-		22
+		20
 	)
-	frame[0].custom_minimum_size = Vector2(1420, 680)
+	frame[0].custom_minimum_size = Vector2(1420, 640)
 	center.add_child(frame[0])
 
 	var root_vbox := VBoxContainer.new()
