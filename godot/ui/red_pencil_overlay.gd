@@ -328,5 +328,5 @@ func _draw() -> void:
 		col.a = _miss_alpha
 		var box := Rect2(_miss_pos - Vector2(18.0, 18.0), Vector2(36.0, 36.0))
 		draw_rect(box, col, false, 2.0)
-		var font: Font = ThemeDB.fallback_font
+		var font: Font = ThemeScript.get_serif_bold_font()
 		draw_string(font, _miss_pos + Vector2(-6.0, 8.0), "？", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)

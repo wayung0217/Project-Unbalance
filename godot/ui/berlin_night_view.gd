@@ -14,32 +14,59 @@ const PropsScript = preload("res://ui/office_props.gd")
 const NIGHT_FRAME_BG := Color("#E7DABF")
 const NIGHT_PAPER_BG := Color("#EFE5CE")
 const NIGHT_MEMO_BG := Color("#E8D8B0")
-const NIGHT_PLAYER_BG := Color("#DFD1B4")
 const NIGHT_OUTER_BORDER := Color("#231914")
-const NIGHT_LAMP_WASH := Color(0.11, 0.08, 0.06, 0.84)
+const NIGHT_LAMP_WASH := Color(0.11, 0.08, 0.06, 0.86)
+const RPG_BOX_BG := Color(0.15, 0.11, 0.082, 0.91)
+const RPG_PLATE_BG := Color(0.19, 0.138, 0.102, 0.96)
+const RPG_OPTION_BG := Color(0.17, 0.125, 0.095, 0.92)
+const RPG_OPTION_HOVER := Color(0.27, 0.196, 0.140, 0.96)
 
+const TYPEWRITER_CHARS_PER_SEC: float = 28.0
+const CONTINUE_BLINK_SPEED: float = 3.6
+const PORTRAIT_SIZE := Vector2(360.0, 432.0)
+const DIALOGUE_BOX_Y: float = 776.0
+const DIALOGUE_BOX_H: float = 264.0
+
+enum BeatStage {
+	IDLE,
+	ROUND1_LINES,
+	ROUND2_CHOICES,
+	ROUND3_LINES,
+	ROUND3_DONE,
+}
+
+var _center_overlay: CenterContainer
 var _outer_frame: PanelContainer
 var _story_title_lbl: Label
 var _story_sub_lbl: Label
 var _content_stack: VBoxContainer
 var _choices_box: VBoxContainer
-var _story_box: VBoxContainer
-var _dialogue_portrait: PropsScript.PortraitSilhouette
-var _dialogue_speaker_lbl: Label
-var _dialogue_role_lbl: Label
-var _dialogue_scroll: ScrollContainer
-var _dialogue_history_box: VBoxContainer
-var _dialogue_choices_box: VBoxContainer
-var _memo_panel: PanelContainer
-var _narrative_memo_lbl: Label
-var _archive_btn: Button
 var _receipt_box: VBoxContainer
 var _receipt_banner_lbl: Label
 var _receipt_memo_panel: PanelContainer
 var _receipt_memo_lbl: Label
 var _receipt_docs_box: VBoxContainer
 var _receipt_metrics_box: VBoxContainer
+
+var _rpg_stage: Control
+var _scene_backdrop: PropsScript.NightSceneBackdrop
+var _scene_title_pill: PanelContainer
+var _scene_title_lbl: Label
+var _portrait_anchor: Control
+var _dialogue_portrait: PropsScript.PortraitSilhouette
+var _dialogue_choices_box: VBoxContainer
+var _memo_panel: PanelContainer
+var _narrative_memo_lbl: Label
+var _archive_btn: Button
+var _dialogue_box: PanelContainer
+var _nameplate_panel: PanelContainer
+var _dialogue_speaker_lbl: Label
+var _dialogue_role_lbl: Label
+var _dialogue_text_lbl: Label
+var _continue_indicator: Label
+
 var _fade_tween: Tween
+var _portrait_tween: Tween
 
 var _cached_session: SessionScript = null
 var _active_choice_id: String = ""
@@ -49,7 +76,14 @@ var _current_speaker_role: String = ""
 var _current_portrait_variant: String = ""
 var _showing_dialogue: bool = false
 var _dialogue_completed: bool = false
-var _scroll_bottom_frames: int = 0
+var _beat_stage: int = BeatStage.IDLE
+var _script_queue: Array = []
+var _script_index: int = 0
+var _active_full_text: String = ""
+var _type_progress: float = 0.0
+var _is_typing: bool = false
+var _blink_time: float = 0.0
+var _pending_memo_text: String = ""
 
 
 func _init() -> void:
@@ -57,13 +91,162 @@ func _init() -> void:
 	color = NIGHT_LAMP_WASH
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
-	_build_ui()
+	_build_rpg_stage()
+	_build_card_shell()
 
 
-func _build_ui() -> void:
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+func _build_rpg_stage() -> void:
+	_rpg_stage = Control.new()
+	_rpg_stage.name = "BerlinNightRpgStage"
+	_rpg_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rpg_stage.visible = false
+	add_child(_rpg_stage)
+
+	_scene_backdrop = PropsScript.NightSceneBackdrop.new("HOME_DINNER")
+	_rpg_stage.add_child(_scene_backdrop)
+
+	var top_vignette := ColorRect.new()
+	top_vignette.color = Color(0.08, 0.055, 0.04, 0.24)
+	top_vignette.position = Vector2.ZERO
+	top_vignette.size = Vector2(float(ThemeScript.VIEWPORT_WIDTH), 120.0)
+	top_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rpg_stage.add_child(top_vignette)
+
+	_scene_title_pill = PanelContainer.new()
+	_scene_title_pill.name = "NightSceneTitlePill"
+	_scene_title_pill.position = Vector2(48.0, 34.0)
+	_scene_title_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scene_title_pill.add_theme_stylebox_override("panel", ThemeScript.make_box(RPG_PLATE_BG, ThemeScript.BRASS_PRIMARY, 2, 20, 10))
+	_rpg_stage.add_child(_scene_title_pill)
+
+	_scene_title_lbl = Label.new()
+	_scene_title_lbl.name = "story_scene_title_lbl"
+	ThemeScript.apply_label_style(_scene_title_lbl, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_ON_DARK, false, true)
+	_scene_title_pill.add_child(_scene_title_lbl)
+
+	_portrait_anchor = Control.new()
+	_portrait_anchor.name = "NightPortraitAnchor"
+	_portrait_anchor.size = PORTRAIT_SIZE
+	_portrait_anchor.position = Vector2((float(ThemeScript.VIEWPORT_WIDTH) - PORTRAIT_SIZE.x) * 0.5, DIALOGUE_BOX_Y - PORTRAIT_SIZE.y)
+	_portrait_anchor.clip_contents = true
+	_portrait_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rpg_stage.add_child(_portrait_anchor)
+
+	_dialogue_portrait = PropsScript.PortraitSilhouette.new("PORTRAIT-KLARA", "klara", PORTRAIT_SIZE, true)
+	_dialogue_portrait.name = "NightDialoguePortrait"
+	_dialogue_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_anchor.add_child(_dialogue_portrait)
+
+	_dialogue_choices_box = VBoxContainer.new()
+	_dialogue_choices_box.name = "NightRound2ChoicesBox"
+	_dialogue_choices_box.position = Vector2(360.0, 96.0)
+	_dialogue_choices_box.custom_minimum_size = Vector2(1200.0, 0.0)
+	_dialogue_choices_box.size = Vector2(1200.0, 140.0)
+	_dialogue_choices_box.add_theme_constant_override("separation", 10)
+	_dialogue_choices_box.visible = false
+	_rpg_stage.add_child(_dialogue_choices_box)
+
+	_memo_panel = PanelContainer.new()
+	_memo_panel.name = "NightMemoBox"
+	_memo_panel.position = Vector2(340.0, 96.0)
+	_memo_panel.custom_minimum_size = Vector2(1240.0, 0.0)
+	_memo_panel.size = Vector2(1240.0, 120.0)
+	_memo_panel.visible = false
+	_memo_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_MEMO_BG, ThemeScript.BRASS_PRIMARY, 2, 26, 14))
+	_rpg_stage.add_child(_memo_panel)
+
+	var memo_v := VBoxContainer.new()
+	memo_v.add_theme_constant_override("separation", 12)
+	_memo_panel.add_child(memo_v)
+
+	_narrative_memo_lbl = Label.new()
+	_narrative_memo_lbl.name = "narrative_memo_lbl"
+	_narrative_memo_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_memo_lbl.add_theme_constant_override("line_spacing", 6)
+	ThemeScript.apply_label_style(_narrative_memo_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	memo_v.add_child(_narrative_memo_lbl)
+
+	var memo_btn_row := HBoxContainer.new()
+	memo_btn_row.alignment = BoxContainer.ALIGNMENT_END
+	memo_v.add_child(memo_btn_row)
+
+	_archive_btn = Button.new()
+	_archive_btn.name = "ArchiveQuarterBtn"
+	_archive_btn.text = "歸檔卷宗"
+	_archive_btn.custom_minimum_size = Vector2(210.0, 48.0)
+	_archive_btn.visible = false
+	ThemeScript.apply_button_style(_archive_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_SUBHEAD, 2, 22, 10)
+	_archive_btn.pressed.connect(_on_archive_pressed)
+	memo_btn_row.add_child(_archive_btn)
+
+	_dialogue_box = PanelContainer.new()
+	_dialogue_box.name = "RpgDialogueBox"
+	_dialogue_box.position = Vector2(120.0, DIALOGUE_BOX_Y)
+	_dialogue_box.size = Vector2(1680.0, DIALOGUE_BOX_H)
+	_dialogue_box.custom_minimum_size = Vector2(1680.0, DIALOGUE_BOX_H)
+	_dialogue_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dialogue_box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_dialogue_box.add_theme_stylebox_override("panel", ThemeScript.make_box(RPG_BOX_BG, ThemeScript.BRASS_PRIMARY, 2, 40, 30))
+	_dialogue_box.gui_input.connect(_on_dialogue_box_gui_input)
+	_rpg_stage.add_child(_dialogue_box)
+
+	var dlg_inner := Control.new()
+	dlg_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dialogue_box.add_child(dlg_inner)
+
+	_dialogue_text_lbl = Label.new()
+	_dialogue_text_lbl.name = "dialogue_text_lbl"
+	_dialogue_text_lbl.position = Vector2(0.0, 18.0)
+	_dialogue_text_lbl.size = Vector2(1596.0, 162.0)
+	_dialogue_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dialogue_text_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_dialogue_text_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_dialogue_text_lbl.add_theme_constant_override("line_spacing", 10)
+	_dialogue_text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(_dialogue_text_lbl, 24, ThemeScript.INK_ON_DARK)
+	dlg_inner.add_child(_dialogue_text_lbl)
+
+	_continue_indicator = Label.new()
+	_continue_indicator.name = "dialogue_continue_tri"
+	_continue_indicator.text = "▼"
+	_continue_indicator.position = Vector2(1560.0, 168.0)
+	_continue_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_continue_indicator.visible = false
+	ThemeScript.apply_label_style(_continue_indicator, 22, ThemeScript.BRASS_HOVER)
+	dlg_inner.add_child(_continue_indicator)
+
+	_nameplate_panel = PanelContainer.new()
+	_nameplate_panel.name = "RpgNameplatePanel"
+	_nameplate_panel.position = Vector2(146.0, DIALOGUE_BOX_Y - 62.0)
+	_nameplate_panel.custom_minimum_size = Vector2(210.0, 0.0)
+	_nameplate_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nameplate_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(RPG_PLATE_BG, ThemeScript.BRASS_PRIMARY, 2, 22, 8))
+	_rpg_stage.add_child(_nameplate_panel)
+
+	var name_col := VBoxContainer.new()
+	name_col.add_theme_constant_override("separation", 2)
+	name_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nameplate_panel.add_child(name_col)
+
+	_dialogue_speaker_lbl = Label.new()
+	_dialogue_speaker_lbl.name = "dialogue_speaker_lbl"
+	_dialogue_speaker_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dialogue_speaker_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(_dialogue_speaker_lbl, 26, ThemeScript.INK_ON_DARK, false, true)
+	name_col.add_child(_dialogue_speaker_lbl)
+
+	_dialogue_role_lbl = Label.new()
+	_dialogue_role_lbl.name = "dialogue_role_lbl"
+	_dialogue_role_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dialogue_role_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(_dialogue_role_lbl, ThemeScript.FONT_META, ThemeScript.BRASS_HOVER)
+	name_col.add_child(_dialogue_role_lbl)
+
+
+func _build_card_shell() -> void:
+	_center_overlay = CenterContainer.new()
+	_center_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_center_overlay)
 
 	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
 		NIGHT_FRAME_BG,
@@ -75,7 +258,7 @@ func _build_ui() -> void:
 	)
 	_outer_frame = frame[0]
 	_outer_frame.custom_minimum_size = Vector2(1140, 0)
-	center.add_child(_outer_frame)
+	_center_overlay.add_child(_outer_frame)
 
 	_content_stack = VBoxContainer.new()
 	_content_stack.add_theme_constant_override("separation", 14)
@@ -102,113 +285,7 @@ func _build_ui() -> void:
 	_choices_box.add_theme_constant_override("separation", 16)
 	_content_stack.add_child(_choices_box)
 
-	_build_dialogue_box()
 	_build_receipt_box()
-
-
-func _process(_delta: float) -> void:
-	if _scroll_bottom_frames > 0:
-		_scroll_bottom_frames -= 1
-		if _scroll_bottom_frames == 0:
-			_apply_scroll_bottom()
-
-
-func _build_dialogue_box() -> void:
-	_story_box = VBoxContainer.new()
-	_story_box.name = "BerlinNightStoryBox"
-	_story_box.add_theme_constant_override("separation", 14)
-	_story_box.visible = false
-	_content_stack.add_child(_story_box)
-
-	var split := HBoxContainer.new()
-	split.add_theme_constant_override("separation", 24)
-	split.custom_minimum_size = Vector2(0, 560)
-	_story_box.add_child(split)
-
-	var left_col := VBoxContainer.new()
-	left_col.custom_minimum_size = Vector2(276, 0)
-	left_col.alignment = BoxContainer.ALIGNMENT_BEGIN
-	left_col.add_theme_constant_override("separation", 12)
-	split.add_child(left_col)
-
-	var portrait_holder := PanelContainer.new()
-	portrait_holder.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.BRASS_SHADOW, 2, 10, 10))
-	portrait_holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	left_col.add_child(portrait_holder)
-
-	_dialogue_portrait = PropsScript.PortraitSilhouette.new("PORTRAIT-KLARA", "klara", Vector2(246, 294))
-	_dialogue_portrait.name = "NightDialoguePortrait"
-	portrait_holder.add_child(_dialogue_portrait)
-
-	var nameplate := PanelContainer.new()
-	nameplate.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.PAPER_BORDER, 1, 14, 12))
-	left_col.add_child(nameplate)
-
-	var name_col := VBoxContainer.new()
-	name_col.add_theme_constant_override("separation", 4)
-	nameplate.add_child(name_col)
-
-	_dialogue_speaker_lbl = Label.new()
-	_dialogue_speaker_lbl.name = "dialogue_speaker_lbl"
-	_dialogue_speaker_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(_dialogue_speaker_lbl, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
-	name_col.add_child(_dialogue_speaker_lbl)
-
-	_dialogue_role_lbl = Label.new()
-	_dialogue_role_lbl.name = "dialogue_role_lbl"
-	_dialogue_role_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ThemeScript.apply_label_style(_dialogue_role_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
-	name_col.add_child(_dialogue_role_lbl)
-
-	var right_col := VBoxContainer.new()
-	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_col.add_theme_constant_override("separation", 12)
-	split.add_child(right_col)
-
-	var transcript_panel := PanelContainer.new()
-	transcript_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	transcript_panel.custom_minimum_size = Vector2(0, 320)
-	transcript_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.PAPER_BORDER, 2, 20, 16))
-	right_col.add_child(transcript_panel)
-
-	_dialogue_scroll = ScrollContainer.new()
-	_dialogue_scroll.name = "NightDialogueScroll"
-	_dialogue_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_dialogue_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	transcript_panel.add_child(_dialogue_scroll)
-
-	_dialogue_history_box = VBoxContainer.new()
-	_dialogue_history_box.name = "NightDialogueHistoryBox"
-	_dialogue_history_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dialogue_history_box.add_theme_constant_override("separation", 12)
-	_dialogue_scroll.add_child(_dialogue_history_box)
-
-	_dialogue_choices_box = VBoxContainer.new()
-	_dialogue_choices_box.name = "NightRound2ChoicesBox"
-	_dialogue_choices_box.add_theme_constant_override("separation", 10)
-	right_col.add_child(_dialogue_choices_box)
-
-	_memo_panel = PanelContainer.new()
-	_memo_panel.name = "NightMemoBox"
-	_memo_panel.visible = false
-	_memo_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_MEMO_BG, ThemeScript.BRASS_SHADOW, 2, 18, 12))
-	right_col.add_child(_memo_panel)
-
-	_narrative_memo_lbl = Label.new()
-	_narrative_memo_lbl.name = "narrative_memo_lbl"
-	_narrative_memo_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(_narrative_memo_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
-	_memo_panel.add_child(_narrative_memo_lbl)
-
-	_archive_btn = Button.new()
-	_archive_btn.name = "ArchiveQuarterBtn"
-	_archive_btn.text = "歸檔卷宗"
-	_archive_btn.custom_minimum_size = Vector2(0, 50)
-	_archive_btn.visible = false
-	ThemeScript.apply_button_style(_archive_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_SUBHEAD, 2, 20, 10)
-	_archive_btn.pressed.connect(_on_archive_pressed)
-	right_col.add_child(_archive_btn)
 
 
 func _build_receipt_box() -> void:
@@ -227,7 +304,7 @@ func _build_receipt_box() -> void:
 	_receipt_memo_panel = PanelContainer.new()
 	_receipt_memo_panel.name = "ReceiptNightMemoPanel"
 	_receipt_memo_panel.visible = false
-	_receipt_memo_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_MEMO_BG, ThemeScript.BRASS_SHADOW, 1, 18, 12))
+	_receipt_memo_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_MEMO_BG, ThemeScript.BRASS_SHADOW, 2, 18, 12))
 	_receipt_box.add_child(_receipt_memo_panel)
 
 	_receipt_memo_lbl = Label.new()
@@ -237,7 +314,7 @@ func _build_receipt_box() -> void:
 	_receipt_memo_panel.add_child(_receipt_memo_lbl)
 
 	var docs_panel := PanelContainer.new()
-	docs_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.PAPER_BORDER, 1, 18, 14))
+	docs_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.PAPER_BORDER, 2, 18, 14))
 	_receipt_box.add_child(docs_panel)
 
 	_receipt_docs_box = VBoxContainer.new()
@@ -245,7 +322,7 @@ func _build_receipt_box() -> void:
 	docs_panel.add_child(_receipt_docs_box)
 
 	var metrics_panel := PanelContainer.new()
-	metrics_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.PAPER_BORDER, 1, 18, 14))
+	metrics_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(NIGHT_PAPER_BG, ThemeScript.PAPER_BORDER, 2, 18, 14))
 	_receipt_box.add_child(metrics_panel)
 
 	_receipt_metrics_box = VBoxContainer.new()
@@ -275,20 +352,78 @@ func _build_receipt_box() -> void:
 	btn_row.add_child(restart_btn)
 
 
-func _fade_in_content() -> void:
-	_content_stack.modulate.a = 0.0
+func _process(delta: float) -> void:
+	if not visible or not _showing_dialogue:
+		return
+	if _is_typing:
+		_type_progress += delta * TYPEWRITER_CHARS_PER_SEC
+		var total_len: int = _active_full_text.length()
+		var shown: int = int(_type_progress)
+		if shown >= total_len:
+			_finish_current_line()
+		else:
+			_dialogue_text_lbl.visible_characters = shown
+			_continue_indicator.visible = false
+	elif _beat_stage == BeatStage.ROUND1_LINES or _beat_stage == BeatStage.ROUND3_LINES:
+		_blink_time += delta * CONTINUE_BLINK_SPEED
+		_continue_indicator.visible = true
+		_continue_indicator.modulate.a = 0.45 + 0.55 * abs(sin(_blink_time))
+	else:
+		_continue_indicator.visible = false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not _showing_dialogue:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var ke := event as InputEventKey
+		if ke.keycode == KEY_SPACE or ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER:
+			if _beat_stage == BeatStage.ROUND1_LINES or _beat_stage == BeatStage.ROUND3_LINES:
+				advance_dialogue()
+				get_viewport().set_input_as_handled()
+
+
+func _on_dialogue_box_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			if _beat_stage == BeatStage.ROUND1_LINES or _beat_stage == BeatStage.ROUND3_LINES:
+				advance_dialogue()
+				_dialogue_box.accept_event()
+
+
+func _fade_in_content(target: Control) -> void:
+	target.modulate.a = 0.0
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
 	_fade_tween = create_tween()
 	_fade_tween.set_trans(Tween.TRANS_CUBIC)
 	_fade_tween.set_ease(Tween.EASE_OUT)
-	_fade_tween.tween_property(_content_stack, "modulate:a", 1.0, 0.28)
+	_fade_tween.tween_property(target, "modulate:a", 1.0, 0.28)
 
 
 func snap_opaque() -> void:
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
+	if _portrait_tween != null and _portrait_tween.is_valid():
+		_portrait_tween.kill()
 	_content_stack.modulate.a = 1.0
+	_rpg_stage.modulate.a = 1.0
+	_dialogue_portrait.modulate.a = 1.0
+	snap_typewriter()
+
+
+func snap_typewriter() -> void:
+	if _is_typing:
+		_finish_current_line()
+
+
+func is_typing() -> bool:
+	return _is_typing
+
+
+func get_beat_stage() -> int:
+	return _beat_stage
 
 
 func get_current_speaker_info() -> Dictionary:
@@ -299,81 +434,113 @@ func get_current_speaker_info() -> Dictionary:
 	}
 
 
-func _set_left_speaker(entry: Dictionary) -> void:
+func get_current_line_text() -> String:
+	return _active_full_text
+
+
+func _apply_speaker_line(entry: Dictionary, animate_swap: bool = true) -> void:
 	var sp_name: String = str(entry.get("speaker_name", ""))
 	var sp_role: String = str(entry.get("speaker_role", ""))
 	var art_id: String = str(entry.get("portrait_art_id", "PORTRAIT-KLARA"))
 	var variant: String = str(entry.get("portrait_variant", "klara"))
+	var changed_portrait: bool = (variant != _current_portrait_variant)
+
 	_current_speaker_name = sp_name
 	_current_speaker_role = sp_role
 	_current_portrait_variant = variant
-	_dialogue_portrait.set_portrait(art_id, variant)
 	_dialogue_speaker_lbl.text = sp_name
 	_dialogue_role_lbl.text = sp_role
 
+	_dialogue_portrait.set_portrait(art_id, variant)
+	if changed_portrait and animate_swap:
+		if _portrait_tween != null and _portrait_tween.is_valid():
+			_portrait_tween.kill()
+		_dialogue_portrait.modulate.a = 0.0
+		_portrait_tween = create_tween()
+		_portrait_tween.set_trans(Tween.TRANS_CUBIC)
+		_portrait_tween.set_ease(Tween.EASE_OUT)
+		_portrait_tween.tween_property(_dialogue_portrait, "modulate:a", 1.0, 0.24)
+	else:
+		_dialogue_portrait.modulate.a = 1.0
 
-func _append_dialogue_turn(entry: Dictionary, is_player: bool = false) -> void:
-	var row := PanelContainer.new()
-	var bg_col: Color = NIGHT_PLAYER_BG if is_player else ThemeScript.PAPER_DOC
-	var left_accent: Color = ThemeScript.BG_WALNUT_MID if is_player else ThemeScript.BRASS_PRIMARY
-	var style := ThemeScript.make_box(bg_col, ThemeScript.PAPER_BORDER, 1, 16, 12)
-	style.border_width_left = 4
-	style.border_color = left_accent
-	row.add_theme_stylebox_override("panel", style)
-	_dialogue_history_box.add_child(row)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
-	row.add_child(v)
-
-	var sp_name: String = "總主計長" if is_player else str(entry.get("speaker_name", ""))
-	var sp_role: String = "" if is_player else str(entry.get("speaker_role", ""))
-	var who_text: String = sp_name if sp_role.is_empty() else "%s　%s" % [sp_name, sp_role]
-	var dialogue_who_lbl := Label.new()
-	dialogue_who_lbl.text = who_text
-	ThemeScript.apply_label_style(dialogue_who_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
-	v.add_child(dialogue_who_lbl)
-
-	var dialogue_text_lbl := Label.new()
-	dialogue_text_lbl.text = str(entry.get("text", ""))
-	dialogue_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(dialogue_text_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
-	v.add_child(dialogue_text_lbl)
-
-	if not is_player and entry.has("portrait_variant"):
-		row.mouse_filter = Control.MOUSE_FILTER_STOP
-		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var entry_copy: Dictionary = entry.duplicate(true)
-		row.gui_input.connect(func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton:
-				var mb := ev as InputEventMouseButton
-				if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-					_set_left_speaker(entry_copy)
-		)
+	_active_full_text = str(entry.get("text", ""))
+	_dialogue_text_lbl.text = _active_full_text
+	_dialogue_text_lbl.visible_characters = 0
+	_type_progress = 0.0
+	_is_typing = true
+	_continue_indicator.visible = false
 
 
-func _scroll_to_bottom() -> void:
-	if _dialogue_scroll == null:
+func _finish_current_line() -> void:
+	_is_typing = false
+	_type_progress = float(_active_full_text.length())
+	_dialogue_text_lbl.visible_characters = -1
+	_blink_time = 0.0
+	if _beat_stage == BeatStage.ROUND1_LINES or _beat_stage == BeatStage.ROUND3_LINES:
+		_continue_indicator.visible = true
+		if _script_index >= _script_queue.size() - 1:
+			_on_script_tail_reached()
+	else:
+		_continue_indicator.visible = false
+
+
+func _on_script_tail_reached() -> void:
+	if _beat_stage == BeatStage.ROUND1_LINES:
+		_reveal_round2_choices()
+	elif _beat_stage == BeatStage.ROUND3_LINES:
+		_reveal_round3_memo()
+
+
+func advance_dialogue() -> void:
+	if not _showing_dialogue:
 		return
-	_scroll_bottom_frames = 2
+	if _is_typing:
+		_finish_current_line()
+		return
+	if _beat_stage == BeatStage.ROUND1_LINES:
+		if _script_index + 1 < _script_queue.size():
+			_script_index += 1
+			_apply_speaker_line(_script_queue[_script_index], true)
+		else:
+			_reveal_round2_choices()
+	elif _beat_stage == BeatStage.ROUND3_LINES:
+		if _script_index + 1 < _script_queue.size():
+			_script_index += 1
+			_apply_speaker_line(_script_queue[_script_index], true)
+		else:
+			_reveal_round3_memo()
 
 
-func _apply_scroll_bottom() -> void:
-	if _dialogue_scroll != null:
-		var vbar := _dialogue_scroll.get_v_scroll_bar()
-		if vbar != null:
-			_dialogue_scroll.scroll_vertical = int(vbar.max_value)
+func _reveal_round2_choices() -> void:
+	_beat_stage = BeatStage.ROUND2_CHOICES
+	_dialogue_choices_box.visible = true
+	_memo_panel.visible = false
+	_archive_btn.visible = false
+	_continue_indicator.visible = false
+
+
+func _reveal_round3_memo() -> void:
+	_beat_stage = BeatStage.ROUND3_DONE
+	_dialogue_completed = true
+	_dialogue_choices_box.visible = false
+	_continue_indicator.visible = false
+	if not _pending_memo_text.is_empty():
+		_narrative_memo_lbl.text = "當晚記要：%s" % _pending_memo_text
+	_memo_panel.visible = true
+	_archive_btn.visible = true
 
 
 func show_night_choices(session: SessionScript) -> void:
 	_cached_session = session
 	_showing_dialogue = false
 	_dialogue_completed = false
+	_beat_stage = BeatStage.IDLE
+	_rpg_stage.visible = false
+	_center_overlay.visible = true
 	_outer_frame.custom_minimum_size = Vector2(1140, 0)
 	_story_title_lbl.text = "柏林之夜"
 	_story_sub_lbl.text = "總帳封冊。離開威爾海姆街前，今晚去哪裡？"
 	_choices_box.visible = true
-	_story_box.visible = false
 	_receipt_box.visible = false
 
 	for child in _choices_box.get_children():
@@ -428,7 +595,7 @@ func show_night_choices(session: SessionScript) -> void:
 		row.add_child(choice_btn)
 
 	visible = true
-	_fade_in_content()
+	_fade_in_content(_content_stack)
 
 
 func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> void:
@@ -437,32 +604,20 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 	_active_choice_data = choice_data.duplicate(true)
 	_showing_dialogue = true
 	_dialogue_completed = false
-	_outer_frame.custom_minimum_size = Vector2(1320, 0)
-	_story_title_lbl.text = str(choice_data.get("title", "柏林之夜"))
-	_story_sub_lbl.text = "1938 年早春夜色沉降"
-	_choices_box.visible = false
-	_story_box.visible = true
-	_receipt_box.visible = false
+	_pending_memo_text = ""
+
+	_center_overlay.visible = false
+	_rpg_stage.visible = true
 	_memo_panel.visible = false
 	_archive_btn.visible = false
-	_dialogue_choices_box.visible = true
+	_dialogue_choices_box.visible = false
 
-	for child in _dialogue_history_box.get_children():
-		child.queue_free()
+	var bg_art_id: String = str(choice_data.get("background_art_id", ""))
+	_scene_backdrop.set_scene(_active_choice_id, bg_art_id)
+	_scene_title_lbl.text = str(choice_data.get("title", "柏林之夜"))
+
 	for child in _dialogue_choices_box.get_children():
 		child.queue_free()
-
-	var opening: Dictionary = choice_data.get("round1_opening", {})
-	if not opening.is_empty():
-		_append_dialogue_turn(opening, false)
-		_set_left_speaker(opening)
-
-	var branch_key: String = session.get_night_daytime_branch_key()
-	var dynamic_map: Dictionary = choice_data.get("round1_dynamic", {})
-	var dynamic_line: Dictionary = dynamic_map.get(branch_key, {})
-	if not dynamic_line.is_empty():
-		_append_dialogue_turn(dynamic_line, false)
-		_set_left_speaker(dynamic_line)
 
 	for opt in choice_data.get("round2_options", []):
 		var opt_dict: Dictionary = opt as Dictionary
@@ -470,27 +625,57 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 		var opt_label: String = str(opt_dict.get("label", ""))
 		var choice_opt_btn := Button.new()
 		choice_opt_btn.name = "NightOptionBtn_" + opt_id
-		choice_opt_btn.text = opt_label
+		choice_opt_btn.text = "▸ " + opt_label
 		choice_opt_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		choice_opt_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		choice_opt_btn.custom_minimum_size = Vector2(0, 56)
+		choice_opt_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var opt_hover_bg: Color = ThemeScript.PAPER_LEDGER.lightened(0.08)
 		ThemeScript.apply_button_style(
 			choice_opt_btn,
-			ThemeScript.BG_WALNUT_DARK,
-			ThemeScript.BG_WALNUT_MID,
-			ThemeScript.BRASS_PRIMARY,
-			ThemeScript.INK_ON_DARK,
-			ThemeScript.FONT_BODY_MIN,
+			ThemeScript.PAPER_LEDGER,
+			opt_hover_bg,
+			ThemeScript.BRASS_HOVER,
+			ThemeScript.INK_PRIMARY,
+			ThemeScript.FONT_BODY,
 			2,
-			16,
-			10
+			26,
+			12,
+			ThemeScript.BRASS_HOVER
+		)
+		choice_opt_btn.add_theme_stylebox_override(
+			"hover",
+			ThemeScript.make_box(opt_hover_bg, ThemeScript.BRASS_HOVER, 4, 26, 12)
+		)
+		choice_opt_btn.add_theme_stylebox_override(
+			"pressed",
+			ThemeScript.make_box(ThemeScript.PAPER_LEDGER.darkened(0.06), ThemeScript.BRASS_HOVER, 4, 26, 14)
 		)
 		choice_opt_btn.pressed.connect(func() -> void: _on_round2_option_pressed(_active_choice_id, opt_id))
 		_dialogue_choices_box.add_child(choice_opt_btn)
 
-	_scroll_to_bottom()
+	_script_queue.clear()
+	var opening: Dictionary = choice_data.get("round1_opening", {})
+	if not opening.is_empty():
+		_script_queue.append(opening)
+	var branch_key: String = session.get_night_daytime_branch_key()
+	var dynamic_map: Dictionary = choice_data.get("round1_dynamic", {})
+	var dynamic_entry: Variant = dynamic_map.get(branch_key, null)
+	if dynamic_entry is Array:
+		for dyn_item in dynamic_entry:
+			if dyn_item is Dictionary and not (dyn_item as Dictionary).is_empty():
+				_script_queue.append(dyn_item as Dictionary)
+	elif dynamic_entry is Dictionary and not (dynamic_entry as Dictionary).is_empty():
+		_script_queue.append(dynamic_entry as Dictionary)
+
+	_current_portrait_variant = ""
+	_script_index = 0
+	_beat_stage = BeatStage.ROUND1_LINES
+	if not _script_queue.is_empty():
+		_apply_speaker_line(_script_queue[0], false)
+
 	visible = true
-	_fade_in_content()
+	_fade_in_content(_rpg_stage)
 
 
 func _on_round2_option_pressed(choice_id: String, option_id: String) -> void:
@@ -501,25 +686,22 @@ func _on_round2_option_pressed(choice_id: String, option_id: String) -> void:
 
 func show_night_round3_outcome(session: SessionScript, result: Dictionary) -> void:
 	_cached_session = session
-	_dialogue_completed = true
-	var option_data: Dictionary = result.get("option", {})
-	var player_txt: String = str(option_data.get("label", ""))
-	if not player_txt.is_empty():
-		_append_dialogue_turn({"text": player_txt}, true)
-
-	var replies: Array = option_data.get("replies", [])
-	for rep in replies:
-		var rep_dict: Dictionary = rep as Dictionary
-		_append_dialogue_turn(rep_dict, false)
-		_set_left_speaker(rep_dict)
-
 	_dialogue_choices_box.visible = false
-	var memo_txt: String = str(result.get("memo", session.get_state().night_memo_text))
-	if not memo_txt.is_empty():
-		_narrative_memo_lbl.text = "當晚記要：%s" % memo_txt
-		_memo_panel.visible = true
-	_archive_btn.visible = true
-	_scroll_to_bottom()
+	_memo_panel.visible = false
+	_archive_btn.visible = false
+
+	var option_data: Dictionary = result.get("option", {})
+	_pending_memo_text = str(result.get("memo", session.get_state().night_memo_text))
+	_script_queue.clear()
+	for rep in option_data.get("replies", []):
+		_script_queue.append(rep as Dictionary)
+
+	_script_index = 0
+	_beat_stage = BeatStage.ROUND3_LINES
+	if not _script_queue.is_empty():
+		_apply_speaker_line(_script_queue[0], true)
+	else:
+		_reveal_round3_memo()
 
 
 func show_night_story(session: SessionScript, choice_data: Dictionary) -> void:
@@ -529,12 +711,14 @@ func show_night_story(session: SessionScript, choice_data: Dictionary) -> void:
 func show_quarter_receipt(session: SessionScript) -> void:
 	_cached_session = session
 	_showing_dialogue = false
+	_beat_stage = BeatStage.IDLE
+	_rpg_stage.visible = false
+	_center_overlay.visible = true
 	_outer_frame.custom_minimum_size = Vector2(1080, 0)
 	var s = session.get_state()
 	_story_title_lbl.text = "季末歸檔回執"
 	_story_sub_lbl.text = "1938 年第 1 季　總主計長室存查"
 	_choices_box.visible = false
-	_story_box.visible = false
 	_receipt_box.visible = true
 
 	if bool(s.night_locked_by_overtime):
@@ -593,7 +777,7 @@ func show_quarter_receipt(session: SessionScript) -> void:
 	_add_metric_row(_receipt_metrics_box, "民生配給率", "%.1f%%" % (float(s.last_ration_rate) * 100.0))
 
 	visible = true
-	_fade_in_content()
+	_fade_in_content(_content_stack)
 
 
 func _add_metric_row(parent: VBoxContainer, key_txt: String, val_txt: String) -> void:

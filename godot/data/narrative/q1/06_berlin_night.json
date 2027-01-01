@@ -1,0 +1,194 @@
+{
+  "berlin_night_choices": [
+    {
+      "choice_id": "HOME_DINNER",
+      "title": "回家與餐桌",
+      "body": "克拉拉今晚烤了豬肩肉，格奧爾格也拎著啤酒過來坐。",
+      "background_art_id": "BG-HOME-DINNER",
+      "preview_portrait_art_id": "PORTRAIT-KLARA",
+      "preview_portrait_variant": "klara",
+      "round1_opening": {
+        "speaker_name": "克拉拉",
+        "speaker_role": "音樂教師",
+        "portrait_art_id": "PORTRAIT-KLARA",
+        "portrait_variant": "klara",
+        "text": "門口的煤氣燈我替你留著。今天烤了豬肩肉，慶祝你搬進總主計長室——我哥格奧爾格聽說消息，也拎了兩瓶啤酒過來，剛陪盧卡斯拼完發條火車。"
+      },
+      "round1_dynamic": {
+        "if_ind_cut_or_prosecute": {
+          "speaker_name": "格奧爾格",
+          "speaker_role": "五金廠主",
+          "portrait_art_id": "PORTRAIT-GEORG",
+          "portrait_variant": "georg",
+          "text": "我下午在商工總會聽人傳，說四年計畫署今天在財政部吃了閉門羹，林德納那張臉黑得跟煤渣一樣——這真是你頭一天就幹的？"
+        },
+        "if_ind_approved_default": {
+          "speaker_name": "格奧爾格",
+          "speaker_role": "五金廠主",
+          "portrait_art_id": "PORTRAIT-GEORG",
+          "portrait_variant": "georg",
+          "text": "咱們廠裡訂單排到夏天本來是好事，可今天商工總會放風，說四年計畫署剛拿到一大筆鋼構撥款，民用薄鐵皮的報價立馬又跳了兩分。"
+        },
+        "if_grey_pen_used": [
+          {
+            "speaker_name": "克拉拉",
+            "speaker_role": "音樂教師",
+            "portrait_art_id": "PORTRAIT-KLARA",
+            "portrait_variant": "klara",
+            "text": "先去洗洗手吧。你虎口上沾了一道灰藍色的墨水印，擦不掉嗎？第一天坐那張椅子，就得熬到天黑才平帳？"
+          },
+          {
+            "speaker_name": "格奧爾格",
+            "speaker_role": "五金廠主",
+            "portrait_art_id": "PORTRAIT-GEORG",
+            "portrait_variant": "georg",
+            "text": "我說妹夫，剛上任頭一天就忙成這樣？咱們威丁區五金廠今年訂單排到夏天本來挺好，可商工總會都在傳今年薄鐵皮會越來越緊。"
+          }
+        ]
+      },
+      "round2_options": [
+        {
+          "option_id": "WARN_GEORG_STEEL",
+          "label": "格奧爾格，今年夏天以後民用型鋼只會越來越緊。你廠裡趁早多囤點邊角料，別把活全押在暖爐上。",
+          "replies": [
+            {
+              "speaker_name": "格奧爾格",
+              "speaker_role": "五金廠主",
+              "portrait_art_id": "PORTRAIT-GEORG",
+              "portrait_variant": "georg",
+              "text": "我就知道你坐上那張椅子，話不會白說。行，下週一我讓會計把壓在銀行的 3000 馬克提出來，先訂兩車薄鐵皮。"
+            },
+            {
+              "speaker_name": "克拉拉",
+              "speaker_role": "音樂教師",
+              "portrait_art_id": "PORTRAIT-KLARA",
+              "portrait_variant": "klara",
+              "text": "好了，湯都快涼了，第一天上任別把威廉街的算盤帶到飯桌上。盧卡斯剛剛還問，週末你能不能陪他把那節火車頭的發條修好。"
+            }
+          ],
+          "memo": "格奧爾格記下了你對型鋼的提醒，餐後提早回威丁區盤點廠裡存料。",
+          "flags": ["flag_georg_warned_steel_q1"],
+          "trust_deltas": {
+            "georg": 1,
+            "klara": 1
+          }
+        },
+        {
+          "option_id": "SHIELD_FAMILY",
+          "label": "部裡的事說了也只是添煩，小廠訂單排到夏天就是好事。來，先敬克拉拉這道烤豬肩肉。",
+          "replies": [
+            {
+              "speaker_name": "格奧爾格",
+              "speaker_role": "五金廠主",
+              "portrait_art_id": "PORTRAIT-GEORG",
+              "portrait_variant": "georg",
+              "text": "也是，你們財政部的規矩我懂，不該問的不問。等秋天我廠裡新暖爐出樣，先拉一台最好的給你們搬到客廳。"
+            },
+            {
+              "speaker_name": "克拉拉",
+              "speaker_role": "音樂教師",
+              "portrait_art_id": "PORTRAIT-KLARA",
+              "portrait_variant": "klara",
+              "text": "你每次把茶杯轉半圈才開口，我就知道部裡的事沒你說得那麼輕鬆。沒關係，今天家裡帳本我已經對齊了，鋼琴家教的學費也剛收齊，你今晚好好睡一覺。"
+            }
+          ],
+          "memo": "你在餐桌上壓下了部裡的風聲；克拉拉將本月的家計存根收進了銀框相架背面。",
+          "flags": ["flag_family_shielded_q1"],
+          "trust_deltas": {
+            "klara": 1
+          }
+        }
+      ]
+    },
+    {
+      "choice_id": "BECKER_CAFE",
+      "title": "菩提樹下・貝克爾咖啡館",
+      "body": "工科大學同窗埃里希在靠窗老位子等你，店裡還留著真巴西咖啡豆。",
+      "background_art_id": "BG-BECKER-CAFE",
+      "preview_portrait_art_id": "PORTRAIT-ERICH",
+      "preview_portrait_variant": "erich",
+      "round1_opening": {
+        "speaker_name": "埃里希",
+        "speaker_role": "預備役少尉",
+        "portrait_art_id": "PORTRAIT-ERICH",
+        "portrait_variant": "erich",
+        "text": "坐，漢娜聽說你升了總主計長，特地從櫃檯後面掏出最後半罐真巴西咖啡豆，還多切了兩塊鮮奶油蛋糕。怎麼樣，坐進克萊斯特那間老屋子，感覺比在工科大學熬夜畫圖還累吧？"
+      },
+      "round1_dynamic": {
+        "if_ind_cut_or_prosecute": {
+          "speaker_name": "埃里希",
+          "speaker_role": "預備役少尉",
+          "portrait_art_id": "PORTRAIT-ERICH",
+          "portrait_variant": "erich",
+          "text": "我們工程處下午已經在傳了，說威廉街來了位敢拿紅鉛筆動四年計畫署鋼管單價的硬骨頭。林德納那幫人平時在工地上橫慣了，這回總算踢到鐵板。"
+        },
+        "if_ind_approved_default": {
+          "speaker_name": "埃里希",
+          "speaker_role": "預備役少尉",
+          "portrait_art_id": "PORTRAIT-ERICH",
+          "portrait_variant": "erich",
+          "text": "魯爾那邊的鋼廠代表下午在飯店開了香檳，說財政部今年痛快得很。看來國家這回是真要放手大幹一場了。"
+        },
+        "if_grey_pen_used": {
+          "speaker_name": "埃里希",
+          "speaker_role": "預備役少尉",
+          "portrait_art_id": "PORTRAIT-ERICH",
+          "portrait_variant": "erich",
+          "text": "你臉色比上週見面時白了一截。上面催得那麼急？咱們在工地趕工期好歹看得到水泥乾，你們在紙上補窟窿才真耗人。"
+        }
+      },
+      "round2_options": [
+        {
+          "option_id": "COLD_WATER_REARM",
+          "label": "埃里希，路修得越寬，國庫底下的洞就挖得越深。你接的那幾座橋墩，承重是按民用卡車算的，還是按重型履帶車算的？",
+          "replies": [
+            {
+              "speaker_name": "埃里希",
+              "speaker_role": "預備役少尉",
+              "portrait_art_id": "PORTRAIT-ERICH",
+              "portrait_variant": "erich",
+              "text": "哈哈，你還是跟念書時一樣，喝咖啡都要拿計算尺量。橋墩多灌兩成鋼筋又怎麼了？國家站穩了，英法才不敢動手。等明年這條幹線通車，我開車載你和克拉拉去巴伐利亞看山。"
+            },
+            {
+              "speaker_name": "埃里希",
+              "speaker_role": "預備役少尉",
+              "portrait_art_id": "PORTRAIT-ERICH",
+              "portrait_variant": "erich",
+              "text": "不過說正經的——昨天工程署開會，陸軍總司令部的人已經在催東向鐵路的雙軌報價了。下個季度送進你桌上的單子，恐怕比今天這疊厚得多。"
+            }
+          ],
+          "memo": "埃里希笑你太保守，卻順口透了風聲：下季鐵路與陸軍的撥款單恐怕接踵而至。",
+          "flags": ["flag_erich_warned_rearm_q1"],
+          "trust_deltas": {
+            "erich": 1
+          }
+        },
+        {
+          "option_id": "TOAST_OLD_FRIEND",
+          "label": "算了，今晚不談國庫。敬你的新橋墩——真能修通，算我欠你一瓶萊茵白酒。",
+          "replies": [
+            {
+              "speaker_name": "埃里希",
+              "speaker_role": "預備役少尉",
+              "portrait_art_id": "PORTRAIT-ERICH",
+              "portrait_variant": "erich",
+              "text": "這才像話！老實說，咱們同窗裡就你最沉得住氣。工地上那些四年計畫署的監工個個眼高於頂，誰都說錢要多少有多少——看來他們是還沒領教過你的紅鉛筆。"
+            },
+            {
+              "speaker_name": "埃里希",
+              "speaker_role": "預備役少尉",
+              "portrait_art_id": "PORTRAIT-ERICH",
+              "portrait_variant": "erich",
+              "text": "趁漢娜店裡還有真巴西豆，咱們多聚兩回。我聽預備役營裡的老同袍說，南邊奧地利那頭的調動還沒完，今年夏天說不定要抽我們去野營演習。"
+            }
+          ],
+          "memo": "你與埃里希聊到咖啡館打烊；他提到奧地利方向的調動與夏季預備役演習恐怕近在眼前。",
+          "flags": ["flag_erich_toast_q1"],
+          "trust_deltas": {
+            "erich": 1
+          }
+        }
+      ]
+    }
+  ]
+}

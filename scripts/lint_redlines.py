@@ -57,6 +57,8 @@ NARRATIVE_SLOP_BLACKLIST = (
 )
 
 NARRATIVE_JSON_SECTIONS = {
+    "prologue",
+    "budget_hints",
     "handover_note",
     "phone_extensions",
     "deputy_audit_copy_doc",
@@ -481,7 +483,8 @@ def main() -> int:
                 except json.JSONDecodeError as exc:
                     report(violations, path, exc.lineno, "INVALID_JSON", str(exc))
                     continue
-                scan_json_value(payload, path, lines, violations)
+                is_narrative_file = "narrative" in path.relative_to(DATA_DIR).parts
+                scan_json_value(payload, path, lines, violations, in_narrative=is_narrative_file)
             elif path.suffix == ".gd":
                 scan_data_gd_strings(path, violations)
             elif path.suffix in {".tres", ".tscn", ".yaml", ".yml"}:

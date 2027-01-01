@@ -218,7 +218,7 @@ func _build_handover_pages(spread: HBoxContainer) -> void:
 	card.add_child(_narrative_resume_body)
 
 	var meta_box := PanelContainer.new()
-	meta_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.BRASS_SHADOW, 1, 20, 14))
+	meta_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.BRASS_SHADOW, 2, 20, 14))
 	rv.add_child(meta_box)
 
 	_ledger_resume_meta_lbl = Label.new()
@@ -406,7 +406,7 @@ func _build_left_page(parent: PanelContainer) -> void:
 	vbox.add_child(end_row)
 
 	var lock_box := PanelContainer.new()
-	lock_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, 1, 14, 10))
+	lock_box.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, 2, 14, 10))
 	_ledger_lock_note_lbl = Label.new()
 	_ledger_lock_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ThemeScript.apply_label_style(_ledger_lock_note_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_REJECT)
@@ -451,7 +451,7 @@ func _build_right_page(parent: PanelContainer) -> void:
 	(req_block["fill_btn"] as Button).pressed.connect(_on_quick_fill_req)
 
 	var proj_panel := PanelContainer.new()
-	proj_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 1, 14, 10))
+	proj_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 2, 14, 10))
 	vbox.add_child(proj_panel)
 	_ledger_projected_lbl = Label.new()
 	_ledger_projected_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -518,7 +518,7 @@ func _make_poison_slider_block(
 	key_suffix: String
 ) -> Dictionary:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 1, 14, 10))
+	panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 2, 14, 10))
 	parent.add_child(panel)
 
 	var vbox := VBoxContainer.new()

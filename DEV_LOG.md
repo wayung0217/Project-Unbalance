@@ -49,3 +49,19 @@
 - 擴充 `GameState.character_trust`（`klara`、`georg`、`erich`）與 `night_memo_text` 完整序列化，於 `GameSession` 新增 `commit_night_dialogue_choice` 與白日分支判定。
 - 修復 `RedPencilOverlay` 跨層遮擋瑕疵：當兩張已連線公文上方覆蓋第三張無關公文時，受遮擋之紅線與端點框自動降透為 `alpha = 0.18` 淡痕虛線，移開後即時恢復實色。
 - 擴充無頭測試至 24 組（全數通過）、靜態紅線掃描 0 violations、雙解析度截圖擴充至 18 張並完成目視確認，同步更新 `docs/REPO_MAP.md` 與 `docs/TEST_GUIDE.md`。
+
+## Stage 4.2：獨立文案分檔目錄、開局序章、切餅即時短評、RPG 演出《柏林之夜》、HiDPI 銳利化與鉛字打字機字體
+- 將 Q1 全部文案拆分為 `godot/data/narrative/q1/` 下 7 份獨立 JSON 檔（`00_prologue` 至 `06_berlin_night`），`GameSession` 啟動時自動合併載入，並同步強化 `scripts/lint_redlines.py` 對 `godot/data/narrative/` 全目錄套用敘事禁詞與禁用符號檢查。
+- 全劇統一短名與上下兩層極簡職階名牌（主角姓氏「韋伯」，電話與《柏林之夜》去除直白親屬標籤；交接便箋抬頭改為「韋伯：」並更新副標與短名落款；聯絡卡檔案標題與公文呈報欄保留全名）。
+- 新增 4 頁逐字開局序章《上任第一晨》（深胡桃暗幕配淡黃銅細框，支援點一下補完、再點進下頁與右上角略過，僅於全新 Q1 開局播放一次並納入存讀檔）。
+- 升級季初切餅介面為五部門（軍備、重工、鐵路、民生、內政）並加入頂部總註與隨滑桿即時切換的鉛筆手寫色短評。
+- 將《柏林之夜》全面改版為全幅夜間場景背景（支援 `BG-HOME-DINNER`、`BG-BECKER-CAFE` 無縫替換 PNG）、放大版炭筆半身立繪與底部經典 RPG 逐字對話框（附繼續三角標、平滑換人淡入與浮層雙選項／當晚記要橫幅）。
+- 開啟 HiDPI 支援並將全介面框線預設提高至至少 `2px` 避免縮窗消失；置入開源商用字體 **Noto Serif TC**（鉛字印刷主體）與 **Special Elite**（復古打字機數字與檔號），全面淘汰現代無襯線系統預設字感。
+- 擴充無頭測試至 28 組（全數通過）、紅線靜態掃描 0 violations，並完成 `1920×1080` 與 `1280×720` 共 19 張雙解析度實機截圖目視檢查（微調 RPG 立繪與浮層間距消除重疊）。
+
+## Stage 4.3：SSOT 八檔集中、防抖逐字排字、先交接後馬丁簡報與柏林之夜選項強化
+- 新增 `godot/data/narrative/q1/07_office_items_and_resume.json` 並清空 `godot/data/q1_data.json` 重複敘事正文，達成 Q1 全 8 份獨立 JSON 唯一真相來源（SSOT）。
+- 序章、`MartinBriefingView` 與《柏林之夜》對話框全面強制靠左＋靠上對齊並以 `visible_characters` 預排字，徹底消除逐字顯示時的左右位移與跳行。
+- 重排全新 Q1 開局體驗流為「序章 ➔ 交接便箋 ➔ 馬丁切餅簡報（兩句定稿）➔ 切餅帳頁」，新增 `onboarding_briefing_done` 並納入存讀檔序列化，讀檔恢復中途進度不重複觸發。
+- 強化《柏林之夜》第 2 輪雙選項按鈕為亮暖羊皮紙底、2px 亮黃銅框（懸停加粗至 4px）、深墨字與 `▸ ` 前綴；餐桌線 `HOME_DINNER` 支援 `round1_dynamic` 陣列，確保灰筆分支依序由克拉拉與格奧爾格露臉發言後才顯示選項。
+- 擴充無頭測試至 32 組全綠、紅線靜態掃描 0 violations，完成 `1920×1080` 與 `1280×720` 共 21 張截圖目視檢驗及 A/B/C 三輪完整實機流程試玩，同步更新 `docs/REPO_MAP.md` 與 `docs/TEST_GUIDE.md`。

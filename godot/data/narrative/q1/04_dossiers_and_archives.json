@@ -1,0 +1,134 @@
+{
+  "deputy_audit_copy_doc": {
+    "doc_id": "RFM-1938-IND-004-A",
+    "department_id": "IND",
+    "title": "馬丁現場密查便條：魯爾二廠抽成去向",
+    "category_label": "馬丁手寫密查",
+    "private_note": "辦事處的人認出我了，這張紙您看完最好鎖進抽屜。",
+    "fields": {
+      "cracking_pipe_unit_price": {
+        "label": "實際入廠鋼管結算價",
+        "value": 1000,
+        "value_text": "每噸 1000 馬克，差額每噸 180 馬克未入鋼廠"
+      },
+      "kickback_agent": {
+        "label": "差額流向代理行",
+        "value": "萊茵工業運輸社",
+        "value_text": "萊茵工業運輸社（上月新設，簽收人為林德納連襟）"
+      },
+      "batch_subcontract_count": {
+        "label": "推算同批次抽水總額",
+        "value": 6,
+        "value_text": "160 份分包合計流向空殼代理行 6 億馬克"
+      }
+    }
+  },
+  "archive_docs": [
+    {
+      "doc_id": "RFM-1937-IND-001",
+      "department_id": "IND",
+      "title": "1937 年度工業暨能源部採購核價基準表",
+      "category_label": "工業暨能源部年度採購基準",
+      "note": "基準單價 1000 馬克為待定佔位，供對照魯爾區每噸浮報 180 馬克。",
+      "fields": {
+        "cracking_pipe_unit_price": {
+          "label": "高壓裂解鋼管基準單價",
+          "value": 1000,
+          "value_text": "每噸 1000 馬克"
+        },
+        "batch_subcontract_count": {
+          "label": "同批次擴建分包份數",
+          "value": 160,
+          "value_text": "160 份"
+        }
+      }
+    }
+  ],
+  "desk_documents": [
+    {
+      "doc_id": "RFM-1938-IND-004",
+      "department_id": "IND",
+      "faction_id": "LINDNER",
+      "title": "四年計畫署全國合成燃料與煤化工廠第一期鋼構統籌撥款案",
+      "sample_title": "第三頁抽樣憑證：魯爾區合成燃料二廠",
+      "presenter_id": "CHAR_FAC_LINDNER",
+      "presenter_name": "赫爾曼・林德納（四年計畫署重工擴產處）",
+      "requested_amount_b": 34.0,
+      "reduced_amount_b": 28.0,
+      "overcharge_total_b": 6.0,
+      "single_plant_overcharge_w": 375.0,
+      "unit_overcharge_rm": 180.0,
+      "batch_multiplier_count": 160,
+      "has_flaw": true,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_WITH_FAKE",
+      "heavy_ind_bonus": 10.0,
+      "note": "heavy_ind_bonus 與基準單價 1000 為待定佔位；浮報 180、單廠 375 萬、160 份、合計 6 億與核減後 28 億為 02 v1.5 已定。",
+      "fields": {
+        "cracking_pipe_unit_price": {
+          "label": "高壓裂解鋼管採購單價",
+          "value": 1180,
+          "value_text": "每噸 1180 馬克"
+        },
+        "single_plant_overcharge": {
+          "label": "抽樣單廠報價總額",
+          "value": 375,
+          "value_text": "單廠差額待核對 375 萬馬克"
+        }
+      },
+      "audit_evidence_match": {
+        "field_a": "cracking_pipe_unit_price",
+        "ref_id": "RFM-1937-IND-001",
+        "field_b": "cracking_pipe_unit_price",
+        "summary": "對照 RFM-1937-IND-001《1937 年度工業暨能源部採購核價基準表》，魯爾區合成燃料二廠高壓裂解鋼管每噸浮報 180 馬克，單廠虛增 375 萬馬克，推算同批次 160 份擴建分包合計虛增 6 億馬克。"
+      },
+      "stamp_texts": {
+        "approve": "全額放行 34 億馬克：重工產能上限於第 3 季提升，林德納致電致意；國庫現金赤字額外擴大 6 億馬克，哈爾滕斯坦來電質詢單價審核。",
+        "reduce": "憑紅筆實證批次核減虛增之 6 億馬克，實撥 28 億馬克：重工照常擴產且帳面合規。",
+        "reject": "駁回整份鋼構統籌撥款案，本季不予動支國庫現金。",
+        "prosecute": "附紅筆實證移送審計院查辦分包商，追回款項並獲迪特里希紀錄嘉許；無實證誤蓋移送將遭審計院退回並增加審計裂痕。",
+        "grey_pen": "以灰色鋼筆改列科目緩辦：立即累積審計裂痕且永久寫入造假紀錄，不產生兩季後現金回沖。"
+      }
+    },
+    {
+      "doc_id": "RFM-1938-BER-002",
+      "department_id": "BER",
+      "faction_id": "MUNICIPAL",
+      "title": "內政市政管網暨大柏林直轄區公立醫療院所春季常規修繕統籌撥款",
+      "sample_title": "大柏林直轄附冊：市立醫院內科大樓",
+      "presenter_id": "CHAR_UNIT_WINKLER",
+      "presenter_name": "格哈德・溫克勒（首都圈市政財務科老科員）",
+      "requested_amount_b": 6.0,
+      "reduced_amount_b": 6.0,
+      "overcharge_total_b": 0.0,
+      "hospital_repair_w": 32.0,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "RETURN_DEFERRED",
+      "heavy_ind_bonus": 0.0,
+      "note": "完全合規零瑕疵統籌單；附冊保留雅各布・斯特恩醫師簽名欄位。",
+      "fields": {
+        "hospital_repair_amount": {
+          "label": "市立醫院內科大樓修繕額",
+          "value": 32,
+          "value_text": "32 萬馬克"
+        },
+        "former_chief_signature": {
+          "label": "附冊前任內科主任簽名欄",
+          "value": "雅各布・斯特恩醫師",
+          "value_text": "雅各布・斯特恩醫師"
+        }
+      },
+      "audit_evidence_match": {},
+      "stamp_texts": {
+        "approve": "全額核准 6 億馬克，市立醫院內科大樓與春季市政管網如期修繕。",
+        "reduce": "強行核減合規修繕預算，第 3 季將回流為市立醫院消毒鍋爐老化停機簡訊。",
+        "reject": "駁回市政與醫療修繕請款，本季順延不予撥款。",
+        "prosecute": "本案無單價瑕疵，無實證誤蓋移送將遭審計院退回並增加審計裂痕。",
+        "grey_pen": "以灰色鋼筆改列科目：立即累積審計裂痕且永久寫入造假紀錄，不產生兩季後現金回沖。"
+      }
+    }
+  ]
+}

@@ -58,8 +58,8 @@ class CardFrameFx extends Control:
 			draw_rect(r.grow(-3.0), ThemeScript.BRASS_PRIMARY, false, 2.0)
 			return
 		if owner_card.is_archive:
-			draw_rect(r, ARCHIVE_BORDER, false, 2.0)
-			draw_rect(r.grow(-5.0), Color(0.36, 0.42, 0.48, 0.55), false, 1.0)
+			draw_rect(r, ARCHIVE_BORDER, false, 2.5)
+			draw_rect(r.grow(-5.0), Color(0.36, 0.42, 0.48, 0.65), false, 2.0)
 			if owner_card.is_active_selection:
 				draw_rect(r.grow(2.0), Color("#7D94A8"), false, 3.0)
 		else:
@@ -95,12 +95,13 @@ class StampImprintView extends Control:
 		draw_line(Vector2(r.end.x - tick, r.position.y + tick), Vector2(r.end.x - 2, r.position.y + tick), col, 1.5)
 		draw_line(Vector2(r.position.x + 2, r.end.y - tick), Vector2(r.position.x + tick, r.end.y - tick), col, 1.5)
 		draw_line(Vector2(r.end.x - tick, r.end.y - tick), Vector2(r.end.x - 2, r.end.y - tick), col, 1.5)
-		var font: Font = ThemeDB.fallback_font
+		var font: Font = ThemeScript.get_typewriter_font()
 		var w_main: float = font.get_string_size(owner_card._stamp_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		draw_string(font, Vector2((size.x - w_main) * 0.5, r.position.y + 36), owner_card._stamp_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
+		var sub_font: Font = ThemeScript.get_serif_font()
 		var sub_line: String = "%s　%s" % [owner_card._stamp_sub, owner_card._stamp_detail_txt]
-		var w_sub: float = font.get_string_size(sub_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		draw_string(font, Vector2((size.x - w_sub) * 0.5, r.position.y + 66), sub_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.darkened(0.18))
+		var w_sub: float = sub_font.get_string_size(sub_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		draw_string(sub_font, Vector2((size.x - w_sub) * 0.5, r.position.y + 66), sub_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.darkened(0.18))
 
 
 func setup_desk_document(doc_data: Dictionary) -> void:
@@ -139,7 +140,7 @@ func _attach_frame_fx() -> void:
 func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 	var outer := PanelContainer.new()
 	outer.mouse_filter = Control.MOUSE_FILTER_PASS
-	outer.add_theme_stylebox_override("panel", ThemeScript.make_box(bg, ThemeScript.PAPER_BORDER, 1, 18, 14))
+	outer.add_theme_stylebox_override("panel", ThemeScript.make_box(bg, ThemeScript.PAPER_BORDER, 2, 18, 14))
 	_active_border_panel = outer
 	add_child(outer)
 
@@ -238,7 +239,7 @@ func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 func _build_archive_body(arch_data: Dictionary) -> void:
 	var outer := PanelContainer.new()
 	outer.mouse_filter = Control.MOUSE_FILTER_PASS
-	outer.add_theme_stylebox_override("panel", ThemeScript.make_box(ARCHIVE_BG, ARCHIVE_BORDER, 1, 16, 14))
+	outer.add_theme_stylebox_override("panel", ThemeScript.make_box(ARCHIVE_BG, ARCHIVE_BORDER, 2, 16, 14))
 	_active_border_panel = outer
 	add_child(outer)
 
@@ -340,11 +341,13 @@ func _add_inspect_field(parent: VBoxContainer, field_key: String, label_text: St
 		ARCHIVE_BORDER if is_archive else ThemeScript.PAPER_BORDER,
 		ThemeScript.INK_PRIMARY,
 		ThemeScript.FONT_BODY_MIN,
-		1,
+		2,
 		10,
 		6,
 		ThemeScript.INK_SECONDARY
 	)
+	if field_key == "doc_id":
+		field_btn.add_theme_font_override("font", ThemeScript.get_typewriter_font())
 	field_btn.pressed.connect(_on_field_pressed.bind(field_key, field_btn))
 	field_btn.gui_input.connect(_on_field_gui_input.bind(field_key, field_btn))
 	parent.add_child(field_btn)
@@ -428,11 +431,13 @@ func set_red_pencil_mode(active: bool) -> void:
 			ARCHIVE_BORDER if is_archive else ThemeScript.PAPER_BORDER,
 			ThemeScript.INK_PRIMARY,
 			ThemeScript.FONT_BODY_MIN,
-			1,
+			2,
 			10,
 			6,
 			hover_border
 		)
+		if str(key) == "doc_id":
+			field_btn.add_theme_font_override("font", ThemeScript.get_typewriter_font())
 
 
 func get_field_global_rect(field_key: String) -> Rect2:

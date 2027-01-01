@@ -10,6 +10,8 @@ const PaperCardScript = preload("res://ui/paper_card.gd")
 const RedPencilOverlayScript = preload("res://ui/red_pencil_overlay.gd")
 const LedgerViewScript = preload("res://ui/ledger_settlement_view.gd")
 const BerlinNightViewScript = preload("res://ui/berlin_night_view.gd")
+const PrologueViewScript = preload("res://ui/prologue_view.gd")
+const MartinBriefingViewScript = preload("res://ui/martin_briefing_view.gd")
 const SaveLoadPanelScript = preload("res://ui/save_load_panel.gd")
 
 var session: SessionScript
@@ -52,6 +54,8 @@ var stamp_shake_count: int = 0
 const REVIEW_DESK_BASE_POS := Vector2(28.0, 92.0)
 
 var _morning_paper_overlay: ColorRect
+var _prologue_overlay: PrologueViewScript
+var _martin_briefing_overlay: MartinBriefingViewScript
 var _budget_overlay: ColorRect
 var _filing_overlay: ColorRect
 var _handover_intro_overlay: ColorRect
@@ -87,6 +91,8 @@ var _pending_stamp_target_doc: String = ""
 var _budget_sliders: Dictionary = {}
 var _budget_val_labels: Dictionary = {}
 var _budget_effect_labels: Dictionary = {}
+var _budget_dept_hint_labels: Dictionary = {}
+var _budget_dept_baselines: Dictionary = {}
 var _budget_hint_lbl: Label
 var _budget_submit_btn: Button
 
@@ -151,8 +157,64 @@ func _ready() -> void:
 	var capture_dir: String = _parse_capture_arg()
 	if not capture_dir.is_empty():
 		call_deferred("_run_visual_capture", capture_dir)
+	elif session.get_state().quarter_index == 1 and session.get_state().phase == SimConst.PHASE_MORNING_PAPER and not session.get_state().prologue_seen:
+		call_deferred("_auto_open_prologue")
+	elif session.get_state().quarter_index == 1 and session.get_state().phase == SimConst.PHASE_MORNING_PAPER and not session.get_state().onboarding_briefing_done:
+		call_deferred("_open_handover_intro_for_onboarding")
 	elif session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
 		call_deferred("_auto_open_morning_paper")
+
+
+func _auto_open_prologue() -> void:
+	var st = session.get_state()
+	if st.quarter_index == 1 and st.phase == SimConst.PHASE_MORNING_PAPER and not st.prologue_seen:
+		var pages: Array = session.get_prologue_pages()
+		var pro_data: Dictionary = session.get_quarter_data().get("prologue", {})
+		var pro_title: String = str(pro_data.get("title", "上任第一晨"))
+		_focus_layer.visible = true
+		_focus_open = true
+		_update_guide_bars()
+		for child in _focus_layer.get_children():
+			if child is CanvasItem:
+				(child as CanvasItem).visible = (child == _prologue_overlay)
+		_prologue_overlay.start_prologue(pages, pro_title)
+
+
+func _open_handover_intro_for_onboarding() -> void:
+	session.mark_handover_intro_shown()
+	_show_focus_view(_handover_intro_overlay)
+
+
+func _open_martin_briefing() -> void:
+	var lines: Array = session.get_martin_budget_briefing()
+	_focus_layer.visible = true
+	_focus_open = true
+	_update_guide_bars()
+	for child in _focus_layer.get_children():
+		if child is CanvasItem:
+			(child as CanvasItem).visible = (child == _martin_briefing_overlay)
+	_martin_briefing_overlay.start_briefing(lines)
+
+
+func _on_prologue_finished() -> void:
+	session.mark_prologue_seen()
+	var st = session.get_state()
+	if st.quarter_index == 1 and st.phase == SimConst.PHASE_MORNING_PAPER and not st.onboarding_briefing_done:
+		_open_handover_intro_for_onboarding()
+	elif st.phase == SimConst.PHASE_MORNING_PAPER:
+		_show_focus_view(_morning_paper_overlay)
+	else:
+		close_focus()
+
+
+func _on_martin_briefing_finished() -> void:
+	session.mark_onboarding_briefing_done()
+	if session.get_state().phase == SimConst.PHASE_MORNING_PAPER:
+		session.complete_morning_paper()
+		_show_focus_view(_budget_overlay)
+		_sync_all_visuals()
+	else:
+		close_focus()
 
 
 func _auto_open_morning_paper() -> void:
@@ -404,6 +466,12 @@ func _build_focus_layer() -> void:
 	add_child(_focus_layer)
 
 	_build_morning_paper_overlay()
+	_prologue_overlay = PrologueViewScript.new()
+	_prologue_overlay.prologue_finished.connect(_on_prologue_finished)
+	_focus_layer.add_child(_prologue_overlay)
+	_martin_briefing_overlay = MartinBriefingViewScript.new()
+	_martin_briefing_overlay.briefing_finished.connect(_on_martin_briefing_finished)
+	_focus_layer.add_child(_martin_briefing_overlay)
 	_build_budget_overlay()
 	_build_filing_overlay()
 	_build_handover_intro_overlay()
@@ -647,14 +715,14 @@ func _build_budget_overlay() -> void:
 		ThemeScript.BG_WALNUT_DARK,
 		ThemeScript.BRASS_PRIMARY,
 		8,
-		34,
-		26
+		36,
+		24
 	)
-	frame[0].custom_minimum_size = Vector2(1060, 0)
+	frame[0].custom_minimum_size = Vector2(1140, 0)
 	center.add_child(frame[0])
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
+	vbox.add_theme_constant_override("separation", 12)
 	frame[1].add_child(vbox)
 
 	var title := Label.new()
@@ -663,32 +731,48 @@ func _build_budget_overlay() -> void:
 	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
 	vbox.add_child(title)
 
-	var items: Array[Array] = [
-		["WAR", "軍工配額", 35.0, ThemeScript.STAMP_REJECT],
-		["IND", "重工擴產", 30.0, ThemeScript.STAMP_REDUCE],
-		["CIVIL", "民生保供", 25.0, ThemeScript.STAMP_APPROVE],
-		["RESERVE", "戰略儲備", 10.0, ThemeScript.BRASS_SHADOW],
-	]
-	for item in items:
-		var key: String = str(item[0])
-		var zh: String = str(item[1])
-		var init_v: float = float(item[2])
-		var accent: Color = item[3]
+	var hints_data: Dictionary = session.get_budget_hints_data()
+	var header_note_lbl := Label.new()
+	header_note_lbl.name = "ledger_budget_header_note"
+	header_note_lbl.text = str(hints_data.get("header_note", ""))
+	header_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header_note_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(header_note_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.PENCIL_HINT)
+	vbox.add_child(header_note_lbl)
+
+	var header_rule := ColorRect.new()
+	header_rule.color = ThemeScript.BRASS_SHADOW
+	header_rule.custom_minimum_size = Vector2(0, 2)
+	vbox.add_child(header_rule)
+
+	_budget_sliders.clear()
+	_budget_val_labels.clear()
+	_budget_effect_labels.clear()
+	_budget_dept_hint_labels.clear()
+	_budget_dept_baselines.clear()
+
+	for entry in hints_data.get("departments", []):
+		var item: Dictionary = entry as Dictionary
+		var key: String = str(item.get("department_id", ""))
+		var zh: String = str(item.get("label", key))
+		var init_v: float = float(item.get("baseline_pct", 20.0))
+		var accent: Color = Color(str(item.get("accent", "#6E5A35")))
+		_budget_dept_baselines[key] = init_v
 		var block := VBoxContainer.new()
-		block.add_theme_constant_override("separation", 4)
+		block.add_theme_constant_override("separation", 3)
 		vbox.add_child(block)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 		block.add_child(row)
 		var lbl := Label.new()
 		lbl.text = zh
-		lbl.custom_minimum_size = Vector2(120, 0)
-		ThemeScript.apply_label_style(lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+		lbl.custom_minimum_size = Vector2(88, 0)
+		ThemeScript.apply_label_style(lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY, false, true)
 		row.add_child(lbl)
 		var slider := HSlider.new()
 		slider.name = "BudgetSlider_" + key
 		slider.min_value = 0.0
-		slider.max_value = 80.0
+		slider.max_value = 60.0
 		slider.step = 1.0
 		slider.value = init_v
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -698,16 +782,22 @@ func _build_budget_overlay() -> void:
 		var ledger_v := Label.new()
 		ledger_v.custom_minimum_size = Vector2(72, 0)
 		ledger_v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		ThemeScript.apply_label_style(ledger_v, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY)
+		ThemeScript.apply_label_style(ledger_v, ThemeScript.FONT_MONO, ThemeScript.INK_PRIMARY, true)
 		row.add_child(ledger_v)
 		var ledger_eff := Label.new()
-		ledger_eff.custom_minimum_size = Vector2(310, 0)
+		ledger_eff.custom_minimum_size = Vector2(260, 0)
 		ledger_eff.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		ThemeScript.apply_label_style(ledger_eff, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
 		row.add_child(ledger_eff)
+		var ledger_hint := Label.new()
+		ledger_hint.name = "ledger_budget_hint_" + key
+		ledger_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_label_style(ledger_hint, ThemeScript.FONT_META, ThemeScript.PENCIL_HINT)
+		block.add_child(ledger_hint)
 		_budget_sliders[key] = slider
 		_budget_val_labels[key] = ledger_v
 		_budget_effect_labels[key] = ledger_eff
+		_budget_dept_hint_labels[key] = ledger_hint
 
 	var helper_row := HBoxContainer.new()
 	helper_row.add_theme_constant_override("separation", 12)
@@ -854,8 +944,12 @@ func _build_handover_intro_overlay() -> void:
 	accept_btn.custom_minimum_size = Vector2(180, 50)
 	ThemeScript.apply_button_style(accept_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 18, 10)
 	accept_btn.pressed.connect(func() -> void:
-		close_focus()
-		_show_toast("公文已送入收件木盤")
+		var st = session.get_state()
+		if st.quarter_index == 1 and st.phase == SimConst.PHASE_MORNING_PAPER and not st.onboarding_briefing_done:
+			_open_martin_briefing()
+		else:
+			close_focus()
+			_show_toast("公文已送入收件木盤")
 	)
 	btn_row.add_child(accept_btn)
 
@@ -2507,7 +2601,9 @@ func _refresh_phone_view() -> void:
 	var st = session.get_state()
 	var call_key: String = "%d_%s_%s" % [st.quarter_index, st.phase, _phone_selected_ext]
 	var called_str: String = "本季已通話記錄" if st.phone_call_log.has(call_key) else "本季尚未撥通"
-	_narrative_contact_card_lbl.text = "所屬：%s\n線路：%s\n職稱：%s\n轉接註記：%s\n狀態：%s" % [
+	var card_full_name: String = str(ext_data.get("contact_card_title", speaker_name))
+	_narrative_contact_card_lbl.text = "姓名：%s\n所屬：%s\n線路：%s\n職稱：%s\n轉接註記：%s\n狀態：%s" % [
+		card_full_name,
 		str(ext_data.get("dept_label", "")),
 		str(ext_data.get("line_note", "")),
 		str(ext_data.get("role_title", "")),
@@ -2561,7 +2657,7 @@ func _refresh_phone_view() -> void:
 				chosen_text = str(c.get("label", ""))
 				break
 		if not chosen_text.is_empty():
-			_append_dialogue_line("我", chosen_text, ThemeScript.STAMP_REDUCE)
+			_append_dialogue_line("韋伯", chosen_text, ThemeScript.STAMP_REDUCE)
 		var single_reply: String = str(log_entry.get("response", ""))
 		if not single_reply.is_empty():
 			_append_dialogue_line(speaker_name, single_reply, ThemeScript.INK_PRIMARY)
@@ -2640,8 +2736,9 @@ func _update_budget_readout() -> void:
 	var total: float = 0.0
 	var war_v: float = 0.0
 	var ind_v: float = 0.0
-	var civil_v: float = 0.0
-	var res_v: float = 0.0
+	var ral_v: float = 0.0
+	var civ_v: float = 0.0
+	var ber_v: float = 0.0
 	for key in _budget_sliders.keys():
 		var sl: HSlider = _budget_sliders[key]
 		total += sl.value
@@ -2650,36 +2747,42 @@ func _update_budget_readout() -> void:
 			war_v = sl.value
 		elif key == "IND":
 			ind_v = sl.value
-		elif key == "CIVIL":
-			civil_v = sl.value
-		elif key == "RESERVE":
-			res_v = sl.value
+		elif key == "RAL":
+			ral_v = sl.value
+		elif key == "CIV":
+			civ_v = sl.value
+		elif key == "BER":
+			ber_v = sl.value
+		if _budget_dept_hint_labels.has(key):
+			(_budget_dept_hint_labels[key] as Label).text = session.get_budget_dept_hint(str(key), sl.value)
 
 	var st = session.get_state()
 	var est_ind_tons: float = st.heavy_ind_cap * (ind_v / 100.0)
-	var civil_factor: float = (civil_v / 100.0) / float(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS["CIVIL"])
+	var civil_factor: float = (civ_v / 100.0) / float(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS["CIVIL"])
 	var est_civil_alloc: float = min(st.civil_goods, st.civil_goods * civil_factor)
 	var est_ration: float = EconomyScript.calc_ration_rate(est_civil_alloc, st.civil_need_base, st.season_key)
 	var est_fam_exp: float = EconomyScript.calc_family_expense_rm(st.family_size_coeff, st.season_key, est_ration, st.last_inflation_index)
 
 	if _budget_effect_labels.has("WAR"):
-		(_budget_effect_labels["WAR"] as Label).text = "軍工配額比重 %.0f%%" % war_v
+		(_budget_effect_labels["WAR"] as Label).text = "軍備比重 %.0f%%" % war_v
 	if _budget_effect_labels.has("IND"):
-		(_budget_effect_labels["IND"] as Label).text = "重工產能 %.0f 萬噸" % est_ind_tons
-	if _budget_effect_labels.has("CIVIL"):
-		(_budget_effect_labels["CIVIL"] as Label).text = "配給 %.1f%%　家計 %.0f 馬克" % [est_ration * 100.0, est_fam_exp]
-	if _budget_effect_labels.has("RESERVE"):
-		(_budget_effect_labels["RESERVE"] as Label).text = "戰略緩衝 %.0f%%" % res_v
+		(_budget_effect_labels["IND"] as Label).text = "產能 %.0f 萬噸" % est_ind_tons
+	if _budget_effect_labels.has("RAL"):
+		(_budget_effect_labels["RAL"] as Label).text = "運力比重 %.0f%%" % ral_v
+	if _budget_effect_labels.has("CIV"):
+		(_budget_effect_labels["CIV"] as Label).text = "配給 %.1f%%　家計 %.0f" % [est_ration * 100.0, est_fam_exp]
+	if _budget_effect_labels.has("BER"):
+		(_budget_effect_labels["BER"] as Label).text = "內政比重 %.0f%%" % ber_v
 
 	var balanced: bool = abs(total - 100.0) <= SimConst.BUDGET_SUM_TOLERANCE_PCT
 	if _budget_hint_lbl != null:
 		if balanced:
 			_budget_hint_lbl.text = "合計 %.0f%%　可以簽發" % total
-			ThemeScript.apply_label_style(_budget_hint_lbl, ThemeScript.FONT_MONO, ThemeScript.STAMP_APPROVE)
+			ThemeScript.apply_label_style(_budget_hint_lbl, ThemeScript.FONT_MONO, ThemeScript.STAMP_APPROVE, true)
 		else:
 			var diff: float = 100.0 - total
 			_budget_hint_lbl.text = "合計 %.0f%%　尚差 %+.0f%%" % [total, diff]
-			ThemeScript.apply_label_style(_budget_hint_lbl, ThemeScript.FONT_MONO, ThemeScript.RED_PENCIL_LINE)
+			ThemeScript.apply_label_style(_budget_hint_lbl, ThemeScript.FONT_MONO, ThemeScript.RED_PENCIL_LINE, true)
 	if _budget_submit_btn != null:
 		_budget_submit_btn.disabled = not balanced
 
@@ -2687,30 +2790,31 @@ func _update_budget_readout() -> void:
 func _on_budget_fill_remaining() -> void:
 	var other: float = 0.0
 	for key in _budget_sliders.keys():
-		if key != "RESERVE":
+		if key != "BER":
 			other += (_budget_sliders[key] as HSlider).value
-	var target: float = clamp(100.0 - other, 0.0, 80.0)
-	(_budget_sliders["RESERVE"] as HSlider).value = target
+	var target: float = clamp(100.0 - other, 0.0, 60.0)
+	if _budget_sliders.has("BER"):
+		(_budget_sliders["BER"] as HSlider).value = target
 	_update_budget_readout()
 
 
 func _on_budget_reset_defaults() -> void:
 	for key in _budget_sliders.keys():
-		var def_v: float = float(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS.get(key, 0.25)) * 100.0
+		var def_v: float = float(_budget_dept_baselines.get(key, 20.0))
 		(_budget_sliders[key] as HSlider).value = def_v
 	_update_budget_readout()
 
 
 func _on_budget_submitted() -> void:
-	var ratios: Dictionary = {}
+	var pcts: Dictionary = {}
 	for key in _budget_sliders.keys():
-		ratios[key] = (_budget_sliders[key] as HSlider).value / 100.0
-	var res: Dictionary = session.submit_budget_allocation(ratios)
+		pcts[key] = (_budget_sliders[key] as HSlider).value
+	var res: Dictionary = session.submit_five_dept_budget(pcts)
 	if bool(res.get("ok", false)):
 		_show_focus_view(_filing_overlay)
 		_sync_all_visuals()
 	else:
-		_show_toast("四項合計須為 100%")
+		_show_toast("五項合計須為 100%")
 
 
 func _on_filing_completed() -> void:
@@ -2795,6 +2899,8 @@ func _on_restart_quarter() -> void:
 		_phone_memo_prop.set_unread_highlight(false)
 	_red_pencil_overlay.clear_evidence_links()
 	session = SessionScript.new()
+	session.mark_prologue_seen()
+	session.mark_onboarding_briefing_done()
 	set_camera_view(false, true)
 	close_focus()
 	_sync_all_visuals()
@@ -2928,9 +3034,27 @@ func _snap_focus_opaque(target: CanvasItem) -> void:
 func _run_visual_capture(target_dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(target_dir)
 
+	var pro_pages: Array = session.get_prologue_pages()
+	_show_focus_view(_prologue_overlay)
+	_prologue_overlay.start_prologue(pro_pages, str(session.get_quarter_data().get("prologue", {}).get("title", "上任第一晨")))
+	_snap_focus_opaque(_prologue_overlay)
+	_prologue_overlay.snap_opaque()
+	await _save_shot(target_dir, "00_prologue.png")
+	session.mark_prologue_seen()
+
 	_show_focus_view(_morning_paper_overlay)
 	_snap_focus_opaque(_morning_paper_overlay)
 	await _save_shot(target_dir, "03_morning_paper.png")
+
+	var briefing_lines: Array = session.get_martin_budget_briefing()
+	_show_focus_view(_martin_briefing_overlay)
+	_martin_briefing_overlay.start_briefing(briefing_lines)
+	_snap_focus_opaque(_martin_briefing_overlay)
+	_martin_briefing_overlay.snap_opaque()
+	_martin_briefing_overlay.advance_line()
+	_martin_briefing_overlay.snap_opaque()
+	await _save_shot(target_dir, "19_martin_briefing.png")
+	session.mark_onboarding_briefing_done()
 
 	session.complete_morning_paper()
 	_show_focus_view(_budget_overlay)
@@ -3037,12 +3161,16 @@ func _run_visual_capture(target_dir: String) -> void:
 	_berlin_night_overlay.show_night_dialogue(session, home_data)
 	_snap_focus_opaque(_berlin_night_overlay)
 	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
 	await _wait_frames(3)
 	await _save_shot(target_dir, "15_berlin_night_dialogue_r1.png")
 
 	var r3_res: Dictionary = session.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
 	if bool(r3_res.get("ok", false)):
 		_berlin_night_overlay.show_night_round3_outcome(session, r3_res)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
 	_berlin_night_overlay.snap_opaque()
 	await _wait_frames(3)
 	await _save_shot(target_dir, "16_berlin_night_dialogue_r3.png")
@@ -3058,5 +3186,17 @@ func _run_visual_capture(target_dir: String) -> void:
 	_berlin_night_overlay.snap_opaque()
 	await _wait_frames(2)
 	await _save_shot(target_dir, "17_quarter_receipt.png")
+
+	session.get_state().mark_ledger_falsified()
+	var home_grey_data: Dictionary = session.get_night_choice_data("HOME_DINNER")
+	_berlin_night_overlay.show_night_dialogue(session, home_grey_data)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "20_dinner_grey_georg.png")
 
 	get_tree().quit(0)
