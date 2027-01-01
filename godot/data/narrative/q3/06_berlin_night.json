@@ -9,7 +9,7 @@
       "preview_portrait_variant": "dietrich",
       "round1_opening": {
         "speaker_name": "迪特里希",
-        "speaker_role": "審計院複核官",
+        "speaker_role": "審計稽核官",
         "portrait_art_id": "PORTRAIT-03",
         "portrait_variant": "dietrich",
         "text": "你這步馬跳得太急。對了，這季國庫又換著名字簽了不少特別承兌券，你們部裡印油還夠用嗎？"
@@ -21,7 +21,7 @@
           "replies": [
             {
               "speaker_name": "迪特里希",
-              "speaker_role": "審計院複核官",
+              "speaker_role": "審計稽核官",
               "portrait_art_id": "PORTRAIT-03",
               "portrait_variant": "dietrich",
               "text": "法令寫得明白，表外承兌有總理府背書，我們院裡挑不出毛病。但跨年在途遞延不一樣——兩季後現金回沖對不上，那是白紙黑字的裂口。"
@@ -37,7 +37,7 @@
           "replies": [
             {
               "speaker_name": "迪特里希",
-              "speaker_role": "審計院複核官",
+              "speaker_role": "審計稽核官",
               "portrait_art_id": "PORTRAIT-03",
               "portrait_variant": "dietrich",
               "text": "算平就好。我們這代辦案的人，最後能護著自己的，也就桌上那幾本對得上號的底冊。該你走了。"
@@ -62,14 +62,14 @@
           "speaker_role": "首席副手",
           "portrait_art_id": "PORTRAIT-02",
           "portrait_variant": "martin",
-          "text": "總主計長，難得下班不聊公文。我剛經過夏洛滕堡那家布店，想入冬前替我女兒裁件厚羊毛衫，結果布料牌價比春天漲了兩成。"
+          "text": "長官，難得下班不聊公文。我剛經過夏洛滕堡那家布店，想入冬前替我女兒裁件厚羊毛衫，結果布料牌價比春天漲了兩成。"
         },
         "if_strained": {
           "speaker_name": "馬丁",
           "speaker_role": "首席副手",
           "portrait_art_id": "PORTRAIT-02",
           "portrait_variant": "martin",
-          "text": "總主計長。昨天晚歸把晚飯都放涼了，今天本來打算早點去布店替女兒看件羊毛衫，這會兒人家早就打烊了。"
+          "text": "長官。昨天晚歸把晚飯都放涼了，今天本來打算早點去布店替女兒看件羊毛衫，這會兒人家早就打烊了。"
         }
       },
       "round2_options": [
@@ -158,7 +158,7 @@
                 "speaker_role": "檔案管理員",
                 "portrait_art_id": "PORTRAIT-SCHMIDT",
                 "portrait_variant": "schmidt",
-                "text": "（把那本油布包角的活頁夾推過吧檯）「早替你抄好一份了。裡頭記著 1936 年鐵路、燃煤跟五金的乾淨底價，塞進抽屜，以後比對單據省得再滿樓跑。」"
+                "text": "早替你抄好一份了。這本活頁夾裡記著 1936 年鐵路、燃煤跟五金的乾淨底價，塞進抽屜，以後比對單據省得滿樓跑。"
               }
             ],
             "if_falsified": [

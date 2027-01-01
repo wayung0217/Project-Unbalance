@@ -578,7 +578,7 @@ class EuropeMapProp extends InteractivePropBase:
 
 
 class ArchiveCabinetProp extends InteractivePropBase:
-	const DRAWERS: Array[String] = ["IND", "BER", "WAR", "FIN"]
+	const DRAWERS: Array[String] = ["IND", "RAL", "BER", "WAR", "FIN"]
 
 	func _init() -> void:
 		super._init("archive", "卷宗櫃")
@@ -622,12 +622,12 @@ class ArchiveCabinetProp extends InteractivePropBase:
 			draw_rect(dr.grow(-2.0), ThemeScript.BG_WALNUT_MID.lightened(0.05), true)
 			draw_rect(dr, ThemeScript.BRASS_SHADOW if (i == 0 and highlight_cue) else ThemeScript.BG_WALL_SHADOW, false, 2.0)
 
-			var plate_r := Rect2(dr.get_center().x - 38, dr.position.y + 14, 76, 26)
+			var plate_r := Rect2(dr.get_center().x - 38, dr.position.y + 10, 76, 24)
 			draw_rect(plate_r, ThemeScript.BRASS_PRIMARY if (i == 0 and highlight_cue) else ThemeScript.BRASS_SHADOW, true)
 			draw_rect(plate_r.grow(-3.0), ThemeScript.PAPER_LEDGER, true)
-			draw_string(font, Vector2(plate_r.position.x + 18, plate_r.position.y + 19), DRAWERS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ThemeScript.INK_PRIMARY)
+			draw_string(font, Vector2(plate_r.position.x + 18, plate_r.position.y + 18), DRAWERS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ThemeScript.INK_PRIMARY)
 
-			var handle_c := Vector2(dr.get_center().x, dr.end.y - 24)
+			var handle_c := Vector2(dr.get_center().x, dr.end.y - 16)
 			draw_rect(Rect2(handle_c.x - 24, handle_c.y - 5, 48, 10), ThemeScript.BRASS_PRIMARY, true)
 			draw_rect(Rect2(handle_c.x - 18, handle_c.y - 2, 36, 4), ThemeScript.BG_WALNUT_DARK, true)
 

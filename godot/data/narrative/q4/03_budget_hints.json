@@ -5,45 +5,45 @@
     "departments": [
       {
         "department_id": "WAR",
-        "label": "國防軍務",
+        "label": "軍備",
         "baseline_pct": 36.0,
-        "accent": "#8E443D",
+        "accent": "#8C2D28",
         "low": "蘇台德邊境駐軍與冬季摩托化換裝經費立即出現缺口",
         "mid": "維持邊境接收部隊常規冬防與後勤撥付",
         "high": "陸軍冬防與編裝充裕，國庫現金赤字大幅拉開"
       },
       {
         "department_id": "IND",
-        "label": "四年計畫",
+        "label": "重工",
         "baseline_pct": 24.0,
-        "accent": "#6E5A35",
+        "accent": "#35516B",
         "low": "蘇台德礦冶與鋼廠接收改組進度放緩",
         "mid": "維持既定軍工與邊區重工接管排程",
         "high": "重工擴產提速，民用燃料與五金配額進一步壓縮"
       },
       {
         "department_id": "RAL",
-        "label": "帝國鐵路",
+        "label": "鐵路",
         "baseline_pct": 12.0,
-        "accent": "#4F6473",
+        "accent": "#6E5A35",
         "low": "邊境運兵與重裝列車搶線，市區冬煤卸貨延誤",
         "mid": "軍運專列與柏林市區供暖運煤勉強並行",
         "high": "鐵路冬運順暢，惟財政部現金儲備更顯吃緊"
       },
       {
         "department_id": "CIV",
-        "label": "民生配給",
+        "label": "民生",
         "baseline_pct": 16.0,
-        "accent": "#4F6B57",
+        "accent": "#26533D",
         "low": "嚴冬 1.5 倍需求衝擊下，家用散煤與冬糧配給急遽縮水",
         "mid": "維持嚴冬市區限量配售底線，黑市散煤仍高於牌價",
         "high": "緩解嚴冬市區家用燃料與基本副食缺口"
       },
       {
         "department_id": "BER",
-        "label": "大柏林市",
+        "label": "內政",
         "baseline_pct": 12.0,
-        "accent": "#5A5068",
+        "accent": "#4A2B4F",
         "low": "市立醫院兒科鍋爐與孤兒院燃煤欠款難以為繼",
         "mid": "維持大柏林市政除雪與公立院所基本供暖",
         "high": "首都圈公立醫療與社福冬季供暖無虞"

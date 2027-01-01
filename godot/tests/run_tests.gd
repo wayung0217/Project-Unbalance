@@ -64,6 +64,7 @@ func _initialize() -> void:
 	_run_test("stage65_cross_quarter_phone_reset", _test_stage65_cross_quarter_phone_reset)
 	_run_test("stage65_tutorial_note_height_and_fixed_anchor", _test_stage65_tutorial_note_height_and_fixed_anchor)
 	_run_test("stage65_q1_to_q4_buttons_and_layout_sweep", _test_stage65_q1_to_q4_buttons_and_layout_sweep)
+	_run_test("stage66_year1_narrative_consistency_lock", _test_stage66_year1_narrative_consistency_lock)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1401,7 +1402,7 @@ func _test_stage43_opening_flow_handover_then_martin_briefing() -> void:
 	martin_view.call("snap_typewriter")
 	martin_view.call("advance_line")
 	_assert_eq(int(martin_view.call("get_current_line_index")), 1, "martin briefing advances to line 1")
-	_assert_true(str(martin_view.call("get_current_line_text")).contains("軍備、重工、鐵路、民生和內政"), "martin briefing line 2 verbatim")
+	_assert_true(str(martin_view.call("get_current_line_text")).contains("季度配額"), "martin briefing line 2 verbatim")
 	martin_view.call("snap_typewriter")
 	_assert_false(proceed_btn.visible, "proceed button hidden on line 1")
 
@@ -1445,7 +1446,7 @@ func _test_stage43_berlin_night_options_and_georg_grey_pen() -> void:
 
 	var sp0: Dictionary = night_view.call("get_current_speaker_info")
 	_assert_eq(str(sp0.get("portrait_variant", "")), "klara", "grey dinner line 1 is Klara opening")
-	_assert_true(str(night_view.call("get_current_line_text")).contains("我哥格奧爾格"), "Klara opening introduces brother Georg")
+	_assert_true(str(night_view.call("get_current_line_text")).contains("格奧爾格"), "Klara opening introduces brother Georg")
 	night_view.call("snap_typewriter")
 	night_view.call("advance_dialogue")
 
@@ -2415,3 +2416,100 @@ func _test_stage65_q1_to_q4_buttons_and_layout_sweep() -> void:
 
 	root.remove_child(instance)
 	instance.free()
+
+
+func _load_json_dict(res_path: String) -> Dictionary:
+	var f := FileAccess.open(res_path, FileAccess.READ)
+	if f == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	return parsed as Dictionary if parsed is Dictionary else {}
+
+
+func _test_stage66_year1_narrative_consistency_lock() -> void:
+	var expected_dept_labels: Dictionary = {
+		"WAR": "軍備",
+		"IND": "重工",
+		"RAL": "鐵路",
+		"CIV": "民生",
+		"BER": "內政",
+	}
+	var forbidden_stamp_terms: Array[String] = ["裂痕", "戒心", "敵意", "造假紀錄"]
+
+	for q in range(1, 5):
+		var qdir: String = "res://data/narrative/q%d" % q
+		var hints_root: Dictionary = _load_json_dict(qdir + "/03_budget_hints.json")
+		var depts: Array = (hints_root.get("budget_hints", {}) as Dictionary).get("departments", [])
+		_assert_eq(depts.size(), 5, "Q%d has 5 budget departments" % q)
+		for d in depts:
+			var dd: Dictionary = d as Dictionary
+			var did: String = str(dd.get("department_id", ""))
+			if expected_dept_labels.has(did):
+				_assert_eq(str(dd.get("label", "")), str(expected_dept_labels[did]), "Q%d dept %s label locked" % [q, did])
+
+		var phone_root: Dictionary = _load_json_dict(qdir + "/05_phone_dialogues.json")
+		var exts: Dictionary = phone_root.get("phone_extensions", {})
+		for eid in exts.keys():
+			var ext_d: Dictionary = exts[eid] as Dictionary
+			var sp_name: String = str(ext_d.get("speaker_name", ""))
+			var role_t: String = str(ext_d.get("role_title", ""))
+			var card_t: String = str(ext_d.get("contact_card_title", ""))
+			_assert_false(role_t.contains("妻") or role_t.contains("子"), "Q%d ext %s role no kinship word" % [q, str(eid)])
+			if sp_name == "迪特里希":
+				_assert_eq(role_t, "審計稽核官", "Q%d Dietrich phone role unified" % q)
+			if sp_name == "貝爾格":
+				_assert_eq(card_t, "康拉德・馮・貝爾格", "Q%d Berg contact_card_title unified" % q)
+			var opening: String = str(ext_d.get("opening", "")).strip_edges()
+			_assert_false(opening.begins_with("「") and opening.ends_with("」"), "Q%d ext %s opening no outer quotes" % [q, str(eid)])
+			_assert_false(opening.contains("（") or opening.contains("）"), "Q%d ext %s opening no stage parens" % [q, str(eid)])
+			for ch in ext_d.get("choices", []):
+				var ch_d: Dictionary = ch as Dictionary
+				for k in ["label", "reply_followup", "reply_followup_late"]:
+					if not ch_d.has(k):
+						continue
+					var txt: String = str(ch_d.get(k, "")).strip_edges()
+					_assert_false(txt.begins_with("「") and txt.ends_with("」"), "Q%d ext %s choice %s no outer quotes" % [q, str(eid), k])
+					_assert_false(txt.contains("（") or txt.contains("）"), "Q%d ext %s choice %s no stage parens" % [q, str(eid), k])
+
+		var dossiers_root: Dictionary = _load_json_dict(qdir + "/04_dossiers_and_archives.json")
+		for doc in dossiers_root.get("desk_documents", []):
+			var doc_d: Dictionary = doc as Dictionary
+			var st_map: Dictionary = doc_d.get("stamp_texts", {})
+			for sk in st_map.keys():
+				var st_txt: String = str(st_map[sk])
+				for bad in forbidden_stamp_terms:
+					_assert_false(st_txt.contains(bad), "Q%d %s stamp %s free of '%s'" % [q, str(doc_d.get("doc_id", "")), str(sk), bad])
+
+		var night_root: Dictionary = _load_json_dict(qdir + "/06_berlin_night.json")
+		_check_narrative_node_recursive(night_root, "Q%d night" % q)
+
+
+func _check_narrative_node_recursive(node: Variant, ctx: String) -> void:
+	if node is Array:
+		for item in (node as Array):
+			_check_narrative_node_recursive(item, ctx)
+		return
+	if not (node is Dictionary):
+		return
+	var d: Dictionary = node as Dictionary
+	var sp: String = str(d.get("speaker_name", ""))
+	if d.has("speaker_role"):
+		var role: String = str(d.get("speaker_role", ""))
+		_assert_false(role.contains("妻") or role.contains("子"), "%s role '%s' no kinship word" % [ctx, role])
+		if sp == "迪特里希":
+			_assert_eq(role, "審計稽核官", "%s Dietrich role unified" % ctx)
+		if sp == "梅耶":
+			_assert_eq(role, "報社校對", "%s Meyer role unified" % ctx)
+	if d.has("text"):
+		var t: String = str(d.get("text", "")).strip_edges()
+		_assert_false(t.begins_with("「") and t.ends_with("」"), "%s text no outer quotes" % ctx)
+		_assert_false(t.contains("（") or t.contains("）"), "%s text no stage parens" % ctx)
+	if d.has("option_id") and d.has("label"):
+		var lbl: String = str(d.get("label", "")).strip_edges()
+		_assert_false(lbl.begins_with("「") and lbl.ends_with("」"), "%s option label no outer quotes" % ctx)
+		_assert_false(lbl.contains("（") or lbl.contains("）"), "%s option label no stage parens" % ctx)
+	for k in d.keys():
+		var v: Variant = d[k]
+		if v is Dictionary or v is Array:
+			_check_narrative_node_recursive(v, ctx + "." + str(k))

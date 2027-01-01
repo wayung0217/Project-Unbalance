@@ -542,9 +542,13 @@ func _position_dialogue_choices_box(option_count: int = -1) -> void:
 		if ch is Control:
 			(ch as Control).custom_minimum_size.x = 1080.0
 			(ch as Control).size.x = 1080.0
-	var est_h: float = float(count) * 62.0 + float(max(0, count - 1)) * 10.0
+	var compact: bool = count >= 3
+	var sep: float = 6.0 if compact else 10.0
+	var per_btn_h: float = 52.0 if compact else 62.0
+	_dialogue_choices_box.add_theme_constant_override("separation", int(sep))
+	var est_h: float = float(count) * per_btn_h + float(max(0, count - 1)) * sep
 	var measured_h: float = _dialogue_choices_box.get_combined_minimum_size().y
-	var bottom_y: float = DIALOGUE_BOX_Y - 26.0
+	var bottom_y: float = DIALOGUE_BOX_Y - (22.0 if compact else 26.0)
 	var box_h: float = clamp(max(est_h, measured_h), 56.0, bottom_y - 480.0)
 	var target_y: float = clamp(bottom_y - box_h, 480.0, 680.0)
 	_dialogue_choices_box.size = Vector2(1080.0, box_h)
@@ -609,7 +613,7 @@ func show_night_choices(session: SessionScript) -> void:
 	_center_overlay.visible = true
 	_outer_frame.custom_minimum_size = Vector2(1140, 0)
 	_story_title_lbl.text = "柏林之夜"
-	_story_sub_lbl.text = "總帳封冊。離開威爾海姆街前，今晚去哪裡？"
+	_story_sub_lbl.text = "總帳封冊。離開威廉街前，今晚去哪裡？"
 	_choices_box.visible = true
 	_receipt_box.visible = false
 
@@ -690,12 +694,17 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 		_dialogue_choices_box.remove_child(child)
 		child.queue_free()
 
-	var option_count: int = 0
+	var available_opts: Array[Dictionary] = []
 	for opt in choice_data.get("round2_options", []):
 		var opt_dict: Dictionary = opt as Dictionary
-		if not session.is_night_option_available(opt_dict):
-			continue
-		option_count += 1
+		if session.is_night_option_available(opt_dict):
+			available_opts.append(opt_dict)
+	var option_count: int = available_opts.size()
+	var compact_opts: bool = option_count >= 3
+	var btn_min_h: float = 46.0 if compact_opts else 56.0
+	var btn_pad_v: int = 8 if compact_opts else 12
+	var btn_pad_v_pressed: int = 9 if compact_opts else 14
+	for opt_dict in available_opts:
 		var opt_id: String = str(opt_dict.get("option_id", ""))
 		var opt_label: String = str(opt_dict.get("label", ""))
 		var choice_opt_btn := Button.new()
@@ -703,7 +712,7 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 		choice_opt_btn.text = "▸ " + opt_label
 		choice_opt_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		choice_opt_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		choice_opt_btn.custom_minimum_size = Vector2(0, 56)
+		choice_opt_btn.custom_minimum_size = Vector2(0, btn_min_h)
 		choice_opt_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var opt_hover_bg: Color = ThemeScript.PAPER_LEDGER.lightened(0.08)
 		ThemeScript.apply_button_style(
@@ -715,16 +724,16 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 			ThemeScript.FONT_BODY,
 			2,
 			26,
-			12,
+			btn_pad_v,
 			ThemeScript.BRASS_HOVER
 		)
 		choice_opt_btn.add_theme_stylebox_override(
 			"hover",
-			ThemeScript.make_box(opt_hover_bg, ThemeScript.BRASS_HOVER, 4, 26, 12)
+			ThemeScript.make_box(opt_hover_bg, ThemeScript.BRASS_HOVER, 4, 26, btn_pad_v)
 		)
 		choice_opt_btn.add_theme_stylebox_override(
 			"pressed",
-			ThemeScript.make_box(ThemeScript.PAPER_LEDGER.darkened(0.06), ThemeScript.BRASS_HOVER, 4, 26, 14)
+			ThemeScript.make_box(ThemeScript.PAPER_LEDGER.darkened(0.06), ThemeScript.BRASS_HOVER, 4, 26, btn_pad_v_pressed)
 		)
 		choice_opt_btn.pressed.connect(func() -> void: _on_round2_option_pressed(_active_choice_id, opt_id))
 		_dialogue_choices_box.add_child(choice_opt_btn)

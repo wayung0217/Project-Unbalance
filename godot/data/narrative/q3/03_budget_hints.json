@@ -5,45 +5,45 @@
     "departments": [
       {
         "department_id": "WAR",
-        "label": "國防軍務",
+        "label": "軍備",
         "baseline_pct": 34.0,
-        "accent": "#8E443D",
+        "accent": "#8C2D28",
         "low": "西部築城外圍工兵與邊防補給將面臨追加催辦",
         "mid": "維持西部要塞施工與陸軍夏季常備撥付",
         "high": "要塞與野戰油彈撥付充裕，國庫現金缺口擴大"
       },
       {
         "department_id": "IND",
-        "label": "四年計畫",
+        "label": "重工",
         "baseline_pct": 26.0,
-        "accent": "#6E5A35",
+        "accent": "#35516B",
         "low": "四年計畫署鋼廠與水泥廠急電催款，民用五金配額更緊",
         "mid": "維持築城建材調度與既有重工擴產進度",
         "high": "重工產能向西部傾斜，民用小廠原料池加速見底"
       },
       {
         "department_id": "RAL",
-        "label": "帝國鐵路",
+        "label": "鐵路",
         "baseline_pct": 14.0,
-        "accent": "#4F6473",
+        "accent": "#6E5A35",
         "low": "西向建材專列搶道，魯爾煤田運往首都圈車皮延誤",
         "mid": "建材專列與秋季儲煤車次勉強維持排班",
         "high": "幹線運力充裕，惟秋季運費結算須防樞紐站重複列帳"
       },
       {
         "department_id": "CIV",
-        "label": "民生配給",
+        "label": "民生",
         "baseline_pct": 16.0,
-        "accent": "#4F6B57",
+        "accent": "#26533D",
         "low": "入秋前家用散煤與冬衣布料提早吃緊，黑市報價上浮",
         "mid": "維持夏季糧油與基本民用配給底線",
         "high": "民生物資儲備稍寬，減緩入秋囤貨壓力"
       },
       {
         "department_id": "BER",
-        "label": "大柏林市",
+        "label": "內政",
         "baseline_pct": 10.0,
-        "accent": "#5A5068",
+        "accent": "#4A2B4F",
         "low": "北部省區提前儲煤與市立醫院鍋爐燃煤恐遭順延",
         "mid": "維持大柏林市政與公立醫院常規儲備",
         "high": "首都圈入冬供暖與公立醫院鍋爐燃煤無虞"
