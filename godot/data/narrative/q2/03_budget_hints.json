@@ -6,7 +6,7 @@
       {
         "department_id": "WAR",
         "label": "軍備",
-        "baseline_pct": 32,
+        "baseline_pct": 35,
         "accent": "#8C2D28",
         "low": "陸軍總司令部將催辦夏季野營油料與工兵器材追加",
         "mid": "維持夏訓與常備師團常規後勤撥付",
@@ -15,7 +15,7 @@
       {
         "department_id": "IND",
         "label": "重工",
-        "baseline_pct": 24,
+        "baseline_pct": 25,
         "accent": "#35516B",
         "low": "四年計畫署鋼廠擴建放緩，民用五金原料轉趨緊張",
         "mid": "維持既有鋼構與煤化廠擴產進度",
@@ -24,7 +24,7 @@
       {
         "department_id": "RAL",
         "label": "鐵路",
-        "baseline_pct": 14,
+        "baseline_pct": 10,
         "accent": "#6E5A35",
         "low": "德奧併軌號誌與南向貨車調度延誤，民用零擔積壓",
         "mid": "幹線併軌與日常貨運排班勉強平衡",

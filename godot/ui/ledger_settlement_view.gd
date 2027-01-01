@@ -374,7 +374,7 @@ func _build_left_page(parent: PanelContainer) -> void:
 	_ledger_reserve_cash_row.name = "LedgerReserveCashRow"
 	_ledger_reserve_cash_row.visible = false
 	var reserve_key_lbl := Label.new()
-	reserve_key_lbl.text = "儲備機動調撥"
+	reserve_key_lbl.text = "機動儲備調撥"
 	reserve_key_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ThemeScript.apply_label_style(reserve_key_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_APPROVE, false, true)
 	_ledger_reserve_cash_row.add_child(reserve_key_lbl)

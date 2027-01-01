@@ -143,6 +143,7 @@ var _budget_val_labels: Dictionary = {}
 var _budget_effect_labels: Dictionary = {}
 var _budget_dept_hint_labels: Dictionary = {}
 var _budget_conseq_labels: Dictionary = {}
+var _ledger_budget_conseq_reserve_lbl: Label
 var _budget_dept_baselines: Dictionary = {}
 var _budget_hint_lbl: Label
 var _budget_submit_btn: Button
@@ -840,6 +841,8 @@ func _rebuild_budget_rows() -> void:
 	_budget_effect_labels.clear()
 	_budget_dept_hint_labels.clear()
 	_budget_conseq_labels.clear()
+	if _ledger_budget_conseq_reserve_lbl != null:
+		_budget_conseq_labels["RESERVE"] = _ledger_budget_conseq_reserve_lbl
 	_budget_dept_baselines.clear()
 	var default_baselines: Dictionary = {"WAR": 34.0, "IND": 26.0, "RAL": 14.0, "CIV": 15.0, "BER": 11.0}
 	var default_accents: Dictionary = {
@@ -913,9 +916,9 @@ func _rebuild_budget_rows() -> void:
 		_budget_val_labels[key] = ledger_v
 		_budget_effect_labels[key] = ledger_eff
 		_budget_dept_hint_labels[key] = ledger_hint
-		if key == "WAR" or key == "IND" or key == "CIV" or key == "BER":
+		if key == "WAR" or key == "IND" or key == "CIV":
 			var ledger_conseq := Label.new()
-			ledger_conseq.name = "ledger_budget_conseq_" + ("RESERVE" if key == "BER" else key)
+			ledger_conseq.name = "ledger_budget_conseq_" + key
 			ledger_conseq.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			ThemeScript.apply_label_style(ledger_conseq, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY, false, true)
 			block.add_child(ledger_conseq)
@@ -1285,6 +1288,17 @@ func _build_budget_overlay() -> void:
 	_budget_rows_box = VBoxContainer.new()
 	_budget_rows_box.add_theme_constant_override("separation", 8)
 	vbox.add_child(_budget_rows_box)
+
+	var res_footer := PanelContainer.new()
+	res_footer.name = "BudgetReserveSummaryPanel"
+	res_footer.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#EAE0C8"), ThemeScript.BRASS_SHADOW, 2, 14, 6))
+	vbox.add_child(res_footer)
+	_ledger_budget_conseq_reserve_lbl = Label.new()
+	_ledger_budget_conseq_reserve_lbl.name = "ledger_budget_conseq_RESERVE"
+	_ledger_budget_conseq_reserve_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ThemeScript.apply_label_style(_ledger_budget_conseq_reserve_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY, false, true)
+	res_footer.add_child(_ledger_budget_conseq_reserve_lbl)
+	_budget_conseq_labels["RESERVE"] = _ledger_budget_conseq_reserve_lbl
 
 	var helper_row := HBoxContainer.new()
 	helper_row.add_theme_constant_override("separation", 12)
@@ -1664,7 +1678,7 @@ func _build_desk_calc_sheet() -> void:
 	var r_reg: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcRegularRow", "本季稅收與公債", "ledger_calc_regular_val", ThemeScript.INK_PRIMARY, ThemeScript.INK_PRIMARY)
 	_ledger_calc_reg_lbl = r_reg[2]
 
-	var r_res: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcReserveRow", "儲備機動調撥", "ledger_calc_reserve_val", ThemeScript.STAMP_APPROVE, ThemeScript.STAMP_APPROVE)
+	var r_res: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcReserveRow", "機動儲備調撥", "ledger_calc_reserve_val", ThemeScript.STAMP_APPROVE, ThemeScript.STAMP_APPROVE)
 	_calc_reserve_row = r_res[0]
 	_ledger_calc_reserve_lbl = r_res[2]
 	_calc_reserve_row.visible = false
@@ -3989,15 +4003,21 @@ func _update_budget_readout() -> void:
 	var est_fam_exp: float = EconomyScript.calc_family_expense_rm(st.family_size_coeff, st.season_key, est_ration, st.last_inflation_index)
 
 	if _budget_effect_labels.has("WAR"):
-		(_budget_effect_labels["WAR"] as Label).text = "軍備比重 %.0f%%" % war_v
+		var war_eff_lbl: Label = _budget_effect_labels["WAR"]
+		if war_v < SimConst.BUDGET_WAR_REDLINE_RATIO * 100.0:
+			war_eff_lbl.text = "低於底線 30%"
+		elif war_v >= SimConst.BUDGET_WAR_HIGH_RATIO * 100.0:
+			war_eff_lbl.text = "達背書線 40%"
+		else:
+			war_eff_lbl.text = "符合底線"
 	if _budget_effect_labels.has("IND"):
 		(_budget_effect_labels["IND"] as Label).text = "產能 %.0f 萬噸" % est_ind_tons
 	if _budget_effect_labels.has("RAL"):
-		(_budget_effect_labels["RAL"] as Label).text = "運力比重 %.0f%%" % ral_v
+		(_budget_effect_labels["RAL"] as Label).text = "併入機動儲備，合計 %.0f%%" % (ral_v + ber_v)
 	if _budget_effect_labels.has("CIV"):
-		(_budget_effect_labels["CIV"] as Label).text = "配給 %.1f%%　家計 %.0f" % [est_ration * 100.0, est_fam_exp]
+		(_budget_effect_labels["CIV"] as Label).text = "配給 %.0f%% 家計 %.0f" % [est_ration * 100.0, est_fam_exp]
 	if _budget_effect_labels.has("BER"):
-		(_budget_effect_labels["BER"] as Label).text = "內政比重 %.0f%%" % ber_v
+		(_budget_effect_labels["BER"] as Label).text = "併入機動儲備，合計 %.0f%%" % (ral_v + ber_v)
 
 	if _budget_conseq_labels.has("WAR"):
 		var ledger_war_lbl: Label = _budget_conseq_labels["WAR"]
@@ -4024,22 +4044,23 @@ func _update_budget_readout() -> void:
 			ThemeScript.apply_label_style(ledger_ind_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
 	if _budget_conseq_labels.has("CIV"):
 		var ledger_civ_lbl: Label = _budget_conseq_labels["CIV"]
-		var civ_txt: String = "市面官價配給 %.0f%%，自家預估開銷 %.0f 馬克" % [est_ration * 100.0, est_fam_exp]
+		var civ_txt: String = "市面官價配給 %.0f%%，自家預估開銷 %.0f，季薪 %.0f 馬克" % [est_ration * 100.0, est_fam_exp, SimConst.QUARTERLY_SALARY_RM]
 		if est_fam_exp > SimConst.QUARTERLY_SALARY_RM:
 			ledger_civ_lbl.text = civ_txt + "，將動用家底"
 			ThemeScript.apply_label_style(ledger_civ_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
 		else:
 			ledger_civ_lbl.text = civ_txt
 			ThemeScript.apply_label_style(ledger_civ_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
-	if _budget_conseq_labels.has("BER"):
-		var ledger_res_lbl: Label = _budget_conseq_labels["BER"]
+	var res_baseline_pct: float = SimConst.BUDGET_RESERVE_BASELINE_RATIO * 100.0
+	if _budget_conseq_labels.has("RESERVE"):
+		var ledger_res_lbl: Label = _budget_conseq_labels["RESERVE"]
 		var res_v: float = ral_v + ber_v
-		if res_v > 10.0:
-			var res_cash_b: float = clamp(round(((res_v - 10.0) / 5.0) * SimConst.BUDGET_RESERVE_CASH_PER_5PCT_B * 10.0) / 10.0, 0.0, SimConst.BUDGET_RESERVE_CASH_CAP_B)
-			ledger_res_lbl.text = "本季國庫立刻多出 %.1f 億馬克機動現金" % res_cash_b
+		if res_v > res_baseline_pct:
+			var res_cash_b: float = clamp(round(((res_v - res_baseline_pct) / 5.0) * SimConst.BUDGET_RESERVE_CASH_PER_5PCT_B * 10.0) / 10.0, 0.0, SimConst.BUDGET_RESERVE_CASH_CAP_B)
+			ledger_res_lbl.text = "鐵路＋內政合計 %.0f%%（逾兩成基準）：本季機動儲備調撥 +%.1f 億馬克" % [res_v, res_cash_b]
 			ThemeScript.apply_label_style(ledger_res_lbl, ThemeScript.FONT_META, ThemeScript.STAMP_APPROVE, false, true)
 		else:
-			ledger_res_lbl.text = "維持常規預備金，無額外機動現金"
+			ledger_res_lbl.text = "鐵路＋內政合計 %.0f%%（未逾兩成基準）：本季無額外機動儲備調撥" % res_v
 			ThemeScript.apply_label_style(ledger_res_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
 
 	var balanced: bool = abs(total - 100.0) <= SimConst.BUDGET_SUM_TOLERANCE_PCT
@@ -4427,7 +4448,7 @@ func _refresh_desk_treasury_strip() -> void:
 			p_col = ThemeScript.INK_SECONDARY
 		elif p_type == SimConst.STAMP_PROSECUTE:
 			if p_forf > 0.001:
-				_ledger_calc_preview_key_lbl.text = "此案停撥，追繳"
+				_ledger_calc_preview_key_lbl.text = "此案停撥，查封罰沒"
 				_ledger_calc_preview_val_lbl.text = "+%.1f 億" % p_forf
 				p_col = ThemeScript.STAMP_APPROVE
 			else:
@@ -4464,7 +4485,11 @@ func _refresh_desk_treasury_strip() -> void:
 
 	if _stamp_hover_hint_panel != null and _narrative_stamp_hint_lbl != null:
 		if _preview_stamp_id == SimConst.STAMP_PROSECUTE:
-			_narrative_stamp_hint_lbl.text = "停撥並告上審計院：附鐵證可立案換庇護，無證移送記失職"
+			var target_ds: Dictionary = session.get_state().document_states.get(target_doc, {}) if not target_doc.is_empty() else {}
+			if bool(target_ds.get("evidence_found", false)):
+				_narrative_stamp_hint_lbl.text = "本案已附鐵證：停撥並移送審計院，立案後查封罰沒並獲審計院追認免責"
+			else:
+				_narrative_stamp_hint_lbl.text = "本案尚無鐵證：停撥並移送審計院將遭退件並記失職，建議先查證"
 			_stamp_hover_hint_panel.visible = true
 		else:
 			_stamp_hover_hint_panel.visible = false
@@ -5324,11 +5349,11 @@ func _run_visual_capture(target_dir: String) -> void:
 	if _budget_sliders.has("IND"):
 		(_budget_sliders["IND"] as HSlider).value = 35.0
 	if _budget_sliders.has("RAL"):
-		(_budget_sliders["RAL"] as HSlider).value = 10.0
+		(_budget_sliders["RAL"] as HSlider).value = 15.0
 	if _budget_sliders.has("CIV"):
-		(_budget_sliders["CIV"] as HSlider).value = 18.0
+		(_budget_sliders["CIV"] as HSlider).value = 15.0
 	if _budget_sliders.has("BER"):
-		(_budget_sliders["BER"] as HSlider).value = 12.0
+		(_budget_sliders["BER"] as HSlider).value = 10.0
 	_update_budget_readout()
 	_hide_transient_banners()
 	await _wait_frames(3)

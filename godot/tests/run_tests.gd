@@ -2120,7 +2120,7 @@ func _test_stage6_q4_special_levy_winter_and_winkler_four_states() -> void:
 	_assert_true(bool(s1.get_state().flags.get("flag_q4_winkler_protected", false)), "Winkler approve sets protected")
 	_assert_approx(s1.get_state().audit_cracks, 6.0, 0.001, "Winkler approve adds 6.0 cracks")
 	_assert_approx(float(s1.get_state().faction_w.get(SimConst.FACTION_BANK, 0.0)), 0.2, 0.001, "Winkler approve adds bank W 0.2")
-	_assert_approx(s1.get_state().cash_rm, 11.0 + 6.5 + 2.8 + 2.5 - 1.2, 0.001, "Q4 cash includes special levy and reserve cash")
+	_assert_approx(s1.get_state().cash_rm, 11.0 + 6.5 + 0.8 + 2.5 - 1.2, 0.001, "Q4 cash includes special levy and reserve cash")
 
 	var s2 := SessionScript.new(SimConst.Q4_DATA_PATH)
 	_advance_quarter_quick(s2)
@@ -3725,15 +3725,17 @@ func _test_stage8_3_5_desk_calc_sheet_breakdown_and_preview() -> void:
 	_assert_eq(prev_key.text, "此案處置", "unproven prosecute preview key")
 	_assert_eq(prev_val.text, "停撥", "unproven prosecute preview value")
 	_assert_eq(total_val.text, "+19.0 億", "unproven prosecute total unchanged")
+	_assert_eq((instance.find_child("narrative_stamp_hover_hint", true, false) as Label).text, "本案尚無鐵證：停撥並移送審計院將遭退件並記失職，建議先查證", "unproven prosecute tooltip")
 
 	sess.call_phone("102", "DISPATCH_RUHR_AUDIT")
 	var snap_with_ev: Dictionary = sess.get_desk_treasury_snapshot("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE)
 	_assert_approx(float(snap_with_ev.get("preview_forfeiture_b", 0.0)), 1.5, 0.001, "proven prosecute previews +1.5B forfeiture")
 	_assert_approx(float(snap_with_ev.get("preview_balance_b", 0.0)), 20.5, 0.001, "proven prosecute adds +1.5B to preview balance")
 	instance.call("_set_preview_stamp", SimConst.STAMP_PROSECUTE)
-	_assert_eq(prev_key.text, "此案停撥，追繳", "proven prosecute preview key")
+	_assert_eq(prev_key.text, "此案停撥，查封罰沒", "proven prosecute preview key")
 	_assert_eq(prev_val.text, "+1.5 億", "proven prosecute preview value")
 	_assert_eq(total_val.text, "+20.5 億", "proven prosecute total adds forfeiture")
+	_assert_eq((instance.find_child("narrative_stamp_hover_hint", true, false) as Label).text, "本案已附鐵證：停撥並移送審計院，立案後查封罰沒並獲審計院追認免責", "proven prosecute tooltip")
 
 	var q2_sess := SessionScript.new(SimConst.Q2_DATA_PATH)
 	_assert_eq(str(q2_sess.get_doc_data("RFM-1938-RAL-011").get("plain_consequence", "")), "", "Q2 RAL-011 has no static plain_consequence")
@@ -3761,14 +3763,27 @@ func _test_stage8_3_5_budget_four_pillar_feedback() -> void:
 	_assert_false(bool(st_def.flags.get("BUDGET_IND_UNDER_REDLINE", false)), "default IND not under redline")
 	_assert_approx(float(st_def.faction_w.get(SimConst.FACTION_MILITARY, 0.0)), 0.0, 0.001, "default WAR hostility 0")
 
+	for q_path in [SimConst.Q1_DATA_PATH, SimConst.Q2_DATA_PATH]:
+		var s_qdef := SessionScript.new(q_path)
+		s_qdef.complete_morning_paper()
+		var q_depts: Array = s_qdef.get_budget_hints_data().get("departments", [])
+		var q_pcts: Dictionary = {}
+		for d in q_depts:
+			q_pcts[str((d as Dictionary).get("department_id", ""))] = float((d as Dictionary).get("baseline_pct", 0.0))
+		_assert_true(bool(s_qdef.submit_five_dept_budget(q_pcts).get("ok", false)), "default five-dept budget ok for " + q_path)
+		var st_qdef := s_qdef.get_state()
+		_assert_approx(st_qdef.quarter_reserve_cash_b, 0.0, 0.001, "default reserve cash 0.0 for " + q_path)
+		_assert_false(bool(st_qdef.flags.get("BUDGET_WAR_UNDER_REDLINE", false)), "default WAR not under redline for " + q_path)
+		_assert_false(bool(st_qdef.flags.get("BUDGET_IND_UNDER_REDLINE", false)), "default IND not under redline for " + q_path)
+
 	var s_war := SessionScript.new(SimConst.Q1_DATA_PATH)
 	s_war.complete_morning_paper()
-	s_war.submit_budget_allocation({"WAR": 0.25, "IND": 0.35, "CIVIL": 0.25, "RESERVE": 0.15})
+	s_war.submit_budget_allocation({"WAR": 0.25, "IND": 0.35, "CIVIL": 0.15, "RESERVE": 0.25})
 	var st_war := s_war.get_state()
 	_assert_true(bool(st_war.flags.get("BUDGET_WAR_UNDER_REDLINE", false)), "WAR < 30% triggers redline flag")
 	_assert_approx(float(st_war.faction_w.get(SimConst.FACTION_MILITARY, 0.0)), 0.25, 0.001, "WAR < 30% adds hostility")
 	_assert_approx(st_war.next_quarter_ind_tax_bonus_b, 0.5, 0.001, "IND 35% queues +0.5B next quarter tax")
-	_assert_approx(st_war.quarter_reserve_cash_b, 1.0, 0.001, "RESERVE 15% immediately grants +1.0B reserve cash")
+	_assert_approx(st_war.quarter_reserve_cash_b, 1.0, 0.001, "RESERVE 25% immediately grants +1.0B reserve cash")
 	_assert_approx(st_war.cash_rm, 17.0, 0.001, "calc_cash_end_b includes quarter_reserve_cash_b")
 	var snap_res: Dictionary = s_war.get_desk_treasury_snapshot()
 	_assert_approx(float(snap_res.get("reserve_cash_b", 0.0)), 1.0, 0.001, "snapshot exposes reserve_cash_b")
@@ -3808,14 +3823,21 @@ func _test_stage8_3_5_budget_four_pillar_feedback() -> void:
 	instance.call("_refresh_quarter_ui")
 	(instance.find_child("BudgetSlider_WAR", true, false) as HSlider).value = 25.0
 	(instance.find_child("BudgetSlider_IND", true, false) as HSlider).value = 35.0
-	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 10.0
-	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 18.0
-	(instance.find_child("BudgetSlider_BER", true, false) as HSlider).value = 12.0
+	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 15.0
+	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 15.0
+	(instance.find_child("BudgetSlider_BER", true, false) as HSlider).value = 10.0
 	instance.call("_update_budget_readout")
 	_assert_true((instance.find_child("ledger_budget_conseq_WAR", true, false) as Label).text.contains("陸軍總司令部將發函質詢"), "WAR live conseq text")
 	_assert_true((instance.find_child("ledger_budget_conseq_IND", true, false) as Label).text.contains("0.5 億馬克"), "IND live conseq text")
-	_assert_true((instance.find_child("ledger_budget_conseq_CIV", true, false) as Label).text.contains("自家預估開銷"), "CIV live conseq text")
-	_assert_true((instance.find_child("ledger_budget_conseq_RESERVE", true, false) as Label).text.contains("2.4 億馬克"), "RESERVE live conseq text")
+	var civ_conseq_txt: String = (instance.find_child("ledger_budget_conseq_CIV", true, false) as Label).text
+	_assert_true(civ_conseq_txt.contains("自家預估開銷") and civ_conseq_txt.contains("季薪 2500 馬克"), "CIV live conseq text includes salary anchor")
+	var res_conseq_txt: String = (instance.find_child("ledger_budget_conseq_RESERVE", true, false) as Label).text
+	_assert_true(res_conseq_txt.contains("逾兩成基準") and res_conseq_txt.contains("+1.0 億馬克"), "RESERVE live conseq text above 20% baseline")
+	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 10.0
+	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 20.0
+	instance.call("_update_budget_readout")
+	var res_base_txt: String = (instance.find_child("ledger_budget_conseq_RESERVE", true, false) as Label).text
+	_assert_true(res_base_txt.contains("未逾兩成基準") and res_base_txt.contains("無額外機動儲備調撥"), "RESERVE live conseq text at 20% baseline")
 
 	root.remove_child(instance)
 	instance.free()

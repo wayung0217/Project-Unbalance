@@ -683,8 +683,8 @@ func submit_budget_allocation(ratios: Dictionary) -> Dictionary:
 	else:
 		state.next_quarter_ind_tax_bonus_b = 0.0
 	var res_ratio: float = float(sanitized.get("RESERVE", 0.0))
-	if res_ratio > 0.10 + SimConst.BUDGET_SUM_TOLERANCE_RATIO:
-		var res_extra_steps: float = (res_ratio - 0.10) / 0.05
+	if res_ratio > SimConst.BUDGET_RESERVE_BASELINE_RATIO + SimConst.BUDGET_SUM_TOLERANCE_RATIO:
+		var res_extra_steps: float = (res_ratio - SimConst.BUDGET_RESERVE_BASELINE_RATIO) / 0.05
 		state.quarter_reserve_cash_b = clamp(
 			round(res_extra_steps * SimConst.BUDGET_RESERVE_CASH_PER_5PCT_B * 10.0) / 10.0,
 			0.0,

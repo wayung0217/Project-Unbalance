@@ -75,7 +75,8 @@ static func calc_cash_end_b(
 	forfeiture_b: float = 0.0,
 	reserve_cash_b: float = 0.0
 ) -> float:
-	return c_start_b + tax_b + bond_b + reserve_cash_b + special_levy_b + forfeiture_b + issued_debt_b + deferred_amount_b + requisition_cash_b - total_alloc_b - reversal_b
+	var result: float = c_start_b + tax_b + bond_b + reserve_cash_b + special_levy_b + forfeiture_b + issued_debt_b + deferred_amount_b + requisition_cash_b - total_alloc_b - reversal_b
+	return 0.0 if abs(result) < 0.0000001 else result
 
 
 static func calc_risk_score(
