@@ -383,6 +383,8 @@ func _setup_initial_state() -> void:
 	state.quarter_special_levy_b = float(quarter_data.get("special_levy_inflow_b", 0.0))
 	state.quarter_special_levy_label = str(quarter_data.get("special_levy_label", ""))
 	state.quarter_forfeiture_b = 0.0
+	state.quarter_reserve_cash_b = 0.0
+	state.next_quarter_ind_tax_bonus_b = 0.0
 	state.heavy_ind_cap = SimConst.Q1_HEAVY_IND_CAP
 	state.civil_goods = SimConst.Q1_CIVIL_GOODS_POOL
 	state.civil_alloc = SimConst.Q1_CIVIL_GOODS_POOL
@@ -433,10 +435,19 @@ func advance_to_next_quarter() -> Dictionary:
 	state.clock_minutes = 0
 	state.quarter_start_cash_b = state.cash_rm
 	state.quarter_tax_b = float(quarter_data.get("base_tax_b", SimConst.Q1_BASE_TAX_B))
+	if state.next_quarter_ind_tax_bonus_b > 0.0:
+		state.quarter_tax_b += state.next_quarter_ind_tax_bonus_b
+		state.flags["LAST_IND_TAX_BONUS_B"] = state.next_quarter_ind_tax_bonus_b
+		state.next_quarter_ind_tax_bonus_b = 0.0
+	else:
+		state.flags.erase("LAST_IND_TAX_BONUS_B")
 	state.quarter_bond_b = float(quarter_data.get("base_voluntary_bond_b", SimConst.Q1_BASE_VOLUNTARY_BOND_B))
 	state.quarter_special_levy_b = float(quarter_data.get("special_levy_inflow_b", 0.0))
 	state.quarter_special_levy_label = str(quarter_data.get("special_levy_label", ""))
 	state.quarter_forfeiture_b = 0.0
+	state.quarter_reserve_cash_b = 0.0
+	state.flags.erase("BUDGET_WAR_UNDER_REDLINE")
+	state.flags.erase("BUDGET_IND_UNDER_REDLINE")
 	state.quarter_reversal_b = 0.0
 	state.quarter_issued_debt_b = 0.0
 	state.quarter_deferred_b = 0.0
@@ -649,7 +660,39 @@ func submit_budget_allocation(ratios: Dictionary) -> Dictionary:
 		for key in sanitized.keys():
 			sanitized[key] = float(sanitized[key]) / 100.0
 	state.budget_alloc_ratios = sanitized
-	state.heavy_ind_alloc = state.heavy_ind_cap * float(sanitized.get("IND", 0.0))
+	state.flags.erase("BUDGET_WAR_UNDER_REDLINE")
+	state.flags.erase("BUDGET_IND_UNDER_REDLINE")
+	var war_ratio: float = float(sanitized.get("WAR", 0.0))
+	if war_ratio < SimConst.BUDGET_WAR_REDLINE_RATIO - SimConst.BUDGET_SUM_TOLERANCE_RATIO:
+		state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.BUDGET_WAR_UNDER_W_DELTA)
+		state.flags["BUDGET_WAR_UNDER_REDLINE"] = true
+	elif war_ratio >= SimConst.BUDGET_WAR_HIGH_RATIO - SimConst.BUDGET_SUM_TOLERANCE_RATIO:
+		state.add_faction_shelter(SimConst.FACTION_MILITARY, SimConst.BUDGET_WAR_HIGH_S_DELTA)
+	var ind_ratio: float = float(sanitized.get("IND", 0.0))
+	if ind_ratio < SimConst.BUDGET_IND_REDLINE_RATIO - SimConst.BUDGET_SUM_TOLERANCE_RATIO:
+		state.add_faction_hostility(SimConst.FACTION_INDUSTRY, SimConst.BUDGET_IND_UNDER_W_DELTA)
+		state.flags["BUDGET_IND_UNDER_REDLINE"] = true
+		state.next_quarter_ind_tax_bonus_b = 0.0
+	elif ind_ratio > 0.30 + SimConst.BUDGET_SUM_TOLERANCE_RATIO:
+		var ind_extra_steps: float = (ind_ratio - 0.30) / 0.05
+		state.next_quarter_ind_tax_bonus_b = clamp(
+			round(ind_extra_steps * SimConst.BUDGET_IND_TAX_BONUS_PER_5PCT_B * 10.0) / 10.0,
+			0.0,
+			SimConst.BUDGET_IND_TAX_BONUS_CAP_B
+		)
+	else:
+		state.next_quarter_ind_tax_bonus_b = 0.0
+	var res_ratio: float = float(sanitized.get("RESERVE", 0.0))
+	if res_ratio > 0.10 + SimConst.BUDGET_SUM_TOLERANCE_RATIO:
+		var res_extra_steps: float = (res_ratio - 0.10) / 0.05
+		state.quarter_reserve_cash_b = clamp(
+			round(res_extra_steps * SimConst.BUDGET_RESERVE_CASH_PER_5PCT_B * 10.0) / 10.0,
+			0.0,
+			SimConst.BUDGET_RESERVE_CASH_CAP_B
+		)
+	else:
+		state.quarter_reserve_cash_b = 0.0
+	state.heavy_ind_alloc = state.heavy_ind_cap * ind_ratio
 	var civil_ratio_factor: float = float(sanitized.get("CIVIL", 0.0)) / float(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS["CIVIL"])
 	state.civil_alloc = min(state.civil_goods, state.civil_goods * civil_ratio_factor)
 	state.advance_clock(SimConst.BUDGET_ALLOC_DURATION_MIN)
@@ -1711,11 +1754,18 @@ func get_due_reversals_for_quarter(target_quarter: int) -> float:
 
 
 func get_desk_treasury_snapshot(preview_doc_id: String = "", preview_stamp_type: String = "") -> Dictionary:
-	var inflow_b: float = state.quarter_start_cash_b + state.quarter_tax_b + state.quarter_bond_b + state.quarter_special_levy_b + state.quarter_forfeiture_b - state.quarter_reversal_b
+	var carryover_b: float = state.quarter_start_cash_b
+	var regular_inflow_b: float = state.quarter_tax_b + state.quarter_bond_b
+	var reserve_cash_b: float = state.quarter_reserve_cash_b
+	var special_levy_b: float = state.quarter_special_levy_b
+	var forfeiture_b: float = state.quarter_forfeiture_b
+	var reversal_b: float = state.quarter_reversal_b
+	var inflow_b: float = carryover_b + regular_inflow_b + reserve_cash_b + special_levy_b + forfeiture_b - reversal_b
 	var allocated_b: float = state.get_total_allocated_b()
 	var balance_b: float = inflow_b - allocated_b
 	var has_preview: bool = false
 	var preview_add_b: float = 0.0
+	var preview_forfeiture_b: float = 0.0
 	var preview_balance_b: float = balance_b
 	if (not preview_doc_id.is_empty()) and (not preview_stamp_type.is_empty()) and _doc_index.has(preview_doc_id) and state.document_states.has(preview_doc_id):
 		var doc_state: Dictionary = state.document_states[preview_doc_id]
@@ -1736,17 +1786,39 @@ func get_desk_treasury_snapshot(preview_doc_id: String = "", preview_stamp_type:
 				else:
 					preview_add_b = requested_b
 				has_preview = true
-			elif preview_stamp_type == SimConst.STAMP_REJECT or preview_stamp_type == SimConst.STAMP_PROSECUTE:
+			elif preview_stamp_type == SimConst.STAMP_REJECT:
 				preview_add_b = 0.0
 				has_preview = true
+			elif preview_stamp_type == SimConst.STAMP_PROSECUTE:
+				preview_add_b = 0.0
+				has_preview = true
+				var audit_cfg: Dictionary = get_deputy_audit_config()
+				var cfg_target_id: String = str(audit_cfg.get("target_doc_id", "RFM-1938-IND-004"))
+				var cfg_copy_id: String = str(audit_cfg.get("copy_doc_id", SimConst.DEPUTY_AUDIT_COPY_DOC_ID))
+				var item_shortcut_cfg: Dictionary = audit_cfg.get("item_shortcut", {})
+				var shortcut_id: String = str(item_shortcut_cfg.get("item_id", ""))
+				var ref_ids: Array = doc_state.get("evidence_ref_ids", [])
+				var has_kickback_evidence: bool = ref_ids.has(cfg_copy_id) or ((not shortcut_id.is_empty()) and ref_ids.has(shortcut_id))
+				var has_flaw: bool = bool(doc.get("has_flaw", false))
+				var evidence_found: bool = bool(doc_state.get("evidence_found", false))
+				if (not bool(doc.get("has_seal_exemption", false))) and has_flaw and evidence_found:
+					if preview_doc_id == "RFM-1938-BER-023" or (preview_doc_id == cfg_target_id and has_kickback_evidence):
+						preview_forfeiture_b = SimConst.PROSECUTE_FORFEITURE_BONUS_B
 			if has_preview:
-				preview_balance_b = balance_b - preview_add_b
+				preview_balance_b = balance_b - preview_add_b + preview_forfeiture_b
 	return {
+		"carryover_b": carryover_b,
+		"regular_inflow_b": regular_inflow_b,
+		"reserve_cash_b": reserve_cash_b,
+		"special_levy_b": special_levy_b,
+		"forfeiture_b": forfeiture_b,
+		"reversal_b": reversal_b,
 		"inflow_b": inflow_b,
 		"allocated_b": allocated_b,
 		"balance_b": balance_b,
 		"has_preview": has_preview,
 		"preview_stamp_type": preview_stamp_type if has_preview else "",
 		"preview_add_b": preview_add_b,
+		"preview_forfeiture_b": preview_forfeiture_b,
 		"preview_balance_b": preview_balance_b,
 	}

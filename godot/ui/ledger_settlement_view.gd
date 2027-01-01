@@ -43,6 +43,8 @@ var _books_end_day_btn: Button
 var _ledger_start_cash_lbl: Label
 var _ledger_tax_lbl: Label
 var _ledger_bond_lbl: Label
+var _ledger_reserve_cash_row: HBoxContainer
+var _ledger_reserve_cash_lbl: Label
 var _ledger_special_levy_row: HBoxContainer
 var _ledger_special_levy_key_lbl: Label
 var _ledger_special_levy_lbl: Label
@@ -368,6 +370,20 @@ func _build_left_page(parent: PanelContainer) -> void:
 	_ledger_start_cash_lbl = _add_ledger_row(vbox, "期初國庫現金")
 	_ledger_tax_lbl = _add_ledger_row(vbox, "本季常規稅收")
 	_ledger_bond_lbl = _add_ledger_row(vbox, "公開市場長債")
+	_ledger_reserve_cash_row = HBoxContainer.new()
+	_ledger_reserve_cash_row.name = "LedgerReserveCashRow"
+	_ledger_reserve_cash_row.visible = false
+	var reserve_key_lbl := Label.new()
+	reserve_key_lbl.text = "儲備機動調撥"
+	reserve_key_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(reserve_key_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_APPROVE, false, true)
+	_ledger_reserve_cash_row.add_child(reserve_key_lbl)
+	_ledger_reserve_cash_lbl = Label.new()
+	_ledger_reserve_cash_lbl.name = "ledger_reserve_cash_val"
+	_ledger_reserve_cash_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ThemeScript.apply_label_style(_ledger_reserve_cash_lbl, ThemeScript.FONT_MONO, ThemeScript.STAMP_APPROVE)
+	_ledger_reserve_cash_row.add_child(_ledger_reserve_cash_lbl)
+	vbox.add_child(_ledger_reserve_cash_row)
 	_ledger_special_levy_row = HBoxContainer.new()
 	_ledger_special_levy_row.name = "LedgerSpecialLevyRow"
 	_ledger_special_levy_row.visible = false
@@ -765,6 +781,11 @@ func refresh_from_session(session: RefCounted) -> void:
 	_ledger_start_cash_lbl.text = "%.1f" % float(s.quarter_start_cash_b)
 	_ledger_tax_lbl.text = "+%.1f" % float(s.quarter_tax_b)
 	_ledger_bond_lbl.text = "+%.1f" % float(s.quarter_bond_b)
+	var reserve_cash_b: float = float(s.quarter_reserve_cash_b)
+	if _ledger_reserve_cash_row != null and _ledger_reserve_cash_lbl != null:
+		_ledger_reserve_cash_row.visible = reserve_cash_b > 0.001
+		if reserve_cash_b > 0.001:
+			_ledger_reserve_cash_lbl.text = "+%.1f" % reserve_cash_b
 	var special_levy_b: float = float(s.quarter_special_levy_b)
 	if _ledger_special_levy_row != null:
 		_ledger_special_levy_row.visible = special_levy_b > 0.0

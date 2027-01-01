@@ -88,6 +88,9 @@ func _initialize() -> void:
 	_run_test("stage8_3_prosecute_forfeiture_and_ledger_math", _test_stage8_3_prosecute_forfeiture_and_ledger_math)
 	_run_test("stage8_3_morning_plain_brief_and_dedup_martin_strip", _test_stage8_3_morning_plain_brief_and_dedup_martin_strip)
 	_run_test("stage8_3_dual_column_receipt_and_klara_bill", _test_stage8_3_dual_column_receipt_and_klara_bill)
+	_run_test("stage8_3_5_martin_brief_note_and_clean_morning_paper", _test_stage8_3_5_martin_brief_note_and_clean_morning_paper)
+	_run_test("stage8_3_5_desk_calc_sheet_breakdown_and_preview", _test_stage8_3_5_desk_calc_sheet_breakdown_and_preview)
+	_run_test("stage8_3_5_budget_four_pillar_feedback", _test_stage8_3_5_budget_four_pillar_feedback)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1414,7 +1417,11 @@ func _test_stage43_opening_flow_handover_then_martin_briefing() -> void:
 	_assert_false(martin_view.visible, "closing handover shows morning paper before martin briefing")
 
 	close_paper_btn.pressed.emit()
-	_assert_true(martin_view.visible, "closing morning paper opens MartinBriefingOverlay")
+	var martin_brief_view: Control = instance.find_child("MartinBriefOverlay", true, false) as Control
+	var close_brief_btn: Button = instance.find_child("CloseMartinBriefBtn", true, false) as Button
+	_assert_true(martin_brief_view.visible, "closing morning paper auto-opens MartinBriefOverlay")
+	close_brief_btn.pressed.emit()
+	_assert_true(martin_view.visible, "closing martin brief opens MartinBriefingOverlay")
 	var sp_lbl: Label = martin_view.find_child("dialogue_martin_speaker_lbl", true, false) as Label
 	var role_lbl: Label = martin_view.find_child("dialogue_martin_role_lbl", true, false) as Label
 	_assert_eq(sp_lbl.text, "馬丁", "martin briefing nameplate speaker")
@@ -1512,6 +1519,8 @@ func _test_stage45_opening_flow_q1_vs_restart() -> void:
 	_assert_true(paper_view.visible, "restart opens morning paper directly")
 
 	close_paper_btn.pressed.emit()
+	var close_brief_btn: Button = instance.find_child("CloseMartinBriefBtn", true, false) as Button
+	close_brief_btn.pressed.emit()
 	_assert_false(martin_view.visible, "restart skips martin briefing after paper")
 	_assert_true(budget_view.visible, "restart moves straight from paper to budget")
 
@@ -2111,7 +2120,7 @@ func _test_stage6_q4_special_levy_winter_and_winkler_four_states() -> void:
 	_assert_true(bool(s1.get_state().flags.get("flag_q4_winkler_protected", false)), "Winkler approve sets protected")
 	_assert_approx(s1.get_state().audit_cracks, 6.0, 0.001, "Winkler approve adds 6.0 cracks")
 	_assert_approx(float(s1.get_state().faction_w.get(SimConst.FACTION_BANK, 0.0)), 0.2, 0.001, "Winkler approve adds bank W 0.2")
-	_assert_approx(s1.get_state().cash_rm, 11.0 + 6.5 + 2.5 - 1.2, 0.001, "Q4 cash includes special levy")
+	_assert_approx(s1.get_state().cash_rm, 11.0 + 6.5 + 2.8 + 2.5 - 1.2, 0.001, "Q4 cash includes special levy and reserve cash")
 
 	var s2 := SessionScript.new(SimConst.Q4_DATA_PATH)
 	_advance_quarter_quick(s2)
@@ -3146,29 +3155,40 @@ func _test_stage8_1_paper_card_readability_and_fallback() -> void:
 		_assert_true(title_lbl != null and title_lbl.text == "魯爾合成燃料廠鋼構撥款", "PaperCard displays short_title")
 		_assert_true(pres_lbl != null and pres_lbl.text == "林德納・四年計畫署", "PaperCard displays short_presenter")
 		_assert_true(amt_box != null and amt_val != null and amt_val.text == "34 億", "AmountHeroBox displays 34 億")
-		_assert_true(conseq_lbl != null and conseq_lbl.text.contains("34 億"), "ConsequenceStrip displays plain_consequence")
+		_assert_true(conseq_lbl != null and conseq_lbl.text.contains("四年計畫署鋼廠急單"), "ConsequenceStrip displays neutral Q1 background note")
 
-	var strip: PanelContainer = instance.find_child("DeskTreasuryStrip", true, false) as PanelContainer
-	var inflow_lbl: Label = instance.find_child("TreasuryInflowLabel", true, false) as Label
-	var alloc_lbl: Label = instance.find_child("TreasuryAllocatedLabel", true, false) as Label
-	var bal_badge: PanelContainer = instance.find_child("TreasuryBalanceBadge", true, false) as PanelContainer
-	var bal_lbl: Label = instance.find_child("TreasuryBalanceLabel", true, false) as Label
-	var prev_lbl: Label = instance.find_child("TreasuryPreviewLabel", true, false) as Label
-	_assert_true(strip != null, "DeskTreasuryStrip exists")
-	_assert_eq(inflow_lbl.text, "進帳 16 億", "initial inflow text exact")
-	_assert_eq(alloc_lbl.text, "已批 0 億", "initial allocated text exact")
-	_assert_eq(bal_lbl.text, "結餘 +16 億", "initial balance text exact")
-	_assert_false(prev_lbl.visible, "preview label hidden by default")
+	var old_strip: Node = instance.find_child("DeskTreasuryStrip", true, false)
+	_assert_true(old_strip == null, "legacy top DeskTreasuryStrip removed")
+	var calc_sheet: PanelContainer = instance.find_child("DeskCalcSheet", true, false) as PanelContainer
+	var carry_lbl: Label = instance.find_child("ledger_calc_carryover_val", true, false) as Label
+	var reg_lbl: Label = instance.find_child("ledger_calc_regular_val", true, false) as Label
+	var alloc_lbl: Label = instance.find_child("ledger_calc_allocated_val", true, false) as Label
+	var total_key: Label = instance.find_child("ledger_calc_total_key", true, false) as Label
+	var total_val: Label = instance.find_child("ledger_calc_total_val", true, false) as Label
+	var total_badge: PanelContainer = instance.find_child("CalcTotalBadge", true, false) as PanelContainer
+	var prev_row: Control = instance.find_child("CalcPreviewRow", true, false) as Control
+	var prev_key: Label = instance.find_child("ledger_calc_preview_key", true, false) as Label
+	var prev_val: Label = instance.find_child("ledger_calc_preview_val", true, false) as Label
+	_assert_true(calc_sheet != null, "DeskCalcSheet exists")
+	_assert_eq(carry_lbl.text, "0.0 億", "initial carryover text exact")
+	_assert_eq(reg_lbl.text, "+16.0 億", "initial regular inflow text exact")
+	_assert_eq(alloc_lbl.text, "0.0 億", "initial allocated text exact")
+	_assert_eq(total_key.text, "目前結餘", "initial total key exact")
+	_assert_eq(total_val.text, "+16.0 億", "initial balance text exact")
+	_assert_false(prev_row.visible, "preview row hidden by default")
 
 	instance.call("_set_preview_stamp", SimConst.STAMP_APPROVE)
-	_assert_true(prev_lbl.visible, "preview label visible on hover")
-	_assert_eq(prev_lbl.text, "核准後 -18 億", "preview text shows deficit after approve")
+	_assert_true(prev_row.visible, "preview row visible on hover")
+	_assert_eq(prev_key.text, "此案將撥", "approve preview key exact")
+	_assert_eq(prev_val.text, "-34.0 億", "approve preview shows single-doc delta")
+	_assert_eq(total_key.text, "預計結餘", "total key switches to projected")
+	_assert_eq(total_val.text, "赤字 -18.0 億", "projected balance shows deficit after approve")
 
 	instance.call("_execute_stamp", "RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
-	_assert_false(prev_lbl.visible, "preview label hidden after stamping")
-	_assert_eq(alloc_lbl.text, "已批 34 億", "allocated updated after approve")
-	_assert_eq(bal_lbl.text, "赤字 -18 億", "balance badge switches to deficit text")
-	var badge_sb := bal_badge.get_theme_stylebox("panel") as StyleBoxFlat
+	_assert_false(prev_row.visible, "preview row hidden after stamping")
+	_assert_eq(alloc_lbl.text, "-34.0 億", "allocated updated after approve")
+	_assert_eq(total_val.text, "赤字 -18.0 億", "balance badge switches to deficit text")
+	var badge_sb := total_badge.get_theme_stylebox("panel") as StyleBoxFlat
 	_assert_true(badge_sb != null and badge_sb.bg_color.is_equal_approx(Color("#6B1F1C")), "deficit badge uses dark red #6B1F1C")
 
 	var q3_sess := SessionScript.new(SimConst.Q3_DATA_PATH)
@@ -3232,8 +3252,8 @@ func _test_stage8_2_q2_compliant_check_and_no_spoiler() -> void:
 	_assert_eq((war_doc.get("fields", {}) as Dictionary).size(), 5, "Q2 WAR-007 has unified 5 fields")
 	var ral_conseq: String = str(ral_doc.get("plain_consequence", ""))
 	var war_conseq: String = str(war_doc.get("plain_consequence", ""))
-	_assert_false(ral_conseq.contains("附屬車廂項另列了") or ral_conseq.contains("不明開支"), "RAL-011 plain_consequence removes spoiler")
-	_assert_false(war_conseq.contains("合規") or war_conseq.contains("手續齊備"), "WAR-007 plain_consequence removes spoiler")
+	_assert_eq(ral_conseq, "", "RAL-011 static plain_consequence cleared in Stage 8.3.5")
+	_assert_eq(war_conseq, "", "WAR-007 static plain_consequence cleared in Stage 8.3.5")
 
 	sess.pull_archive_doc("RFM-1938-PRC-Q2")
 	var cmp_ral_gz: Dictionary = sess.red_pencil_compare("RFM-1938-RAL-011", "locomotive_unit_price", "RFM-1938-PRC-Q2", "locomotive_unit_price")
@@ -3491,14 +3511,17 @@ func _test_stage8_3_morning_plain_brief_and_dedup_martin_strip() -> void:
 	var packed: Resource = load("res://scenes/main_office.tscn")
 	var instance: Control = (packed as PackedScene).instantiate() as Control
 	root.add_child(instance)
-	var pb_panel: Control = instance.find_child("MorningPaperPlainBriefPanel", true, false) as Control
-	var pb_lbl: Label = instance.find_child("narrative_morning_plain_brief", true, false) as Label
-	_assert_true(pb_panel != null and pb_lbl != null, "MorningPaperPlainBriefPanel and label exist")
-	_assert_true(pb_panel.visible, "Q1 plain_brief panel visible")
+	var old_pb: Node = instance.find_child("MorningPaperPlainBriefPanel", true, false)
+	_assert_true(old_pb == null, "MorningPaperPlainBriefPanel removed from newspaper")
+	var note_prop: Control = instance.find_child("DeskMartinBriefNote", true, false) as Control
+	var brief_ov: Control = instance.find_child("MartinBriefOverlay", true, false) as Control
+	var brief_lbl: Label = instance.find_child("narrative_martin_brief_body", true, false) as Label
+	_assert_true(note_prop != null and note_prop.visible, "Q1 DeskMartinBriefNote visible")
+	_assert_true(brief_ov != null and brief_lbl != null, "MartinBriefOverlay and body exist")
 	_assert_eq(
-		pb_lbl.text,
+		brief_lbl.text,
 		"長官，今早收發處送進兩份急件，合計 40 億；本季稅收與公債進帳只得 16 億。四年計畫署的催辦條已經壓在最上面，市立醫院那份也等著開春動工。",
-		"Q1 morning plain_brief verbatim"
+		"Q1 morning plain_brief verbatim in MartinBriefOverlay"
 	)
 
 	var sess: SessionScript = instance.get("session") as SessionScript
@@ -3533,17 +3556,17 @@ func _test_stage8_3_morning_plain_brief_and_dedup_martin_strip() -> void:
 	var s_q2 := SessionScript.new(SimConst.Q2_DATA_PATH)
 	instance.set("session", s_q2)
 	instance.call("_refresh_quarter_ui")
-	_assert_true(pb_panel.visible, "Q2 plain_brief panel visible")
+	_assert_true(note_prop.visible, "Q2 DeskMartinBriefNote visible")
 	_assert_eq(
-		pb_lbl.text,
+		brief_lbl.text,
 		"長官，維也納的帳剛併進總冊，本季進帳增至 24 億。可鐵路併軌與第三軍區演訓兩份急單合起來仍是 40 億；城裡煤肉的市面實價，也比開春又漲了一截。",
-		"Q2 morning plain_brief verbatim"
+		"Q2 morning plain_brief verbatim in MartinBriefOverlay"
 	)
 
 	var s_q3 := SessionScript.new(SimConst.Q3_DATA_PATH)
 	instance.set("session", s_q3)
 	instance.call("_refresh_quarter_ui")
-	_assert_false(pb_panel.visible, "Q3 plain_brief panel safely hidden")
+	_assert_false(note_prop.visible, "Q3 DeskMartinBriefNote safely hidden")
 
 	root.remove_child(instance)
 	instance.free()
@@ -3621,6 +3644,178 @@ func _test_stage8_3_dual_column_receipt_and_klara_bill() -> void:
 	night_ov.call("show_quarter_receipt", sess)
 	_assert_true(klara_note.text.contains("銀茶匙當了"), "overdraft tier Klara note")
 	_assert_true(night_ov.find_child("HouseholdOverdraftBadge", true, false) != null, "overdraft badge visible when family expense exceeds salary")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage8_3_5_martin_brief_note_and_clean_morning_paper() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	sess.mark_prologue_seen()
+	sess.mark_onboarding_briefing_done()
+	var paper_ov: Control = instance.find_child("MorningPaperOverlay", true, false) as Control
+	var brief_ov: Control = instance.find_child("MartinBriefOverlay", true, false) as Control
+	var note_prop: Control = instance.find_child("DeskMartinBriefNote", true, false) as Control
+	_assert_true(instance.find_child("MorningPaperPlainBriefPanel", true, false) == null, "clean newspaper omits embedded brief")
+	_assert_true(brief_ov != null and note_prop != null, "MartinBriefOverlay and DeskMartinBriefNote exist")
+	_assert_true(note_prop.visible, "Q1 DeskMartinBriefNote visible")
+	_assert_eq(sess.get_state().clock_minutes, 0, "clock starts at 0")
+
+	instance.call("_show_focus_view", paper_ov)
+	instance.call("_on_morning_paper_closed")
+	_assert_true(brief_ov.visible, "MartinBriefOverlay auto-opens after closing morning paper")
+	_assert_eq(sess.get_state().clock_minutes, 0, "auto-opening brief costs 0 minutes")
+	_assert_eq(sess.get_state().phase, SimConst.PHASE_MORNING_PAPER, "phase waits until brief dismissed")
+
+	var close_brief_btn: Button = instance.find_child("CloseMartinBriefBtn", true, false) as Button
+	close_brief_btn.pressed.emit()
+	_assert_false(brief_ov.visible, "MartinBriefOverlay closes on 收妥便條")
+	_assert_eq(sess.get_state().phase, SimConst.PHASE_BUDGET_ALLOC, "phase advances to budget alloc after brief")
+	_assert_eq(sess.get_state().clock_minutes, 0, "closing brief costs 0 minutes")
+
+	sess.submit_budget_allocation(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS)
+	sess.complete_morning_filing()
+	var clock_before: int = sess.get_state().clock_minutes
+	instance.call("_on_prop_clicked", "martin_brief_note")
+	_assert_true(brief_ov.visible, "clicking DeskMartinBriefNote reopens overlay")
+	_assert_eq(sess.get_state().clock_minutes, clock_before, "reopening brief costs 0 minutes")
+	close_brief_btn.pressed.emit()
+	_assert_false(brief_ov.visible, "reopened brief closes cleanly")
+
+	var q3_sess := SessionScript.new(SimConst.Q3_DATA_PATH)
+	instance.set("session", q3_sess)
+	instance.set("_martin_brief_auto_shown_quarter", -1)
+	instance.call("_refresh_quarter_ui")
+	_assert_false(note_prop.visible, "Q3 hides DeskMartinBriefNote")
+	instance.call("_on_morning_paper_closed")
+	_assert_false(brief_ov.visible, "Q3 does not auto-open MartinBriefOverlay")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage8_3_5_desk_calc_sheet_breakdown_and_preview() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	sess.get_state().quarter_start_cash_b = 3.0
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	instance.call("_sync_all_visuals")
+
+	var carry_lbl: Label = instance.find_child("ledger_calc_carryover_val", true, false) as Label
+	var reg_lbl: Label = instance.find_child("ledger_calc_regular_val", true, false) as Label
+	var alloc_lbl: Label = instance.find_child("ledger_calc_allocated_val", true, false) as Label
+	var prev_key: Label = instance.find_child("ledger_calc_preview_key", true, false) as Label
+	var prev_val: Label = instance.find_child("ledger_calc_preview_val", true, false) as Label
+	var total_val: Label = instance.find_child("ledger_calc_total_val", true, false) as Label
+	_assert_eq(carry_lbl.text, "+3.0 億", "calc sheet separates carryover surplus")
+	_assert_eq(reg_lbl.text, "+16.0 億", "calc sheet lists regular tax and bond")
+	_assert_eq(alloc_lbl.text, "0.0 億", "calc sheet lists approved spending")
+	_assert_eq(total_val.text, "+19.0 億", "calc sheet total includes carryover")
+
+	var snap_no_ev: Dictionary = sess.get_desk_treasury_snapshot("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE)
+	_assert_approx(float(snap_no_ev.get("preview_forfeiture_b", -1.0)), 0.0, 0.001, "unproven prosecute previews 0 forfeiture")
+	_assert_approx(float(snap_no_ev.get("preview_balance_b", 0.0)), 19.0, 0.001, "unproven prosecute keeps 19.0B")
+	instance.call("_set_preview_stamp", SimConst.STAMP_PROSECUTE)
+	_assert_eq(prev_key.text, "此案處置", "unproven prosecute preview key")
+	_assert_eq(prev_val.text, "停撥", "unproven prosecute preview value")
+	_assert_eq(total_val.text, "+19.0 億", "unproven prosecute total unchanged")
+
+	sess.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	var snap_with_ev: Dictionary = sess.get_desk_treasury_snapshot("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE)
+	_assert_approx(float(snap_with_ev.get("preview_forfeiture_b", 0.0)), 1.5, 0.001, "proven prosecute previews +1.5B forfeiture")
+	_assert_approx(float(snap_with_ev.get("preview_balance_b", 0.0)), 20.5, 0.001, "proven prosecute adds +1.5B to preview balance")
+	instance.call("_set_preview_stamp", SimConst.STAMP_PROSECUTE)
+	_assert_eq(prev_key.text, "此案停撥，追繳", "proven prosecute preview key")
+	_assert_eq(prev_val.text, "+1.5 億", "proven prosecute preview value")
+	_assert_eq(total_val.text, "+20.5 億", "proven prosecute total adds forfeiture")
+
+	var q2_sess := SessionScript.new(SimConst.Q2_DATA_PATH)
+	_assert_eq(str(q2_sess.get_doc_data("RFM-1938-RAL-011").get("plain_consequence", "")), "", "Q2 RAL-011 has no static plain_consequence")
+	_assert_eq(str(q2_sess.get_doc_data("RFM-1938-WAR-007").get("plain_consequence", "")), "", "Q2 WAR-007 has no static plain_consequence")
+
+	var q2_ral_card_script = load("res://ui/paper_card.gd")
+	var q2_card = q2_ral_card_script.new()
+	q2_card.call("setup_desk_document", q2_sess.get_doc_data("RFM-1938-RAL-011"))
+	root.add_child(q2_card)
+	_assert_true(q2_card.find_child("ConsequenceStrip", true, false) == null, "empty plain_consequence hides ConsequenceStrip")
+	q2_card.queue_free()
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage8_3_5_budget_four_pillar_feedback() -> void:
+	var s_def := SessionScript.new(SimConst.Q1_DATA_PATH)
+	s_def.complete_morning_paper()
+	s_def.submit_budget_allocation(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS)
+	var st_def := s_def.get_state()
+	_assert_approx(st_def.quarter_reserve_cash_b, 0.0, 0.001, "default budget reserve cash is 0.0")
+	_assert_approx(st_def.next_quarter_ind_tax_bonus_b, 0.0, 0.001, "default budget next tax bonus is 0.0")
+	_assert_false(bool(st_def.flags.get("BUDGET_WAR_UNDER_REDLINE", false)), "default WAR not under redline")
+	_assert_false(bool(st_def.flags.get("BUDGET_IND_UNDER_REDLINE", false)), "default IND not under redline")
+	_assert_approx(float(st_def.faction_w.get(SimConst.FACTION_MILITARY, 0.0)), 0.0, 0.001, "default WAR hostility 0")
+
+	var s_war := SessionScript.new(SimConst.Q1_DATA_PATH)
+	s_war.complete_morning_paper()
+	s_war.submit_budget_allocation({"WAR": 0.25, "IND": 0.35, "CIVIL": 0.25, "RESERVE": 0.15})
+	var st_war := s_war.get_state()
+	_assert_true(bool(st_war.flags.get("BUDGET_WAR_UNDER_REDLINE", false)), "WAR < 30% triggers redline flag")
+	_assert_approx(float(st_war.faction_w.get(SimConst.FACTION_MILITARY, 0.0)), 0.25, 0.001, "WAR < 30% adds hostility")
+	_assert_approx(st_war.next_quarter_ind_tax_bonus_b, 0.5, 0.001, "IND 35% queues +0.5B next quarter tax")
+	_assert_approx(st_war.quarter_reserve_cash_b, 1.0, 0.001, "RESERVE 15% immediately grants +1.0B reserve cash")
+	_assert_approx(st_war.cash_rm, 17.0, 0.001, "calc_cash_end_b includes quarter_reserve_cash_b")
+	var snap_res: Dictionary = s_war.get_desk_treasury_snapshot()
+	_assert_approx(float(snap_res.get("reserve_cash_b", 0.0)), 1.0, 0.001, "snapshot exposes reserve_cash_b")
+	_assert_approx(float(snap_res.get("inflow_b", 0.0)), 17.0, 0.001, "snapshot inflow_b includes reserve_cash_b")
+
+	var saved_json: String = JSON.stringify(s_war.save_state_dict())
+	var reloaded := SessionScript.new()
+	reloaded.load_state_dict(JSON.parse_string(saved_json) as Dictionary)
+	_assert_approx(reloaded.get_state().quarter_reserve_cash_b, 1.0, 0.001, "quarter_reserve_cash_b serialized")
+	_assert_approx(reloaded.get_state().next_quarter_ind_tax_bonus_b, 0.5, 0.001, "next_quarter_ind_tax_bonus_b serialized")
+
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	instance.set("session", s_war)
+	var notices: Array = instance.call("_collect_notices")
+	var has_war_notice: bool = false
+	for n in notices:
+		if str((n as Dictionary).get("short_label", "")) == "陸軍質詢":
+			has_war_notice = true
+	_assert_true(has_war_notice, "notice board pins red 陸軍質詢 when WAR < 30%")
+
+	s_war.complete_morning_filing()
+	s_war.stop_at_1800()
+	s_war.apply_settlement_poison(23.0, 0.0, 0.0)
+	s_war.finalize_ledger_settlement()
+	s_war.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+	var adv_res: Dictionary = s_war.advance_to_next_quarter()
+	_assert_true(bool(adv_res.get("ok", false)), "Q1 advances to Q2 with IND tax bonus")
+	_assert_approx(s_war.get_state().quarter_tax_b, 14.5, 0.001, "Q2 base tax 14.0 + 0.5 IND bonus = 14.5")
+	_assert_approx(s_war.get_state().quarter_reserve_cash_b, 0.0, 0.001, "quarter_reserve_cash_b resets in Q2")
+	_assert_approx(s_war.get_state().next_quarter_ind_tax_bonus_b, 0.0, 0.001, "next_quarter_ind_tax_bonus_b resets in Q2")
+	_assert_false(bool(s_war.get_state().flags.get("BUDGET_WAR_UNDER_REDLINE", false)), "WAR redline flag cleared in Q2")
+
+	var s_ui := SessionScript.new(SimConst.Q1_DATA_PATH)
+	instance.set("session", s_ui)
+	instance.call("_refresh_quarter_ui")
+	(instance.find_child("BudgetSlider_WAR", true, false) as HSlider).value = 25.0
+	(instance.find_child("BudgetSlider_IND", true, false) as HSlider).value = 35.0
+	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 10.0
+	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 18.0
+	(instance.find_child("BudgetSlider_BER", true, false) as HSlider).value = 12.0
+	instance.call("_update_budget_readout")
+	_assert_true((instance.find_child("ledger_budget_conseq_WAR", true, false) as Label).text.contains("陸軍總司令部將發函質詢"), "WAR live conseq text")
+	_assert_true((instance.find_child("ledger_budget_conseq_IND", true, false) as Label).text.contains("0.5 億馬克"), "IND live conseq text")
+	_assert_true((instance.find_child("ledger_budget_conseq_CIV", true, false) as Label).text.contains("自家預估開銷"), "CIV live conseq text")
+	_assert_true((instance.find_child("ledger_budget_conseq_RESERVE", true, false) as Label).text.contains("2.4 億馬克"), "RESERVE live conseq text")
 
 	root.remove_child(instance)
 	instance.free()

@@ -37,6 +37,7 @@ var _archive_prop: PropsScript.ArchiveCabinetProp
 var _phone_prop: PropsScript.RotaryPhoneProp
 var _phone_memo_prop: PropsScript.PhoneMemoProp
 var _paper_prop: PropsScript.MorningPaperProp
+var _martin_brief_note_prop: PropsScript.MartinBriefNoteProp
 var _family_photo_prop: PropsScript.FamilyPhotoProp
 var _ledger_prop: PropsScript.DeskLedgerBookProp
 var _pocket_watch_prop: PropsScript.PocketWatchProp
@@ -64,6 +65,9 @@ var stamp_shake_count: int = 0
 const REVIEW_DESK_BASE_POS := Vector2(28.0, 92.0)
 
 var _morning_paper_overlay: ColorRect
+var _martin_brief_overlay: ColorRect
+var _narrative_martin_brief_body: Label
+var _martin_brief_auto_shown_quarter: int = -1
 var _prologue_overlay: PrologueViewScript
 var _martin_briefing_overlay: MartinBriefingViewScript
 var _budget_overlay: ColorRect
@@ -90,17 +94,32 @@ var _tutorial_coach: TutorialCoachScript
 var _doc_paper_date_lbl: Label
 var _doc_paper_head_lbl: Label
 var _doc_paper_brief_lbl: Label
-var _morning_plain_brief_panel: PanelContainer
-var _narrative_morning_plain_brief: Label
 var _ledger_budget_header_note_lbl: Label
 var _budget_rows_box: VBoxContainer
 var _dossier_doc_btns_box: HBoxContainer
-var _treasury_strip: PanelContainer
-var _treasury_inflow_lbl: Label
-var _treasury_allocated_lbl: Label
-var _treasury_balance_badge: PanelContainer
-var _treasury_balance_lbl: Label
-var _treasury_preview_lbl: Label
+var _calc_sheet: PanelContainer
+var _calc_sheet_body: VBoxContainer
+var _calc_sheet_toggle_btn: Button
+var _calc_sheet_collapsed: bool = false
+var _calc_sheet_dragging: bool = false
+var _calc_sheet_drag_offset: Vector2 = Vector2.ZERO
+var _ledger_calc_carry_lbl: Label
+var _ledger_calc_reg_lbl: Label
+var _calc_reserve_row: HBoxContainer
+var _ledger_calc_reserve_lbl: Label
+var _calc_levy_row: HBoxContainer
+var _ledger_calc_levy_lbl: Label
+var _calc_forfeit_row: HBoxContainer
+var _ledger_calc_forfeit_lbl: Label
+var _calc_reversal_row: HBoxContainer
+var _ledger_calc_reversal_lbl: Label
+var _ledger_calc_alloc_lbl: Label
+var _calc_preview_row: HBoxContainer
+var _ledger_calc_preview_key_lbl: Label
+var _ledger_calc_preview_val_lbl: Label
+var _ledger_calc_total_key_lbl: Label
+var _calc_total_badge: PanelContainer
+var _ledger_calc_total_val_lbl: Label
 var _preview_stamp_id: String = ""
 var _drawer_grid: GridContainer
 
@@ -123,6 +142,7 @@ var _budget_sliders: Dictionary = {}
 var _budget_val_labels: Dictionary = {}
 var _budget_effect_labels: Dictionary = {}
 var _budget_dept_hint_labels: Dictionary = {}
+var _budget_conseq_labels: Dictionary = {}
 var _budget_dept_baselines: Dictionary = {}
 var _budget_hint_lbl: Label
 var _budget_submit_btn: Button
@@ -325,6 +345,11 @@ func _build_world_host() -> void:
 	_paper_prop.position = Vector2(102.0, 190.0)
 	_paper_prop.prop_clicked.connect(_on_prop_clicked)
 	_desk_view.add_child(_paper_prop)
+
+	_martin_brief_note_prop = PropsScript.MartinBriefNoteProp.new()
+	_martin_brief_note_prop.position = Vector2(1506.0, 176.0)
+	_martin_brief_note_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_martin_brief_note_prop)
 
 	_phone_prop = PropsScript.RotaryPhoneProp.new()
 	_phone_prop.position = Vector2(118.0, 448.0)
@@ -599,6 +624,7 @@ func _build_focus_layer() -> void:
 	add_child(_focus_layer)
 
 	_build_morning_paper_overlay()
+	_build_martin_brief_overlay()
 	_prologue_overlay = PrologueViewScript.new()
 	_prologue_overlay.prologue_finished.connect(_on_prologue_finished)
 	_focus_layer.add_child(_prologue_overlay)
@@ -679,7 +705,7 @@ func _evaluate_tutorial_coach() -> void:
 	if st.phase != SimConst.PHASE_DESK_REVIEW:
 		_tutorial_coach.hide_coach()
 		return
-	if _prologue_overlay.visible or _martin_briefing_overlay.visible or _handover_intro_overlay.visible or _morning_paper_overlay.visible or _budget_overlay.visible or _filing_overlay.visible or _berlin_night_overlay.visible:
+	if _prologue_overlay.visible or _martin_briefing_overlay.visible or _martin_brief_overlay.visible or _handover_intro_overlay.visible or _morning_paper_overlay.visible or _budget_overlay.visible or _filing_overlay.visible or _berlin_night_overlay.visible:
 		_tutorial_coach.hide_coach()
 		return
 
@@ -785,9 +811,10 @@ func _refresh_quarter_ui() -> void:
 	if _doc_paper_brief_lbl != null:
 		_doc_paper_brief_lbl.text = str(mp.get("cold_brief", ""))
 	var plain_brief_txt: String = str(mp.get("plain_brief", ""))
-	if _morning_plain_brief_panel != null and _narrative_morning_plain_brief != null:
-		_narrative_morning_plain_brief.text = plain_brief_txt
-		_morning_plain_brief_panel.visible = not plain_brief_txt.is_empty()
+	if _narrative_martin_brief_body != null:
+		_narrative_martin_brief_body.text = plain_brief_txt
+	if _martin_brief_note_prop != null:
+		_martin_brief_note_prop.visible = not plain_brief_txt.is_empty()
 	_rebuild_budget_rows()
 	_rebuild_dossier_doc_buttons()
 	_rebuild_drawer_grid()
@@ -803,6 +830,7 @@ func _rebuild_budget_rows() -> void:
 	if _budget_rows_box == null:
 		return
 	for child in _budget_rows_box.get_children():
+		_budget_rows_box.remove_child(child)
 		child.queue_free()
 	var hints_data: Dictionary = session.get_budget_hints_data()
 	if _ledger_budget_header_note_lbl != null:
@@ -811,6 +839,7 @@ func _rebuild_budget_rows() -> void:
 	_budget_val_labels.clear()
 	_budget_effect_labels.clear()
 	_budget_dept_hint_labels.clear()
+	_budget_conseq_labels.clear()
 	_budget_dept_baselines.clear()
 	var default_baselines: Dictionary = {"WAR": 34.0, "IND": 26.0, "RAL": 14.0, "CIV": 15.0, "BER": 11.0}
 	var default_accents: Dictionary = {
@@ -884,6 +913,13 @@ func _rebuild_budget_rows() -> void:
 		_budget_val_labels[key] = ledger_v
 		_budget_effect_labels[key] = ledger_eff
 		_budget_dept_hint_labels[key] = ledger_hint
+		if key == "WAR" or key == "IND" or key == "CIV" or key == "BER":
+			var ledger_conseq := Label.new()
+			ledger_conseq.name = "ledger_budget_conseq_" + ("RESERVE" if key == "BER" else key)
+			ledger_conseq.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ThemeScript.apply_label_style(ledger_conseq, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY, false, true)
+			block.add_child(ledger_conseq)
+			_budget_conseq_labels[key] = ledger_conseq
 	_update_budget_readout()
 
 
@@ -1087,47 +1123,6 @@ func _build_morning_paper_overlay() -> void:
 
 	vbox.add_child(_make_newspaper_illustration())
 
-	var plain_brief_init: String = str(mp.get("plain_brief", ""))
-	_morning_plain_brief_panel = PanelContainer.new()
-	_morning_plain_brief_panel.name = "MorningPaperPlainBriefPanel"
-	_morning_plain_brief_panel.visible = not plain_brief_init.is_empty()
-	_morning_plain_brief_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#F0E4C8"), ThemeScript.BRASS_SHADOW, 2, 0, 0))
-	vbox.add_child(_morning_plain_brief_panel)
-
-	var pb_row := HBoxContainer.new()
-	pb_row.add_theme_constant_override("separation", 0)
-	_morning_plain_brief_panel.add_child(pb_row)
-
-	var pb_accent := ColorRect.new()
-	pb_accent.color = ThemeScript.RED_PENCIL_LINE
-	pb_accent.custom_minimum_size = Vector2(5.0, 0.0)
-	pb_row.add_child(pb_accent)
-
-	var pb_pad := MarginContainer.new()
-	pb_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pb_pad.add_theme_constant_override("margin_left", 16)
-	pb_pad.add_theme_constant_override("margin_right", 16)
-	pb_pad.add_theme_constant_override("margin_top", 10)
-	pb_pad.add_theme_constant_override("margin_bottom", 10)
-	pb_row.add_child(pb_pad)
-
-	var pb_vbox := VBoxContainer.new()
-	pb_vbox.add_theme_constant_override("separation", 4)
-	pb_pad.add_child(pb_vbox)
-
-	var pb_hdr := Label.new()
-	pb_hdr.text = "馬丁手記・今晨局勢速記"
-	ThemeScript.apply_label_style(pb_hdr, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
-	pb_vbox.add_child(pb_hdr)
-
-	_narrative_morning_plain_brief = Label.new()
-	_narrative_morning_plain_brief.name = "narrative_morning_plain_brief"
-	_narrative_morning_plain_brief.text = plain_brief_init
-	_narrative_morning_plain_brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_narrative_morning_plain_brief.add_theme_constant_override("line_spacing", 4)
-	ThemeScript.apply_label_style(_narrative_morning_plain_brief, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
-	pb_vbox.add_child(_narrative_morning_plain_brief)
-
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
 	vbox.add_child(btn_row)
@@ -1138,6 +1133,69 @@ func _build_morning_paper_overlay() -> void:
 	close_btn.custom_minimum_size = Vector2(210, 50)
 	ThemeScript.apply_button_style(close_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 18, 10)
 	close_btn.pressed.connect(_on_morning_paper_closed)
+	btn_row.add_child(close_btn)
+
+
+func _build_martin_brief_overlay() -> void:
+	_martin_brief_overlay = ColorRect.new()
+	_martin_brief_overlay.name = "MartinBriefOverlay"
+	_martin_brief_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_martin_brief_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_martin_brief_overlay.visible = false
+	_focus_layer.add_child(_martin_brief_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_martin_brief_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(760, 0)
+	card.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.BRASS_SHADOW, 3, 34, 24))
+	center.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	card.add_child(vbox)
+
+	var pin_bar := HBoxContainer.new()
+	pin_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(pin_bar)
+	var pin_dot := ColorRect.new()
+	pin_dot.color = ThemeScript.RED_PENCIL_LINE
+	pin_dot.custom_minimum_size = Vector2(18, 18)
+	pin_bar.add_child(pin_dot)
+
+	var narrative_hdr := Label.new()
+	narrative_hdr.name = "MartinBriefTitleLabel"
+	narrative_hdr.text = "馬丁便條・今晨急件摘要"
+	narrative_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(narrative_hdr, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY, false, true)
+	vbox.add_child(narrative_hdr)
+
+	var div := ColorRect.new()
+	div.color = ThemeScript.BRASS_SHADOW
+	div.custom_minimum_size = Vector2(0, 2)
+	vbox.add_child(div)
+
+	var init_plain: String = str((session.get_quarter_data().get("morning_paper", {}) as Dictionary).get("plain_brief", ""))
+	_narrative_martin_brief_body = Label.new()
+	_narrative_martin_brief_body.name = "narrative_martin_brief_body"
+	_narrative_martin_brief_body.text = init_plain
+	_narrative_martin_brief_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_narrative_martin_brief_body.add_theme_constant_override("line_spacing", 8)
+	ThemeScript.apply_label_style(_narrative_martin_brief_body, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	vbox.add_child(_narrative_martin_brief_body)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_END
+	vbox.add_child(btn_row)
+
+	var close_btn := Button.new()
+	close_btn.name = "CloseMartinBriefBtn"
+	close_btn.text = "收妥便條"
+	close_btn.custom_minimum_size = Vector2(180, 48)
+	ThemeScript.apply_button_style(close_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 18, 10)
+	close_btn.pressed.connect(_on_martin_brief_closed)
 	btn_row.add_child(close_btn)
 
 
@@ -1196,14 +1254,14 @@ func _build_budget_overlay() -> void:
 		ThemeScript.BG_WALNUT_DARK,
 		ThemeScript.BRASS_PRIMARY,
 		8,
-		36,
-		24
+		34,
+		18
 	)
-	frame[0].custom_minimum_size = Vector2(1140, 0)
+	frame[0].custom_minimum_size = Vector2(1180, 0)
 	center.add_child(frame[0])
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
+	vbox.add_theme_constant_override("separation", 8)
 	frame[1].add_child(vbox)
 
 	var title := Label.new()
@@ -1225,7 +1283,7 @@ func _build_budget_overlay() -> void:
 	vbox.add_child(header_rule)
 
 	_budget_rows_box = VBoxContainer.new()
-	_budget_rows_box.add_theme_constant_override("separation", 12)
+	_budget_rows_box.add_theme_constant_override("separation", 8)
 	vbox.add_child(_budget_rows_box)
 
 	var helper_row := HBoxContainer.new()
@@ -1438,46 +1496,6 @@ func _build_dossier_review_overlay() -> void:
 	)
 	top_row.add_child(ledger_btn)
 
-	_treasury_strip = PanelContainer.new()
-	_treasury_strip.name = "DeskTreasuryStrip"
-	_treasury_strip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_treasury_strip.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#231914"), ThemeScript.BRASS_SHADOW, 2, 12, 4))
-	var t_row := HBoxContainer.new()
-	t_row.add_theme_constant_override("separation", 12)
-	t_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_treasury_strip.add_child(t_row)
-
-	_treasury_inflow_lbl = Label.new()
-	_treasury_inflow_lbl.name = "TreasuryInflowLabel"
-	_treasury_inflow_lbl.text = "進帳 0 億"
-	ThemeScript.apply_label_style(_treasury_inflow_lbl, ThemeScript.FONT_META, ThemeScript.BRASS_HOVER)
-	t_row.add_child(_treasury_inflow_lbl)
-
-	_treasury_allocated_lbl = Label.new()
-	_treasury_allocated_lbl.name = "TreasuryAllocatedLabel"
-	_treasury_allocated_lbl.text = "已批 0 億"
-	ThemeScript.apply_label_style(_treasury_allocated_lbl, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
-	t_row.add_child(_treasury_allocated_lbl)
-
-	_treasury_balance_badge = PanelContainer.new()
-	_treasury_balance_badge.name = "TreasuryBalanceBadge"
-	_treasury_balance_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D4739"), ThemeScript.BRASS_PRIMARY, 2, 10, 2))
-	_treasury_balance_lbl = Label.new()
-	_treasury_balance_lbl.name = "TreasuryBalanceLabel"
-	_treasury_balance_lbl.text = "結餘 0 億"
-	ThemeScript.apply_label_style(_treasury_balance_lbl, ThemeScript.FONT_META, Color("#E5ECCE"), false, true)
-	_treasury_balance_badge.add_child(_treasury_balance_lbl)
-	t_row.add_child(_treasury_balance_badge)
-
-	_treasury_preview_lbl = Label.new()
-	_treasury_preview_lbl.name = "TreasuryPreviewLabel"
-	_treasury_preview_lbl.visible = false
-	_treasury_preview_lbl.text = ""
-	ThemeScript.apply_label_style(_treasury_preview_lbl, ThemeScript.FONT_META, Color("#C8DDA8"), false, true)
-	t_row.add_child(_treasury_preview_lbl)
-
-	top_row.add_child(_treasury_strip)
-
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
@@ -1564,7 +1582,198 @@ func _build_dossier_review_overlay() -> void:
 	_stamp_hover_hint_panel.add_child(_narrative_stamp_hint_lbl)
 	_dossier_overlay.add_child(_stamp_hover_hint_panel)
 
+	_build_desk_calc_sheet()
 	_build_stamp_popover()
+
+
+func _make_calc_sheet_row(parent: VBoxContainer, row_name: String, key_text: String, val_name: String, key_col: Color, val_col: Color) -> Array:
+	var row := HBoxContainer.new()
+	row.name = row_name
+	row.add_theme_constant_override("separation", 8)
+	var k_lbl := Label.new()
+	k_lbl.text = key_text
+	k_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(k_lbl, ThemeScript.FONT_META, key_col)
+	row.add_child(k_lbl)
+	var ledger_val := Label.new()
+	ledger_val.name = val_name
+	ledger_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ThemeScript.apply_label_style(ledger_val, ThemeScript.FONT_META, val_col, true, true)
+	row.add_child(ledger_val)
+	parent.add_child(row)
+	return [row, k_lbl, ledger_val]
+
+
+func _build_desk_calc_sheet() -> void:
+	_calc_sheet = PanelContainer.new()
+	_calc_sheet.name = "DeskCalcSheet"
+	_calc_sheet.position = Vector2(1580.0, 96.0)
+	_calc_sheet.custom_minimum_size = Vector2(312.0, 0.0)
+	_calc_sheet.z_index = 34
+	_calc_sheet.mouse_filter = Control.MOUSE_FILTER_STOP
+	_calc_sheet.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#F3EBD6"), Color("#6E5A35"), 2, 0, 0))
+	_dossier_overlay.add_child(_calc_sheet)
+
+	var outer_v := VBoxContainer.new()
+	outer_v.add_theme_constant_override("separation", 0)
+	_calc_sheet.add_child(outer_v)
+
+	var drag_bar := PanelContainer.new()
+	drag_bar.name = "CalcSheetDragHeader"
+	drag_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	drag_bar.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	drag_bar.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#DFD1AE"), Color("#6E5A35"), 2, 12, 6))
+	drag_bar.gui_input.connect(_on_calc_sheet_header_gui_input)
+	outer_v.add_child(drag_bar)
+
+	var header_h := HBoxContainer.new()
+	header_h.mouse_filter = Control.MOUSE_FILTER_PASS
+	header_h.add_theme_constant_override("separation", 8)
+	drag_bar.add_child(header_h)
+
+	var title_lbl := Label.new()
+	title_lbl.name = "CalcSheetTitleLabel"
+	title_lbl.text = "國庫速算單"
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(title_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY, false, true)
+	header_h.add_child(title_lbl)
+
+	_calc_sheet_toggle_btn = Button.new()
+	_calc_sheet_toggle_btn.name = "CalcSheetToggleBtn"
+	_calc_sheet_toggle_btn.text = "收起"
+	ThemeScript.apply_button_style(_calc_sheet_toggle_btn, Color("#EFE4C6"), Color("#E6D7B0"), Color("#6E5A35"), ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 2, 8, 2)
+	_calc_sheet_toggle_btn.pressed.connect(_toggle_calc_sheet_collapsed)
+	header_h.add_child(_calc_sheet_toggle_btn)
+
+	var body_pad := MarginContainer.new()
+	body_pad.add_theme_constant_override("margin_left", 14)
+	body_pad.add_theme_constant_override("margin_right", 14)
+	body_pad.add_theme_constant_override("margin_top", 10)
+	body_pad.add_theme_constant_override("margin_bottom", 12)
+	outer_v.add_child(body_pad)
+
+	_calc_sheet_body = VBoxContainer.new()
+	_calc_sheet_body.name = "CalcSheetBody"
+	_calc_sheet_body.add_theme_constant_override("separation", 6)
+	body_pad.add_child(_calc_sheet_body)
+
+	var r_carry: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcCarryoverRow", "上季結轉盈餘", "ledger_calc_carryover_val", ThemeScript.INK_SECONDARY, ThemeScript.INK_SECONDARY)
+	_ledger_calc_carry_lbl = r_carry[2]
+
+	var r_reg: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcRegularRow", "本季稅收與公債", "ledger_calc_regular_val", ThemeScript.INK_PRIMARY, ThemeScript.INK_PRIMARY)
+	_ledger_calc_reg_lbl = r_reg[2]
+
+	var r_res: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcReserveRow", "儲備機動調撥", "ledger_calc_reserve_val", ThemeScript.STAMP_APPROVE, ThemeScript.STAMP_APPROVE)
+	_calc_reserve_row = r_res[0]
+	_ledger_calc_reserve_lbl = r_res[2]
+	_calc_reserve_row.visible = false
+
+	var r_levy: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcSpecialLevyRow", "特別徵收進帳", "ledger_calc_levy_val", ThemeScript.INK_PRIMARY, ThemeScript.INK_PRIMARY)
+	_calc_levy_row = r_levy[0]
+	_ledger_calc_levy_lbl = r_levy[2]
+	_calc_levy_row.visible = false
+
+	var r_forf: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcForfeitureRow", "審計查封罰沒", "ledger_calc_forfeiture_val", ThemeScript.STAMP_APPROVE, ThemeScript.STAMP_APPROVE)
+	_calc_forfeit_row = r_forf[0]
+	_ledger_calc_forfeit_lbl = r_forf[2]
+	_calc_forfeit_row.visible = false
+
+	var r_rev: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcReversalRow", "遞延到期回沖", "ledger_calc_reversal_val", ThemeScript.STAMP_REJECT, ThemeScript.STAMP_REJECT)
+	_calc_reversal_row = r_rev[0]
+	_ledger_calc_reversal_lbl = r_rev[2]
+	_calc_reversal_row.visible = false
+
+	var thin_rule := ColorRect.new()
+	thin_rule.color = Color("#C2B38D")
+	thin_rule.custom_minimum_size = Vector2(0, 1)
+	_calc_sheet_body.add_child(thin_rule)
+
+	var r_alloc: Array = _make_calc_sheet_row(_calc_sheet_body, "CalcAllocatedRow", "已批支出", "ledger_calc_allocated_val", ThemeScript.INK_PRIMARY, ThemeScript.INK_PRIMARY)
+	_ledger_calc_alloc_lbl = r_alloc[2]
+
+	_calc_preview_row = HBoxContainer.new()
+	_calc_preview_row.name = "CalcPreviewRow"
+	_calc_preview_row.visible = false
+	_calc_preview_row.add_theme_constant_override("separation", 8)
+	_ledger_calc_preview_key_lbl = Label.new()
+	_ledger_calc_preview_key_lbl.name = "ledger_calc_preview_key"
+	_ledger_calc_preview_key_lbl.text = "此案將撥"
+	_ledger_calc_preview_key_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(_ledger_calc_preview_key_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
+	_calc_preview_row.add_child(_ledger_calc_preview_key_lbl)
+	_ledger_calc_preview_val_lbl = Label.new()
+	_ledger_calc_preview_val_lbl.name = "ledger_calc_preview_val"
+	_ledger_calc_preview_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ThemeScript.apply_label_style(_ledger_calc_preview_val_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, true, true)
+	_calc_preview_row.add_child(_ledger_calc_preview_val_lbl)
+	_calc_sheet_body.add_child(_calc_preview_row)
+
+	var thick_rule := ColorRect.new()
+	thick_rule.color = Color("#6E5A35")
+	thick_rule.custom_minimum_size = Vector2(0, 2)
+	_calc_sheet_body.add_child(thick_rule)
+
+	var total_row := HBoxContainer.new()
+	total_row.name = "CalcTotalRow"
+	total_row.add_theme_constant_override("separation", 8)
+	_ledger_calc_total_key_lbl = Label.new()
+	_ledger_calc_total_key_lbl.name = "ledger_calc_total_key"
+	_ledger_calc_total_key_lbl.text = "目前結餘"
+	_ledger_calc_total_key_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ledger_calc_total_key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_ledger_calc_total_key_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY, false, true)
+	total_row.add_child(_ledger_calc_total_key_lbl)
+
+	_calc_total_badge = PanelContainer.new()
+	_calc_total_badge.name = "CalcTotalBadge"
+	_calc_total_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D4739"), ThemeScript.BRASS_PRIMARY, 2, 10, 3))
+	_ledger_calc_total_val_lbl = Label.new()
+	_ledger_calc_total_val_lbl.name = "ledger_calc_total_val"
+	_ledger_calc_total_val_lbl.text = "+16.0 億"
+	ThemeScript.apply_label_style(_ledger_calc_total_val_lbl, ThemeScript.FONT_META, Color("#E5ECCE"), true, true)
+	_calc_total_badge.add_child(_ledger_calc_total_val_lbl)
+	total_row.add_child(_calc_total_badge)
+	_calc_sheet_body.add_child(total_row)
+
+
+func _toggle_calc_sheet_collapsed() -> void:
+	_calc_sheet_collapsed = not _calc_sheet_collapsed
+	if _calc_sheet_body != null:
+		_calc_sheet_body.visible = not _calc_sheet_collapsed
+	if _calc_sheet_toggle_btn != null:
+		_calc_sheet_toggle_btn.text = "速算單" if _calc_sheet_collapsed else "收起"
+	if _calc_sheet != null:
+		_calc_sheet.reset_size()
+		_clamp_calc_sheet()
+
+
+func _clamp_calc_sheet() -> void:
+	if _calc_sheet == null:
+		return
+	var max_x: float = max(8.0, float(ThemeScript.VIEWPORT_WIDTH) - _calc_sheet.size.x - 8.0)
+	var max_y: float = max(86.0, float(ThemeScript.VIEWPORT_HEIGHT) - _calc_sheet.size.y - 8.0)
+	_calc_sheet.position.x = clamp(_calc_sheet.position.x, 8.0, max_x)
+	_calc_sheet.position.y = clamp(_calc_sheet.position.y, 86.0, max_y)
+
+
+func _on_calc_sheet_header_gui_input(event: InputEvent) -> void:
+	if _calc_sheet == null:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_calc_sheet_dragging = true
+				_calc_sheet_drag_offset = mb.global_position - _calc_sheet.global_position
+				_calc_sheet.move_to_front()
+			else:
+				_calc_sheet_dragging = false
+				_clamp_calc_sheet()
+	elif event is InputEventMouseMotion and _calc_sheet_dragging:
+		var mm := event as InputEventMouseMotion
+		_calc_sheet.global_position = mm.global_position - _calc_sheet_drag_offset
+		_clamp_calc_sheet()
 
 
 func _build_stamp_popover() -> void:
@@ -2523,6 +2732,8 @@ func _on_prop_clicked(prop_id: String) -> void:
 			_show_toast(msg)
 		"paper":
 			_show_focus_view(_morning_paper_overlay)
+		"martin_brief_note":
+			_open_martin_brief_overlay()
 		"map":
 			_show_focus_view(_map_overlay)
 		"notice_board":
@@ -2626,11 +2837,11 @@ func _refresh_family_photo_content() -> void:
 			str(q_note.get("author", "")),
 		]
 	elif st.quarter_requisitioned_tons > 0.0 or st.last_ration_rate < 0.75:
-		letter = "親愛的：\n　　今早去街口煤店，配給牌排了 2 條街，老闆說民用煤又縮了一截。鄰居提議去黑市換豬油，我先算了算你抽屜裡拿回來的薪袋，還是忍住沒買。晚上別太晚回家，爐火還溫著。\n　　　　　　　　　　　　　　克拉拉"
+		letter = "今早去巷口煤店排了快一小時，只拎回半袋碎煤。我想著你剛領回來的薪袋，還是沒往後門繞。晚上早點回，客廳爐子還溫著。\n　　　　　　　　　　　　　　克拉拉"
 	elif st.overtime_used:
-		letter = "親愛的：\n　　豬肩肉替你留到 20:30 才收進冷櫥。盧卡斯把發條火車修好了，問你明天還會不會留在部裡。部裡的帳永遠算不完，但也別讓自己忘了家門在哪兒。\n　　　　　　　　　　　　　　克拉拉"
+		letter = "豬肩肉替你熱了兩回，八點半才收進冷櫥。盧卡斯抱著火車頭在沙發上睡著了，臨睡前還問明天能不能見到爸爸。帳明天再算吧，先回家睡一覺。\n　　　　　　　　　　　　　　克拉拉"
 	else:
-		letter = "親愛的：\n　　早春的陽光難得照進客廳，我下午替鄰居家女孩上完鋼琴課，順路在威丁區市場買了 2 斤黑麥麵包與嫩菜。若今晚 18:00 能準時下班，我們一家好好吃頓熱飯。\n　　　　　　　　　　　　　　克拉拉"
+		letter = "今早替隔壁女孩上完鋼琴課，順路帶了剛出爐的黑麥麵包。盧卡斯把發條火車拆了一地，說要等你回來修。六點能走就早點回，別又在部裡啃冷三明治。\n　　　　　　　　　　　　　　克拉拉"
 	_story_clara_letter.text = letter
 
 
@@ -2643,6 +2854,20 @@ func _collect_notices() -> Array:
 		"title": "帝國財政部收發處季初通告",
 		"body": "本季起所有往期基準表與簽訖副本一律採 RFM 年份部會編號歸檔。18:00 準點鎖箱，未批卷宗將由副手依慣例代辦。",
 	})
+	if bool(st.flags.get("BUDGET_WAR_UNDER_REDLINE", false)):
+		items.append({
+			"short_label": "陸軍質詢",
+			"tone": "red",
+			"title": "陸軍總司令部軍需處質詢照會",
+			"body": "本季軍工切餅低於三成底線，陸軍總司令部軍需處已來函要求說明。",
+		})
+	if bool(st.flags.get("BUDGET_IND_UNDER_REDLINE", false)):
+		items.append({
+			"short_label": "擴產抗議",
+			"tone": "red",
+			"title": "四年計畫署擴產配額抗議書",
+			"body": "本季重工切餅低於兩成五底線，四年計畫署已遞交書面抗議。",
+		})
 	if st.off_balance_debt > SimConst.STARTING_OFF_BALANCE_DEBT_B:
 		items.append({
 			"short_label": "央行照會",
@@ -3692,7 +3917,16 @@ func _on_phone_choice_pressed(ext_id: String, choice_id: String) -> void:
 	_sync_all_visuals()
 
 
-func _on_morning_paper_closed() -> void:
+func _open_martin_brief_overlay() -> void:
+	var plain_brief_txt: String = str((session.get_quarter_data().get("morning_paper", {}) as Dictionary).get("plain_brief", ""))
+	if plain_brief_txt.is_empty():
+		return
+	if _narrative_martin_brief_body != null:
+		_narrative_martin_brief_body.text = plain_brief_txt
+	_show_focus_view(_martin_brief_overlay)
+
+
+func _proceed_after_morning_paper() -> void:
 	var st = session.get_state()
 	if st.phase == SimConst.PHASE_MORNING_PAPER:
 		if st.quarter_index == 1 and not st.onboarding_briefing_done:
@@ -3701,6 +3935,24 @@ func _on_morning_paper_closed() -> void:
 			session.complete_morning_paper()
 			_show_focus_view(_budget_overlay)
 			_sync_all_visuals()
+	else:
+		close_focus()
+
+
+func _on_morning_paper_closed() -> void:
+	var st = session.get_state()
+	var plain_brief_txt: String = str((session.get_quarter_data().get("morning_paper", {}) as Dictionary).get("plain_brief", ""))
+	if (not plain_brief_txt.is_empty()) and _martin_brief_auto_shown_quarter != st.quarter_index:
+		_martin_brief_auto_shown_quarter = st.quarter_index
+		_open_martin_brief_overlay()
+		return
+	_proceed_after_morning_paper()
+
+
+func _on_martin_brief_closed() -> void:
+	var st = session.get_state()
+	if st.phase == SimConst.PHASE_MORNING_PAPER:
+		_proceed_after_morning_paper()
 	else:
 		close_focus()
 
@@ -3746,6 +3998,49 @@ func _update_budget_readout() -> void:
 		(_budget_effect_labels["CIV"] as Label).text = "配給 %.1f%%　家計 %.0f" % [est_ration * 100.0, est_fam_exp]
 	if _budget_effect_labels.has("BER"):
 		(_budget_effect_labels["BER"] as Label).text = "內政比重 %.0f%%" % ber_v
+
+	if _budget_conseq_labels.has("WAR"):
+		var ledger_war_lbl: Label = _budget_conseq_labels["WAR"]
+		if war_v < 30.0:
+			ledger_war_lbl.text = "低於軍方底線三成，陸軍總司令部將發函質詢"
+			ThemeScript.apply_label_style(ledger_war_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
+		elif war_v >= 40.0:
+			ledger_war_lbl.text = "超出軍方預期，軍需部門將予以背書"
+			ThemeScript.apply_label_style(ledger_war_lbl, ThemeScript.FONT_META, ThemeScript.STAMP_APPROVE, false, true)
+		else:
+			ledger_war_lbl.text = "符合軍方基本配額，本季暫無異議"
+			ThemeScript.apply_label_style(ledger_war_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
+	if _budget_conseq_labels.has("IND"):
+		var ledger_ind_lbl: Label = _budget_conseq_labels["IND"]
+		if ind_v < 25.0:
+			ledger_ind_lbl.text = "低於四年計畫署底線，工業部門將遞交抗議"
+			ThemeScript.apply_label_style(ledger_ind_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
+		elif ind_v > 30.0:
+			var ind_bonus_b: float = clamp(round(((ind_v - 30.0) / 5.0) * SimConst.BUDGET_IND_TAX_BONUS_PER_5PCT_B * 10.0) / 10.0, 0.0, SimConst.BUDGET_IND_TAX_BONUS_CAP_B)
+			ledger_ind_lbl.text = "擴產帶動下季常規稅收增加約 %.1f 億馬克" % ind_bonus_b
+			ThemeScript.apply_label_style(ledger_ind_lbl, ThemeScript.FONT_META, ThemeScript.STAMP_APPROVE, false, true)
+		else:
+			ledger_ind_lbl.text = "維持既定產能配額，稅收按原表進帳"
+			ThemeScript.apply_label_style(ledger_ind_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
+	if _budget_conseq_labels.has("CIV"):
+		var ledger_civ_lbl: Label = _budget_conseq_labels["CIV"]
+		var civ_txt: String = "市面官價配給 %.0f%%，自家預估開銷 %.0f 馬克" % [est_ration * 100.0, est_fam_exp]
+		if est_fam_exp > SimConst.QUARTERLY_SALARY_RM:
+			ledger_civ_lbl.text = civ_txt + "，將動用家底"
+			ThemeScript.apply_label_style(ledger_civ_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
+		else:
+			ledger_civ_lbl.text = civ_txt
+			ThemeScript.apply_label_style(ledger_civ_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
+	if _budget_conseq_labels.has("BER"):
+		var ledger_res_lbl: Label = _budget_conseq_labels["BER"]
+		var res_v: float = ral_v + ber_v
+		if res_v > 10.0:
+			var res_cash_b: float = clamp(round(((res_v - 10.0) / 5.0) * SimConst.BUDGET_RESERVE_CASH_PER_5PCT_B * 10.0) / 10.0, 0.0, SimConst.BUDGET_RESERVE_CASH_CAP_B)
+			ledger_res_lbl.text = "本季國庫立刻多出 %.1f 億馬克機動現金" % res_cash_b
+			ThemeScript.apply_label_style(ledger_res_lbl, ThemeScript.FONT_META, ThemeScript.STAMP_APPROVE, false, true)
+		else:
+			ledger_res_lbl.text = "維持常規預備金，無額外機動現金"
+			ThemeScript.apply_label_style(ledger_res_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
 
 	var balanced: bool = abs(total - 100.0) <= SimConst.BUDGET_SUM_TOLERANCE_PCT
 	if _budget_hint_lbl != null:
@@ -3878,6 +4173,7 @@ func _on_advance_next_quarter() -> void:
 	_hide_transient_banners()
 	_phone_selected_ext = "101"
 	_selected_notice_idx = 0
+	_martin_brief_auto_shown_quarter = -1
 	_refresh_quarter_ui()
 	set_camera_view(false, true)
 	close_focus()
@@ -3911,6 +4207,7 @@ func _on_restart_quarter() -> void:
 	if _phone_memo_prop != null:
 		_phone_memo_prop.set_unread_highlight(false)
 	_red_pencil_overlay.clear_evidence_links()
+	_martin_brief_auto_shown_quarter = -1
 	session = SessionScript.new()
 	session.mark_prologue_seen()
 	session.mark_onboarding_briefing_done()
@@ -4013,6 +4310,9 @@ func _sync_all_visuals() -> void:
 		_stamped_tray_prop.set_documents(stamped_ids)
 	if _paper_prop != null:
 		_paper_prop.set_highlight_cue(st.phase == SimConst.PHASE_MORNING_PAPER)
+	if _martin_brief_note_prop != null:
+		var pb_now: String = str((session.get_quarter_data().get("morning_paper", {}) as Dictionary).get("plain_brief", ""))
+		_martin_brief_note_prop.visible = not pb_now.is_empty()
 	if _ledger_prop != null:
 		_ledger_prop.set_highlight_cue(st.phase == SimConst.PHASE_LEDGER_SETTLEMENT or (st.phase == SimConst.PHASE_DESK_REVIEW and pending_ids.is_empty()))
 	for cid in _open_cards.keys():
@@ -4068,37 +4368,100 @@ func _clear_preview_stamp() -> void:
 
 
 func _refresh_desk_treasury_strip() -> void:
-	if _treasury_strip == null or session == null:
+	if _calc_sheet == null or session == null:
 		return
 	var target_doc: String = _selected_doc_id
 	if target_doc.is_empty() or (not _open_cards.has(target_doc)) or (_open_cards[target_doc] as PaperCardScript).is_archive:
 		target_doc = _resolve_stamp_target_doc_id()
 	var snap: Dictionary = session.get_desk_treasury_snapshot(target_doc, _preview_stamp_id)
-	var inflow_b: float = float(snap.get("inflow_b", 0.0))
+	var carryover_b: float = float(snap.get("carryover_b", 0.0))
+	var regular_b: float = float(snap.get("regular_inflow_b", 0.0))
+	var reserve_b: float = float(snap.get("reserve_cash_b", 0.0))
+	var levy_b: float = float(snap.get("special_levy_b", 0.0))
+	var forfeit_b: float = float(snap.get("forfeiture_b", 0.0))
+	var reversal_b: float = float(snap.get("reversal_b", 0.0))
 	var allocated_b: float = float(snap.get("allocated_b", 0.0))
 	var balance_b: float = float(snap.get("balance_b", 0.0))
-	_treasury_inflow_lbl.text = "進帳 %s" % _format_treasury_b(inflow_b)
-	_treasury_allocated_lbl.text = "已批 %s" % _format_treasury_b(allocated_b)
-	if balance_b < -0.001:
-		_treasury_balance_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#6B1F1C"), ThemeScript.RED_PENCIL_LINE, 2, 10, 2))
-		_treasury_balance_lbl.text = "赤字 %s" % _format_treasury_b(balance_b)
-		ThemeScript.apply_label_style(_treasury_balance_lbl, ThemeScript.FONT_META, Color("#F4EBE0"), false, true)
+
+	if abs(carryover_b) < 0.001:
+		_ledger_calc_carry_lbl.text = "0.0 億"
+		ThemeScript.apply_label_style(_ledger_calc_carry_lbl, ThemeScript.FONT_META, ThemeScript.INK_MUTED, true, true)
 	else:
-		_treasury_balance_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D4739"), ThemeScript.BRASS_PRIMARY, 2, 10, 2))
-		_treasury_balance_lbl.text = "結餘 %s" % _format_signed_treasury_b(balance_b)
-		ThemeScript.apply_label_style(_treasury_balance_lbl, ThemeScript.FONT_META, Color("#E5ECCE"), false, true)
+		_ledger_calc_carry_lbl.text = "%+.1f 億" % carryover_b
+		ThemeScript.apply_label_style(_ledger_calc_carry_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY if carryover_b > 0.0 else ThemeScript.STAMP_REJECT, true, true)
+
+	_ledger_calc_reg_lbl.text = "+%.1f 億" % regular_b
+
+	_calc_reserve_row.visible = reserve_b > 0.001
+	if _calc_reserve_row.visible:
+		_ledger_calc_reserve_lbl.text = "+%.1f 億" % reserve_b
+
+	_calc_levy_row.visible = levy_b > 0.001
+	if _calc_levy_row.visible:
+		_ledger_calc_levy_lbl.text = "+%.1f 億" % levy_b
+
+	_calc_forfeit_row.visible = forfeit_b > 0.001
+	if _calc_forfeit_row.visible:
+		_ledger_calc_forfeit_lbl.text = "+%.1f 億" % forfeit_b
+
+	_calc_reversal_row.visible = reversal_b > 0.001
+	if _calc_reversal_row.visible:
+		_ledger_calc_reversal_lbl.text = "-%.1f 億" % reversal_b
+
+	_ledger_calc_alloc_lbl.text = "0.0 億" if abs(allocated_b) < 0.001 else ("-%.1f 億" % allocated_b)
 
 	var has_preview: bool = bool(snap.get("has_preview", false))
+	var disp_balance_b: float = balance_b
 	if has_preview:
-		var prev_bal: float = float(snap.get("preview_balance_b", balance_b))
-		var prefix: String = _get_stamp_preview_prefix(str(snap.get("preview_stamp_type", "")))
-		_treasury_preview_lbl.text = "%s %s" % [prefix, _format_signed_treasury_b(prev_bal)]
-		var prev_col: Color = Color("#F08A7E") if prev_bal < -0.001 else Color("#C8DDA8")
-		ThemeScript.apply_label_style(_treasury_preview_lbl, ThemeScript.FONT_META, prev_col, false, true)
-		_treasury_preview_lbl.visible = true
+		var p_type: String = str(snap.get("preview_stamp_type", ""))
+		var p_add: float = float(snap.get("preview_add_b", 0.0))
+		var p_forf: float = float(snap.get("preview_forfeiture_b", 0.0))
+		disp_balance_b = float(snap.get("preview_balance_b", balance_b))
+		var p_col: Color = ThemeScript.RED_PENCIL_LINE
+		if p_type == SimConst.STAMP_APPROVE or p_type == SimConst.STAMP_REDUCE:
+			_ledger_calc_preview_key_lbl.text = "此案將撥"
+			_ledger_calc_preview_val_lbl.text = "-%.1f 億" % p_add
+		elif p_type == SimConst.STAMP_REJECT:
+			_ledger_calc_preview_key_lbl.text = "此案處置"
+			_ledger_calc_preview_val_lbl.text = "停撥"
+			p_col = ThemeScript.INK_SECONDARY
+		elif p_type == SimConst.STAMP_PROSECUTE:
+			if p_forf > 0.001:
+				_ledger_calc_preview_key_lbl.text = "此案停撥，追繳"
+				_ledger_calc_preview_val_lbl.text = "+%.1f 億" % p_forf
+				p_col = ThemeScript.STAMP_APPROVE
+			else:
+				_ledger_calc_preview_key_lbl.text = "此案處置"
+				_ledger_calc_preview_val_lbl.text = "停撥"
+				p_col = ThemeScript.INK_SECONDARY
+		elif p_type == SimConst.STAMP_GREY_PEN:
+			_ledger_calc_preview_key_lbl.text = "此案將撥"
+			if p_add <= 0.001:
+				_ledger_calc_preview_val_lbl.text = "停撥"
+				p_col = ThemeScript.INK_SECONDARY
+			else:
+				_ledger_calc_preview_val_lbl.text = "-%.1f 億" % p_add
+		ThemeScript.apply_label_style(_ledger_calc_preview_key_lbl, ThemeScript.FONT_META, p_col, false, true)
+		ThemeScript.apply_label_style(_ledger_calc_preview_val_lbl, ThemeScript.FONT_META, p_col, true, true)
+		_calc_preview_row.visible = true
+		_ledger_calc_total_key_lbl.text = "預計結餘"
 	else:
-		_treasury_preview_lbl.text = ""
-		_treasury_preview_lbl.visible = false
+		_calc_preview_row.visible = false
+		_ledger_calc_total_key_lbl.text = "目前結餘"
+
+	if disp_balance_b < -0.001:
+		_calc_total_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#6B1F1C"), ThemeScript.RED_PENCIL_LINE, 2, 10, 3))
+		_ledger_calc_total_val_lbl.text = "赤字 -%.1f 億" % abs(disp_balance_b)
+		ThemeScript.apply_label_style(_ledger_calc_total_val_lbl, ThemeScript.FONT_META, Color("#F4EBE0"), true, true)
+	elif abs(disp_balance_b) < 0.001:
+		_calc_total_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D4739"), ThemeScript.BRASS_PRIMARY, 2, 10, 3))
+		_ledger_calc_total_val_lbl.text = "0.0 億"
+		ThemeScript.apply_label_style(_ledger_calc_total_val_lbl, ThemeScript.FONT_META, Color("#E5ECCE"), true, true)
+	else:
+		_calc_total_badge.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#2D4739"), ThemeScript.BRASS_PRIMARY, 2, 10, 3))
+		_ledger_calc_total_val_lbl.text = "+%.1f 億" % disp_balance_b
+		ThemeScript.apply_label_style(_ledger_calc_total_val_lbl, ThemeScript.FONT_META, Color("#E5ECCE"), true, true)
+
 	if _stamp_hover_hint_panel != null and _narrative_stamp_hint_lbl != null:
 		if _preview_stamp_id == SimConst.STAMP_PROSECUTE:
 			_narrative_stamp_hint_lbl.text = "停撥並告上審計院：附鐵證可立案換庇護，無證移送記失職"
@@ -4939,5 +5302,63 @@ func _run_visual_capture(target_dir: String) -> void:
 	_hide_transient_banners()
 	await _wait_frames(3)
 	await _save_shot(target_dir, "59_stage8_2_5_q2_dept_archive.png")
+
+	var s835_sess := SessionScript.new(SimConst.Q1_DATA_PATH)
+	s835_sess.mark_prologue_seen()
+	s835_sess.mark_onboarding_briefing_done()
+	s835_sess.mark_tutorial_completed()
+	session = s835_sess
+	_martin_brief_auto_shown_quarter = -1
+	_refresh_quarter_ui()
+	_open_martin_brief_overlay()
+	_snap_focus_opaque(_martin_brief_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "62_stage8_3_5_martin_brief_overlay.png")
+
+	session.complete_morning_paper()
+	_show_focus_view(_budget_overlay)
+	_snap_focus_opaque(_budget_overlay)
+	if _budget_sliders.has("WAR"):
+		(_budget_sliders["WAR"] as HSlider).value = 25.0
+	if _budget_sliders.has("IND"):
+		(_budget_sliders["IND"] as HSlider).value = 35.0
+	if _budget_sliders.has("RAL"):
+		(_budget_sliders["RAL"] as HSlider).value = 10.0
+	if _budget_sliders.has("CIV"):
+		(_budget_sliders["CIV"] as HSlider).value = 18.0
+	if _budget_sliders.has("BER"):
+		(_budget_sliders["BER"] as HSlider).value = 12.0
+	_update_budget_readout()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "63_stage8_3_5_budget_four_pillar.png")
+
+	session.submit_budget_allocation(SimConst.DEFAULT_BUDGET_ALLOC_RATIOS)
+	session.complete_morning_filing()
+	session.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	for id in _open_cards.keys():
+		var c835: PaperCardScript = _open_cards[id]
+		if is_instance_valid(c835):
+			c835.queue_free()
+	_open_cards.clear()
+	_red_pencil_overlay.clear_evidence_links()
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	open_desk_document("RFM-1938-IND-004")
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var ind835: PaperCardScript = _open_cards.get("RFM-1938-IND-004", null)
+	if ind835 != null:
+		ind835.position = Vector2(96, 26)
+	_set_preview_stamp(SimConst.STAMP_PROSECUTE)
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "64_stage8_3_5_calc_sheet_prosecute_preview.png")
+	_clear_preview_stamp()
 
 	get_tree().quit(0)

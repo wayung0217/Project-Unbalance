@@ -16,6 +16,8 @@ var quarter_bond_b: float = SimConst.Q1_BASE_VOLUNTARY_BOND_B
 var quarter_special_levy_b: float = 0.0
 var quarter_special_levy_label: String = ""
 var quarter_forfeiture_b: float = 0.0
+var quarter_reserve_cash_b: float = 0.0
+var next_quarter_ind_tax_bonus_b: float = 0.0
 var quarter_reversal_b: float = 0.0
 var quarter_issued_debt_b: float = 0.0
 var quarter_deferred_b: float = 0.0
@@ -135,6 +137,8 @@ func to_dict() -> Dictionary:
 		"quarter_special_levy_b": quarter_special_levy_b,
 		"quarter_special_levy_label": quarter_special_levy_label,
 		"quarter_forfeiture_b": quarter_forfeiture_b,
+		"quarter_reserve_cash_b": quarter_reserve_cash_b,
+		"next_quarter_ind_tax_bonus_b": next_quarter_ind_tax_bonus_b,
 		"quarter_reversal_b": quarter_reversal_b,
 		"quarter_issued_debt_b": quarter_issued_debt_b,
 		"quarter_deferred_b": quarter_deferred_b,
@@ -202,6 +206,8 @@ static func from_dict(data: Dictionary) -> RefCounted:
 	s.quarter_special_levy_b = float(data.get("quarter_special_levy_b", 0.0))
 	s.quarter_special_levy_label = str(data.get("quarter_special_levy_label", ""))
 	s.quarter_forfeiture_b = float(data.get("quarter_forfeiture_b", 0.0))
+	s.quarter_reserve_cash_b = float(data.get("quarter_reserve_cash_b", 0.0))
+	s.next_quarter_ind_tax_bonus_b = float(data.get("next_quarter_ind_tax_bonus_b", 0.0))
 	s.quarter_reversal_b = float(data.get("quarter_reversal_b", 0.0))
 	s.quarter_issued_debt_b = float(data.get("quarter_issued_debt_b", 0.0))
 	s.quarter_deferred_b = float(data.get("quarter_deferred_b", 0.0))

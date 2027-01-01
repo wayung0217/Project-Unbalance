@@ -66,6 +66,9 @@ EXPECTED_CAPTURES = [
     "52_q6_notice_cigar_warning.png",
     "53_q6_night_prussian_club_lindner.png",
     "54_q6_drawer_wolf_card.png",
+    "62_stage8_3_5_martin_brief_overlay.png",
+    "63_stage8_3_5_budget_four_pillar.png",
+    "64_stage8_3_5_calc_sheet_prosecute_preview.png",
 ]
 
 

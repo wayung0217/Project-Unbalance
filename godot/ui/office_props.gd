@@ -783,6 +783,55 @@ class PhoneMemoProp extends InteractivePropBase:
 			draw_polyline(PackedVector2Array([tl, tr, br, bl, tl]), rim, 3.0)
 
 
+class MartinBriefNoteProp extends InteractivePropBase:
+	func _init() -> void:
+		super._init("martin_brief_note", "馬丁便條")
+		name = "DeskMartinBriefNote"
+		custom_minimum_size = Vector2(216, 134)
+		size = Vector2(216, 134)
+
+	func _draw() -> void:
+		var oy: float = _lift_y
+		var fold: float = 20.0
+		var tl := Vector2(14, 16 + oy)
+		var tr := Vector2(size.x - 14, 12 + oy)
+		var br_top := Vector2(size.x - 10, size.y - 12 - fold + oy)
+		var br_bot := Vector2(size.x - 10 - fold, size.y - 12 + oy)
+		var bl := Vector2(10, size.y - 10 + oy)
+		var note_poly := PackedVector2Array([tl, tr, br_top, br_bot, bl])
+		var shadow_poly := PackedVector2Array([
+			tl + Vector2(6, 7),
+			tr + Vector2(6, 7),
+			br_top + Vector2(6, 7),
+			br_bot + Vector2(6, 7),
+			bl + Vector2(6, 7),
+		])
+		draw_colored_polygon(shadow_poly, ThemeScript.SHADOW_DEEP)
+		draw_colored_polygon(note_poly, ThemeScript.PAPER_NOTE_YELLOW)
+		draw_polyline(PackedVector2Array([tl, tr, br_top, br_bot, bl, tl]), ThemeScript.BRASS_SHADOW, 2.0)
+
+		var corner_inner := Vector2(br_bot.x, br_top.y)
+		draw_colored_polygon(PackedVector2Array([br_top, br_bot, corner_inner]), ThemeScript.PAPER_NOTE_YELLOW.darkened(0.18))
+		draw_polyline(PackedVector2Array([br_top, corner_inner, br_bot]), ThemeScript.BRASS_SHADOW, 1.5)
+
+		var pin_center := Vector2((tl.x + tr.x) * 0.5, tl.y - 1.0)
+		draw_circle(pin_center + Vector2(2, 3), 8.0, ThemeScript.SHADOW_DEEP)
+		draw_circle(pin_center, 8.0, ThemeScript.RED_PENCIL_LINE)
+		draw_circle(pin_center, 8.0, ThemeScript.BRASS_PRIMARY, false, 1.5)
+		draw_circle(pin_center + Vector2(-2.2, -2.2), 2.5, Color("#F0D9C8"))
+
+		var font: Font = ThemeScript.get_serif_bold_font()
+		draw_string(font, tl + Vector2(16, 36), "馬丁便條", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ThemeScript.INK_PRIMARY)
+		for i in range(3):
+			var ly: float = 56.0 + float(i) * 18.0
+			var line_end: float = tr.x - 24.0 - float(i % 2) * 26.0
+			draw_line(Vector2(tl.x + 16.0, tl.y + ly), Vector2(line_end, tl.y + ly), ThemeScript.INK_SECONDARY, 2.0)
+
+		var rim := _rim_color()
+		if rim.a > 0.0:
+			draw_polyline(PackedVector2Array([tl, tr, br_top, br_bot, bl, tl]), rim, 3.0)
+
+
 class PocketWatchProp extends InteractivePropBase:
 	var clock_minutes: int = 0
 	var _display_minutes: float = 0.0

@@ -21,6 +21,16 @@ const WORKDAY_END_MIN: int = 540
 const DEPUTY_OVERTIME_THRESHOLD_MIN: int = 450
 const BUDGET_SUM_TOLERANCE_RATIO: float = 0.0001
 const BUDGET_SUM_TOLERANCE_PCT: float = 0.01
+const BUDGET_WAR_REDLINE_RATIO: float = 0.30
+const BUDGET_WAR_HIGH_RATIO: float = 0.40
+const BUDGET_WAR_UNDER_W_DELTA: float = 0.25
+const BUDGET_WAR_HIGH_S_DELTA: float = 0.15
+const BUDGET_IND_REDLINE_RATIO: float = 0.25
+const BUDGET_IND_UNDER_W_DELTA: float = 0.25
+const BUDGET_IND_TAX_BONUS_PER_5PCT_B: float = 0.5
+const BUDGET_IND_TAX_BONUS_CAP_B: float = 2.0
+const BUDGET_RESERVE_CASH_PER_5PCT_B: float = 1.0
+const BUDGET_RESERVE_CASH_CAP_B: float = 6.0
 const PHONE_101_TREASURY_BANK_S_DELTA: float = 0.15
 const PHONE_101_PROGRESS_IND_S_DELTA: float = 0.10
 const PHONE_101_PROGRESS_BANK_W_DELTA: float = 0.10
@@ -282,6 +292,16 @@ const METADATA: Dictionary = {
 	"DEPUTY_LIABILITY_DELTA": {"purpose": "18:00 代簽浮報把柄增量", "unit": "點", "source": "待定"},
 	"BUDGET_SUM_TOLERANCE_RATIO": {"purpose": "切餅令比例合計誤差容忍上限", "unit": "比率", "source": "已定（Stage 3.6）"},
 	"BUDGET_SUM_TOLERANCE_PCT": {"purpose": "切餅令百分比合計誤差容忍上限", "unit": "百分點", "source": "已定（Stage 3.6）"},
+	"BUDGET_WAR_REDLINE_RATIO": {"purpose": "軍工切餅紅線門檻", "unit": "比率", "source": "已定（Stage 8.3.5 方案 A）"},
+	"BUDGET_WAR_HIGH_RATIO": {"purpose": "軍工切餅超標換庇護門檻", "unit": "比率", "source": "已定（Stage 8.3.5 方案 A）"},
+	"BUDGET_WAR_UNDER_W_DELTA": {"purpose": "軍工切餅低於紅線戒心增量", "unit": "戒心點", "source": "已定（Stage 8.3.5 方案 A）"},
+	"BUDGET_WAR_HIGH_S_DELTA": {"purpose": "軍工切餅達四成庇護增量", "unit": "庇護點", "source": "已定（Stage 8.3.5 方案 A）"},
+	"BUDGET_IND_REDLINE_RATIO": {"purpose": "重工切餅紅線門檻", "unit": "比率", "source": "已定（Stage 8.3.5 方案 A）"},
+	"BUDGET_IND_UNDER_W_DELTA": {"purpose": "重工切餅低於紅線戒心增量", "unit": "戒心點", "source": "已定（Stage 8.3.5 方案 A）"},
+	"BUDGET_IND_TAX_BONUS_PER_5PCT_B": {"purpose": "重工高於三成每五百分點下季稅收增額", "unit": "億 RM", "source": "已定（Stage 8.3.5 方案 A）"},
+	"BUDGET_IND_TAX_BONUS_CAP_B": {"purpose": "重工擴產下季稅收增額上限", "unit": "億 RM", "source": "已定（Stage 8.3.5 方案 A）"},
+	"BUDGET_RESERVE_CASH_PER_5PCT_B": {"purpose": "儲備高於一成每五百分點本季機動預備金", "unit": "億 RM", "source": "已定（Stage 8.3.5 方案 A）"},
+	"BUDGET_RESERVE_CASH_CAP_B": {"purpose": "本季儲備機動預備金上限", "unit": "億 RM", "source": "已定（Stage 8.3.5 方案 A）"},
 	"PHONE_101_TREASURY_BANK_S_DELTA": {"purpose": "分機 101 確認歸零紅線增補銀行庇護", "unit": "庇護點", "source": "待定"},
 	"PHONE_101_PROGRESS_IND_S_DELTA": {"purpose": "分機 101 順應擴產回報增補實業庇護", "unit": "庇護點", "source": "待定"},
 	"PHONE_101_PROGRESS_BANK_W_DELTA": {"purpose": "分機 101 順應擴產回報增補銀行戒心", "unit": "戒心點", "source": "待定"},

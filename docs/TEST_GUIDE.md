@@ -29,7 +29,7 @@
 
 ## 二、Godot 4.8 自動化核心與互動測試（`godot/tests/run_tests.gd`）
 
-在無畫面模式下自動模擬玩家整季操作，共有 75 組測試：
+在無畫面模式下自動模擬玩家整季操作，共有 78 組測試：
 
 1. **Q1 標準流程與存讀檔完整還原**
    - 走完早報、切餅、翻閱統一檔號 `RFM-1937-IND-001`、紅筆抓包、核減、撥打電話、18:00 平帳、柏林之夜，並確認整份進度轉成存檔再讀回來完全一模一樣。
@@ -178,9 +178,15 @@
 73. **Stage 8.3 移送立案罰沒入庫、公式相容與序列化驗證**
     - 確認 `EconomyEngine.calc_cash_end_b` 舊版 9 參數呼叫相容且帶入 `forfeiture_b = 1.5` 正確加總；Q1 附馬丁鐵證移送立案（`KICKBACK_EXPOSED`）後回傳 `forfeiture_b == 1.5`、`state.quarter_forfeiture_b == 1.5`、`state.cash_rm == 17.5` 且案頭國庫壓力條同步計入 `+1.5`；存讀檔保留罰沒金額，跨季進 Q2 重置為 `0.0`；純基準表移送或駁回皆為 `0.0`。同步驗證 Q1 `kickback_notice_body` 與 `RFM-1938-IND-004` 移送落章文案逐字一致。
 74. **Stage 8.3 晨報馬丁速記與外勤結論去重複驗證**
-    - 確認 Q1–Q2 `MorningPaperPlainBriefPanel` 逐字顯示 `plain_brief` 且 Q3 安全隱藏；派馬丁外勤後 `PaperCard` 顯示 `DeputyAuditStrip` 並自動隱藏重複之 `narrative_doc_evidence`（後續再呼叫 `show_evidence_summary` 亦不重複亮出），而未派馬丁僅以手動紅筆比對時仍正常顯示 `narrative_doc_evidence`。
+    - 確認 Q1–Q2 `DeskMartinBriefNote` 與 `MartinBriefOverlay` 逐字顯示 `plain_brief` 且晨報不再內嵌速記、Q3 安全隱藏；派馬丁外勤後 `PaperCard` 顯示 `DeputyAuditStrip` 並自動隱藏重複之 `narrative_doc_evidence`（後續再呼叫 `show_evidence_summary` 亦不重複亮出），而未派馬丁僅以手動紅筆比對時仍正常顯示 `narrative_doc_evidence`。
 75. **Stage 8.3 雙欄季末回執、克拉拉三檔短箋與停撥顯示驗證**
     - 確認移送回執單無「撥款 0 億馬克」與「留心後續施壓」字樣並載明查封罰沒 `1.5 億馬克入庫`；結算帳簿顯示綠字 `LedgerForfeitureRow`（`+1.5`）且零撥款移送案顯示「停撥」而非 `-0.0`；雙欄季末回執同時呈現 `ImperialLedgerCol` 與 `HouseholdBillCol`（移除「風險總值」改顯示「審計院存查狀態」），並驗證平穩、吃緊與透支／缺煤（含 `HouseholdOverdraftBadge`）三檔克拉拉短箋正確切換。
+76. **Stage 8.3.5 純淨晨報與馬丁獨立案頭便條驗證**
+    - 確認《柏林晨報》已移除 `MorningPaperPlainBriefPanel`，收起晨報後自動彈出 `MartinBriefOverlay`（0 分鐘不推進階段，按「收妥便條」才繼續流程），案頭 `DeskMartinBriefNote` 隨時可 0 分鐘重開，Q3 自動隱藏且不彈出。
+77. **Stage 8.3.5 《國庫速算單》明細拆分、單案預覽與 Q2 靜態備註清空驗證**
+    - 確認頂部 `DeskTreasuryStrip` 已撤除，右側 `DeskCalcSheet` 獨立列示上季結轉盈餘、本季稅收與公債、已批支出；懸停「移送」無鐵證時預覽 `此案處置 停撥`，附鐵證時預覽 `此案停撥，追繳 +1.5 億` 並正確加回預計結餘；Q2 `RAL-011` 與 `WAR-007` 之 `plain_consequence` 已清空且 `PaperCard` 不建立 `ConsequenceStrip`。
+78. **Stage 8.3.5 切餅令方案 A 四軌連動與即時回饋驗證**
+    - 確認預設切餅零回歸；軍工 `< 30%` 推升 `WALTER` 敵意並於通告欄釘紅邊照會 `陸軍質詢`；重工 `> 30%` 排程下季稅收增額並於 `advance_to_next_quarter()` 兑現入稅；儲備 `> 10%` 立刻折算 `quarter_reserve_cash_b` 計入 `calc_cash_end_b` 與速算單；存讀檔完整保留且跨季重置；四軌即時白話後果文字正確更新。
 
 ---
 
@@ -251,6 +257,9 @@
 - `59_stage8_2_5_q2_dept_archive.png`（額外檢視截圖）：Q2 分部門檔案櫃（`本季收發處新歸檔` 與第 1 季已批歸檔卷宗）
 - `60_stage8_3_ledger_forfeiture.png`（額外檢視截圖）：Stage 8.3 平帳結算帳簿（綠字 `審計院查封罰沒入庫 +1.5` 與零撥款移送案顯示 `停撥`）
 - `61_stage8_3_dual_receipt_forfeiture.png`（額外檢視截圖）：Stage 8.3 左右雙欄《季末歸檔回執》（帝國明帳總表含罰沒入庫與停撥＋克拉拉手寫家計帳單與動態短箋）
+- `62_stage8_3_5_martin_brief_overlay.png`：Stage 8.3.5 暖黃彈出式《馬丁便條・今晨急件摘要》（0 分鐘）
+- `63_stage8_3_5_budget_four_pillar.png`：Stage 8.3.5 切餅介面四軌即時白話後果回饋（軍工紅線、重工增稅、民生開銷與儲備機動現金）
+- `64_stage8_3_5_calc_sheet_prosecute_preview.png`：Stage 8.3.5 案頭右側可拖曳《國庫速算單》（附鐵證懸停移送預覽 `此案停撥，追繳 +1.5 億` 與預計結餘 `+17.5 億`）
 
 ---
 
@@ -259,4 +268,4 @@
 每次推送到 `main` 或 `stage-**` 分支時，雲端機器會自動依序執行：
 
 1. **紅線靜態掃描**（上述第 一 大項全部規則）。
-2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 75 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。
+2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 78 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。
