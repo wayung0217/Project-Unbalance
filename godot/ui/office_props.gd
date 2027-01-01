@@ -1228,21 +1228,33 @@ class DrawerItemIcon extends Control:
 	func _draw() -> void:
 		var cx: float = size.x * 0.5
 		var cy: float = size.y * 0.5
-		if item_id == "ITEM_LIGHTER_1930":
-			draw_rect(Rect2(cx - 22, cy - 16, 44, 48), Color("#B8BDC0"), true)
-			draw_rect(Rect2(cx - 22, cy - 16, 44, 48), ThemeScript.INK_PRIMARY, false, 2.0)
-			draw_rect(Rect2(cx - 22, cy - 30, 44, 15), Color("#CFD3D4"), true)
-			draw_rect(Rect2(cx - 22, cy - 30, 44, 15), ThemeScript.INK_PRIMARY, false, 2.0)
-			draw_line(Vector2(cx - 10, cy - 6), Vector2(cx - 10, cy + 22), Color("#808688"), 1.5)
-			draw_line(Vector2(cx, cy - 6), Vector2(cx, cy + 22), Color("#808688"), 1.5)
-			draw_line(Vector2(cx + 10, cy - 6), Vector2(cx + 10, cy + 22), Color("#808688"), 1.5)
-			draw_circle(Vector2(cx + 12, cy - 22), 3.0, ThemeScript.BRASS_PRIMARY)
-		elif item_id == "ITEM_PRICE_INDEX_1936":
-			draw_rect(Rect2(cx - 50, cy - 26, 100, 56), ThemeScript.PAPER_LEDGER, true)
-			draw_rect(Rect2(cx - 50, cy - 26, 100, 56), ThemeScript.INK_SECONDARY, false, 2.0)
-			draw_line(Vector2(cx - 42, cy - 10), Vector2(cx + 42, cy - 10), ThemeScript.STAMP_REJECT, 1.8)
-			for i in range(3):
-				draw_line(Vector2(cx - 42, cy + 2 + float(i) * 9), Vector2(cx + 36, cy + 2 + float(i) * 9), ThemeScript.INK_MUTED, 1.5)
+		if item_id == "ITEM_ARCHIVE_BRASS_KEY":
+			draw_circle(Vector2(cx - 26, cy - 2), 16.0, ThemeScript.BRASS_PRIMARY)
+			draw_circle(Vector2(cx - 26, cy - 2), 16.0, ThemeScript.INK_PRIMARY, false, 2.0)
+			draw_circle(Vector2(cx - 26, cy - 2), 6.5, Color("#2D2119"))
+			draw_circle(Vector2(cx - 26, cy - 2), 6.5, ThemeScript.INK_PRIMARY, false, 1.5)
+			draw_rect(Rect2(cx - 11, cy - 6, 48, 8), ThemeScript.BRASS_PRIMARY, true)
+			draw_rect(Rect2(cx - 11, cy - 6, 48, 8), ThemeScript.INK_PRIMARY, false, 1.8)
+			draw_rect(Rect2(cx + 21, cy + 2, 6, 11), ThemeScript.BRASS_SHADOW, true)
+			draw_rect(Rect2(cx + 30, cy + 2, 7, 14), ThemeScript.BRASS_SHADOW, true)
+			draw_line(Vector2(cx - 38, cy - 12), Vector2(cx - 46, cy + 12), ThemeScript.INK_MUTED, 1.5)
+			draw_rect(Rect2(cx - 56, cy + 12, 24, 18), ThemeScript.PAPER_LEDGER, true)
+			draw_rect(Rect2(cx - 56, cy + 12, 24, 18), ThemeScript.INK_SECONDARY, false, 1.5)
+			draw_line(Vector2(cx - 51, cy + 19), Vector2(cx - 37, cy + 19), ThemeScript.INK_MUTED, 1.2)
+			draw_line(Vector2(cx - 51, cy + 24), Vector2(cx - 41, cy + 24), ThemeScript.INK_MUTED, 1.2)
+		elif item_id == "ITEM_WEIMAR_SLIDE_RULE":
+			draw_rect(Rect2(cx - 56, cy - 13, 112, 26), ThemeScript.BRASS_PRIMARY, true)
+			draw_rect(Rect2(cx - 56, cy - 13, 112, 26), ThemeScript.INK_PRIMARY, false, 2.0)
+			draw_rect(Rect2(cx - 54, cy - 5, 108, 10), ThemeScript.PAPER_LEDGER, true)
+			draw_rect(Rect2(cx - 54, cy - 5, 108, 10), ThemeScript.INK_SECONDARY, false, 1.2)
+			for i in range(13):
+				var tx: float = cx - 48.0 + float(i) * 8.0
+				var tick_h: float = 5.0 if i % 4 == 0 else 3.0
+				draw_line(Vector2(tx, cy - 13), Vector2(tx, cy - 13 + tick_h), ThemeScript.INK_PRIMARY, 1.2)
+				draw_line(Vector2(tx, cy + 13), Vector2(tx, cy + 13 - tick_h), ThemeScript.INK_PRIMARY, 1.2)
+			draw_rect(Rect2(cx + 2, cy - 17, 14, 34), Color(0.92, 0.88, 0.78, 0.28), true)
+			draw_rect(Rect2(cx + 2, cy - 17, 14, 34), ThemeScript.BRASS_SHADOW, false, 2.0)
+			draw_line(Vector2(cx + 9, cy - 16), Vector2(cx + 9, cy + 16), ThemeScript.STAMP_REJECT, 1.5)
 		else:
 			draw_rect(Rect2(cx - 44, cy - 22, 88, 44), Color(0.18, 0.14, 0.11, 0.55), true)
 			draw_rect(Rect2(cx - 44, cy - 22, 88, 44), ThemeScript.BRASS_SHADOW, false, 1.0)

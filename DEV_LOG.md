@@ -65,3 +65,8 @@
 - 重排全新 Q1 開局體驗流為「序章 ➔ 交接便箋 ➔ 馬丁切餅簡報（兩句定稿）➔ 切餅帳頁」，新增 `onboarding_briefing_done` 並納入存讀檔序列化，讀檔恢復中途進度不重複觸發。
 - 強化《柏林之夜》第 2 輪雙選項按鈕為亮暖羊皮紙底、2px 亮黃銅框（懸停加粗至 4px）、深墨字與 `▸ ` 前綴；餐桌線 `HOME_DINNER` 支援 `round1_dynamic` 陣列，確保灰筆分支依序由克拉拉與格奧爾格露臉發言後才顯示選項。
 - 擴充無頭測試至 32 組全綠、紅線靜態掃描 0 violations，完成 `1920×1080` 與 `1280×720` 共 21 張截圖目視檢驗及 A/B/C 三輪完整實機流程試玩，同步更新 `docs/REPO_MAP.md` 與 `docs/TEST_GUIDE.md`。
+
+## Stage 4.4：Q1 文案終審清洗與四幕正史時間線／道具對齊
+- 依定稿逐字更新 `godot/data/narrative/q1/` 五份敘事 JSON（`00_prologue`、`03_budget_hints`、`04_dossiers_and_archives`、`05_phone_dialogues`、`07_office_items_and_resume`）：統一引號為「」、將預算表頭改為公文式標題、清除印章說明書腔與提前劇透、統一稱謂為「韋伯」／「總主計長」、修正入部年為 1923 年與盧卡斯出生年為 1926 年。
+- 將開局抽屜道具替換為正史物件「舊檔案室黃銅鑰匙」（`ITEM_ARCHIVE_BRASS_KEY`）與「威瑪時期黃銅計算尺」（`ITEM_WEIMAR_SLIDE_RULE`），將 1930 銀質打火機與 1936 基準物價索引卡留回後續季度解鎖，並同步對齊 `main_office.gd` 預設選取 ID 與 `office_props.gd` 的抽屜向量圖示。
+- 同步更新 `godot/tests/run_tests.gd` 中對應預算表頭舊字串的斷言，通過紅線靜態掃描（0 violations）與 32 組無頭測試全綠。

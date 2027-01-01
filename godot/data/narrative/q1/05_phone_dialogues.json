@@ -11,7 +11,7 @@
       "line_note": "分機 101　內線優先接轉",
       "portrait_art_id": "PORTRAIT-01",
       "portrait_path": "res://assets/portraits/berg.png",
-      "opening": "總計長，四年計畫署的催辦條子已經送到我桌上兩回。這季的盤子你自己拿捏，別讓總理府問到我頭上。",
+      "opening": "韋伯，四年計畫署的催辦條子已經送到我桌上兩回。這季的盤子你自己拿捏，別讓總理府問到我頭上。",
       "choices": [
         {
           "choice_id": "PROBE_IND_LIMIT",
@@ -46,7 +46,7 @@
         {
           "choice_id": "ASK_PREDECESSOR",
           "label": "克萊斯特走之前，有沒有提過今年哪筆帳最難平？",
-          "reply_followup": "他最後一晚把所有灰筆底稿都燒了，只留了一句——『四年計畫署的帳不是算錯，是有人在中間抽水』。您要是真碰上平不了的盤，別一個人扛，讓我去查。"
+          "reply_followup": "他最後一晚把所有灰筆底稿都燒了，只留了一句——「四年計畫署的帳不是算錯，是有人在中間抽水」。您要是真碰上平不了的盤，別一個人扛，讓我去查。"
         },
         {
           "choice_id": "HOLD_IND_COURIER",
@@ -71,7 +71,7 @@
       "line_note": "分機 103　外線轉接",
       "portrait_art_id": "PORTRAIT-03",
       "portrait_path": "res://assets/portraits/dietrich.png",
-      "opening": "迪特里希。新總計長上任第一季，我是照例先打個招呼——今年的抽查名額還沒定。",
+      "opening": "迪特里希。新總主計長上任第一季，我是照例先打個招呼——今年的抽查名額還沒定。",
       "choices": [
         {
           "choice_id": "PROBE_AUDIT_IND",
@@ -81,7 +81,7 @@
         {
           "choice_id": "PROBE_AUDIT_STERN",
           "label": "市立醫院那筆 32 萬修繕費，前任內科主任的簽名還沒換，這會算貴院的瑕疵件嗎？",
-          "reply_followup": "審計院只核對銀碼和法定印鑑。至於斯特恩醫師的名字這個月還算不算『法定』……你該問內政部，不該問我。"
+          "reply_followup": "審計院只核對銀碼和法定印鑑。至於斯特恩醫師的名字這個月還算不算「法定」……你該問內政部，不該問我。"
         }
       ],
       "responses": {

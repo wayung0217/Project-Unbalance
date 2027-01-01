@@ -127,7 +127,7 @@ var _photo_is_back: bool = false
 
 var _narrative_drawer_title: Label
 var _narrative_drawer_detail: Label
-var _selected_drawer_item_id: String = "ITEM_LIGHTER_1930"
+var _selected_drawer_item_id: String = "ITEM_ARCHIVE_BRASS_KEY"
 
 var _open_cards: Dictionary = {}
 var _selected_doc_id: String = ""
