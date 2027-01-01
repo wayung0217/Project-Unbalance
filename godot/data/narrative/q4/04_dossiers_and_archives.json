@@ -1,0 +1,137 @@
+{
+  "prosecute_feedback": {
+    "unproven_doc_note": "審計院退件：未附紅筆比對憑證，移送不予受理，記失職一次",
+    "unproven_notice_short": "退件警誡",
+    "unproven_notice_title": "無證移送退件警誡單",
+    "unproven_notice_body": "帝國審計院第二複核庭海因里希・迪特里希簽發：本案因缺乏紅筆比對憑證，遭第二複核庭退回不予受理，記失職一次。請於再行移送前務必備妥實證底單。",
+    "baseline_doc_note": "審計院覆函：請附具 1938 年度大柏林市政預算基準表比對實證後再議",
+    "baseline_notice_short": "退回補證",
+    "baseline_notice_title": "市政道路結餘流用覆函",
+    "baseline_notice_body": "帝國審計院第二複核庭覆函：本案請對照 RFM-1938-BER-001 專款專用條款補具比對實證後再行移送。",
+    "kickback_doc_note": "已附 RFM-1938-BER-001 專款專用實證移送審計院立案查辦溫克勒違規改列科目",
+    "kickback_notice_short": "立案查辦",
+    "kickback_notice_title": "市政道路結餘違規流用立案通報",
+    "kickback_notice_body": "帝國審計院第二複核庭通報：憑 RFM-1938-BER-001 專款專用條款實證，已對首都圈市政財務科溫克勒擅自流用道路結餘款 1.2 億馬克立案查辦。"
+  },
+  "deputy_audit_copy_doc": {
+    "doc_id": "RFM-1938-BER-023-A",
+    "department_id": "BER",
+    "title": "大柏林市政煤棧冬季無煙煤交貨過磅驗收單抄件",
+    "category_label": "馬丁手寫密查",
+    "private_note": "煤棧管事拿驗收簿給我抄的。這筆煤確實全燒進醫院跟孤兒院鍋爐房了，溫克勒一分錢都沒沾。",
+    "fields": {
+      "actual_usage_check": {
+        "label": "實際去向覆核",
+        "value": "verified",
+        "value_text": "1.2 億馬克流用款全數按官方牌價購入無煙塊煤，逐批運抵市立醫院兒科鍋爐房、威丁區孤兒院及十二處公立救濟院，無任何經手人抽成或虛開紀錄"
+      },
+      "staff_background_note": {
+        "label": "科員背景註記",
+        "value": "21years",
+        "value_text": "溫克勒於市政科任職二十一年，原擬先斬後奏保住入冬供暖，再補遞核備表"
+      }
+    }
+  },
+  "archive_docs": [
+    {
+      "doc_id": "RFM-1938-BER-001",
+      "department_id": "BER",
+      "title": "1938 年度大柏林市政道路與公共設施預算核定基準表",
+      "category_label": "內政市政核定基準",
+      "fields": {
+        "dedicated_fund_rule": {
+          "label": "專款專用條款",
+          "value": "strict",
+          "value_text": "各區道路瀝青鋪設工程結餘款須於會計年度末原額繳回帝國國庫，嚴禁未經總主計長室核准逕行流用他項科目"
+        }
+      }
+    }
+  ],
+  "desk_documents": [
+    {
+      "doc_id": "RFM-1938-BER-023",
+      "department_id": "BER",
+      "faction_id": "BERLIN",
+      "title": "大柏林直轄區冬季市政道路維護結算暨公立醫療社福供暖流用核備總表",
+      "sample_title": "附表一：道路瀝青結餘流用與院所供暖無煙煤明細",
+      "presenter_name": "格哈德・溫克勒（首都圈市政財務科）",
+      "requested_amount_b": 1.2,
+      "reduced_amount_b": 0.0,
+      "overcharge_total_b": 1.2,
+      "has_flaw": true,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "RETURN_DEFERRED",
+      "fields": {
+        "reallocation_claim": {
+          "label": "科目流用申報",
+          "value": 1.2,
+          "value_text": "將首都圈各區道路瀝青鋪設結餘款 1.2 億馬克，改列為公立醫院與社福機構冬季無煙煤統購款"
+        },
+        "berlin_annex_detail": {
+          "label": "直轄附冊明細",
+          "value": "450k",
+          "value_text": "含威丁區孤兒院與市立醫院兒科鍋爐無煙煤單 45 萬馬克，餘款撥補各區公立診所與救濟院鍋爐房"
+        },
+        "freeze_note": {
+          "label": "備註",
+          "value": "frozen",
+          "value_text": "原訂道路工程因入冬提前凍土停工，結餘款尚未繳回國庫"
+        }
+      },
+      "audit_evidence_match": {
+        "field_a": "reallocation_claim",
+        "ref_id": "RFM-1938-BER-001",
+        "field_b": "dedicated_fund_rule",
+        "summary": "對照 RFM-1938-BER-001 市政預算基準表，確認溫克勒未經核准即擅自將道路瀝青結餘款 1.2 億馬克流用為公立醫院與孤兒院無煙煤購煤款，已構成違規改列科目要件。"
+      },
+      "stamp_texts": {
+        "approve": "直接核准 1.2 億馬克流用款，審計異常紀錄增加且銀行派提高戒心。",
+        "reduce": "核減至零不予流用，零裂痕但市立醫院兒科與孤兒院將失供暖款。",
+        "reject": "駁回違規流用核備表，零裂痕並原額繳回道路結餘款。",
+        "prosecute": "附專款專用實證移送審計院立案查辦溫克勒違規改列科目。",
+        "grey_pen": "以灰色鋼筆補登科目改列保住供暖，底冊永久留存造假紀錄。"
+      }
+    },
+    {
+      "doc_id": "RFM-1938-WAR-021",
+      "department_id": "WAR",
+      "faction_id": "WALTER",
+      "title": "蘇台德接收部隊冬季駐防加給暨摩托化師團編裝追加統籌案",
+      "sample_title": "附表一：蘇台德邊境防線冬防加給與野戰被服配額",
+      "presenter_name": "馮・瓦爾特將軍（陸軍總司令部軍需與後勤總監）",
+      "requested_amount_b": 32.0,
+      "reduced_amount_b": 28.0,
+      "overcharge_total_b": 4.0,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_CLEAN",
+      "fields": {
+        "defense_purpose": {
+          "label": "防務事由",
+          "value": "sudeten",
+          "value_text": "接收蘇台德邊境要塞防線冬季駐防加給、野戰防寒被服與摩托化師團備件追加"
+        },
+        "unit_price_check": {
+          "label": "單價核對",
+          "value": "verified",
+          "value_text": "全案沿用 1938 年陸軍總司令部統一軍需牌價，附兵工監造驗收副聯"
+        },
+        "payment_deadline": {
+          "label": "付款期限",
+          "value": "q4_end",
+          "value_text": "本季末前全數撥入第三與第八軍區野戰金庫"
+        }
+      },
+      "audit_evidence_match": {},
+      "stamp_texts": {
+        "approve": "照數核撥 32 億馬克，按期撥入第三與第八軍區野戰金庫。",
+        "reduce": "核減合規軍方冬防款，陸軍總司令部將立即升高戒心。",
+        "reject": "駁回蘇台德冬防追加案，陸軍總司令部將強烈抗議。",
+        "prosecute": "無實證移送合規軍需撥款，審計院依規退件並記失職一次。",
+        "grey_pen": "以灰色鋼筆轉列冬防暫付款，灰墨批註留存卷宗。"
+      }
+    }
+  ]
+}

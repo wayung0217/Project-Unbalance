@@ -1,0 +1,96 @@
+{
+  "phone_extensions": {
+    "101": {
+      "speaker_name": "貝爾格",
+      "role_title": "財政部次長",
+      "contact_card_title": "卡爾・貝爾格",
+      "dept_label": "帝國財政部次長室",
+      "line_note": "部長辦公室直通內線",
+      "routing_note": "僅限政務請示與急件協調",
+      "portrait_art_id": "PORTRAIT-01",
+      "opening": "「韋伯，林德納那份築城補償案我今早在頁邊簽了縮寫。總理府工程督導處昨天打了兩通電話來，這筆錢壓不得。」",
+      "choices": [
+        {
+          "choice_id": "Q3_WARN_CASH_FLOOR",
+          "label": "「次長，28 億一口氣吃下去，本季民用型鋼跟儲煤的現金會直接見底。」",
+          "reply_followup": "「帳面上的缺口你六點進帳房自己調。西線水泥沒到場，明天被叫去總理府聽訓的是我，不是收發處。」",
+          "flags": ["flag_q3_berg_cash_warning"],
+          "trust_deltas": {},
+          "contact_note": "貝爾格要求西線築城款優先過件，現金缺口留待六點平帳",
+          "receipt": "次長辦公室已掛線，通話紀錄已記入備忘",
+          "memo": "貝爾格：西線水泥沒到場，明天被叫去總理府聽訓的是我。"
+        },
+        {
+          "choice_id": "Q3_ACK_WESTWALL",
+          "label": "「明白，我會先保住西線築城這筆急件，其餘案子再從頭核。」",
+          "reply_followup": "「這就對了。林德納那邊我會順口替你說一句，說你辦事識大體。」",
+          "flags": ["flag_q3_berg_westwall_ack"],
+          "trust_deltas": {"berg": 1},
+          "contact_note": "貝爾格承諾向林德納轉達配合態度",
+          "receipt": "次長辦公室已掛線，通話紀錄已記入備忘",
+          "memo": "貝爾格表示會向林德納順口說一句「辦事識大體」。"
+        }
+      ]
+    },
+    "102": {
+      "speaker_name": "馬丁",
+      "role_title": "首席副手",
+      "contact_card_title": "馬丁・克勞澤",
+      "dept_label": "總主計長室副手席",
+      "line_note": "外勤派查與卷宗歸檔專線",
+      "routing_note": "可指派跨部會調閱底冊",
+      "portrait_art_id": "PORTRAIT-02",
+      "opening": "「總主計長，鐵路局那張秋季煤運結算單底下多掛了一筆 2.4 億的樞紐調車費。如果您抽屜裡有 1936 年的物價手抄底表，攤開就能直接拿紅筆核；要是沒帶在身邊，我現在跑一趟運費覆核科調站務底冊。」",
+      "choices": [
+        {
+          "choice_id": "DISPATCH_COAL_FREIGHT_AUDIT",
+          "label": "「你跑一趟運費覆核科，把哈姆跟奧珀倫兩站的調車底冊抄回來。」",
+          "reply_followup": "「好，我搭地鐵過去，四十分鐘內把抄件送回案頭。」",
+          "reply_followup_late": "「現在已經快下班了……行，我這就去敲覆核科的門，晚上家裡那邊我晚點再說。」"
+        },
+        {
+          "choice_id": "Q3_ASK_WINKLER_COAL",
+          "label": "「先不用跑，我問問市政科溫克勒那份儲煤案——他怎麼九月不到就把冬煤單送進來了？」",
+          "reply_followup": "「溫克勒在市政科待了二十年，說是今年南向跟西向專列把煤車皮都搶光了，十月前不先簽約，冬天市立醫院鍋爐只能買黑市碎煤。」",
+          "flags": ["flag_q3_martin_explained_coal"],
+          "trust_deltas": {"martin": 1},
+          "contact_note": "馬丁轉述溫克勒警告：煤車皮被軍列搶空，十月前須鎖定冬煤",
+          "receipt": "馬丁已完成市政儲煤背景說明",
+          "memo": "溫克勒提醒：十月前不先簽約，冬天市立醫院鍋爐只能買黑市碎煤。"
+        }
+      ]
+    },
+    "103": {
+      "speaker_name": "迪特里希",
+      "role_title": "審計院複核官",
+      "contact_card_title": "海因里希・迪特里希",
+      "dept_label": "帝國審計院第二複核庭",
+      "line_note": "外部監督直通線",
+      "routing_note": "立案複核須備妥紅筆實證",
+      "portrait_art_id": "PORTRAIT-03",
+      "opening": "「韋伯，第 1 季要是有人作過跨期在途遞延，這季明帳上就該看見回沖了。你桌上的單子還順手嗎？」",
+      "choices": [
+        {
+          "choice_id": "Q3_REPORT_COAL_SURCHARGE",
+          "label": "「鐵路局煤運單多了 2.4 億調車費，我正在比對憑證，有實證就移送你們院裡。」",
+          "reply_followup": "「單據齊了直接蓋章送來。下班後要是沒事，波茨坦棋社我訂了靠窗那桌。」",
+          "flags": ["flag_q3_dietrich_chess_invite"],
+          "trust_deltas": {"dietrich": 1},
+          "contact_note": "迪特里希提醒單據齊了直接送審計院，並邀約波茨坦棋社",
+          "receipt": "審計院第二複核庭已記下本季報備",
+          "memo": "迪特里希在波茨坦棋社訂了靠窗那桌。"
+        },
+        {
+          "choice_id": "Q3_ROUTINE_PROCEDURE",
+          "label": "「西線築城單據合規但銀碼太大，市政冬煤單也卡著，我只是核個程序。」",
+          "reply_followup": "「手續合規的單子審計院不會挑刺。只是帳房六點以後怎麼平帳，每一筆都會留進底冊。」",
+          "flags": ["flag_q3_dietrich_procedure_note"],
+          "trust_deltas": {},
+          "contact_note": "迪特里希強調：六點平帳的每一筆都會留進底冊",
+          "receipt": "審計院已說明程序邊界",
+          "memo": "迪特里希：帳房六點以後怎麼平帳，每一筆都會留進底冊。"
+        }
+      ]
+    }
+  }
+}

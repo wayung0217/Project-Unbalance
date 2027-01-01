@@ -1,0 +1,220 @@
+{
+  "berlin_night_choices": [
+    {
+      "choice_id": "CHESS_DIETRICH",
+      "title": "波茨坦棋社・迪特里希",
+      "body": "波茨坦廣場旁的老棋社裡，海因里希・迪特里希已在靠窗那桌擺好了木頭棋盤。",
+      "background_art_id": "BG-POTSDAM-CHESS",
+      "preview_portrait_art_id": "PORTRAIT-03",
+      "preview_portrait_variant": "dietrich",
+      "round1_opening": {
+        "speaker_name": "迪特里希",
+        "speaker_role": "審計院複核官",
+        "portrait_art_id": "PORTRAIT-03",
+        "portrait_variant": "dietrich",
+        "text": "你這步馬跳得太急。對了，這季國庫又換著名字簽了不少特別承兌券，你們部裡印油還夠用嗎？"
+      },
+      "round2_options": [
+        {
+          "option_id": "ASK_BILL_LEGALITY",
+          "label": "只要條例蓋了章，特別承兌券在審計院眼裡就不算違規，對吧？",
+          "replies": [
+            {
+              "speaker_name": "迪特里希",
+              "speaker_role": "審計院複核官",
+              "portrait_art_id": "PORTRAIT-03",
+              "portrait_variant": "dietrich",
+              "text": "法令寫得明白，表外承兌有總理府背書，我們院裡挑不出毛病。但跨年在途遞延不一樣——兩季後現金回沖對不上，那是白紙黑字的裂口。"
+            }
+          ],
+          "memo": "迪特里希點破表外承兌與跨期遞延的界線：兩季後現金回沖對不上，就是白紙黑字的裂口。",
+          "flags": ["flag_q3_dietrich_chess"],
+          "trust_deltas": {"dietrich": 1}
+        },
+        {
+          "option_id": "KEEP_BOOKS_BALANCED",
+          "label": "我只管把每天進門的單子算平。印油夠不夠，得問總裁和次長。",
+          "replies": [
+            {
+              "speaker_name": "迪特里希",
+              "speaker_role": "審計院複核官",
+              "portrait_art_id": "PORTRAIT-03",
+              "portrait_variant": "dietrich",
+              "text": "算平就好。我們這代辦案的人，最後能護著自己的，也就桌上那幾本對得上號的底冊。該你走了。"
+            }
+          ],
+          "memo": "迪特里希落下一枚兵：最後能護著辦案人的，也就桌上那幾本對得上號的底冊。",
+          "flags": ["flag_q3_dietrich_chess"],
+          "trust_deltas": {}
+        }
+      ]
+    },
+    {
+      "choice_id": "BEERHALL_MARTIN",
+      "title": "街角啤酒館・馬丁",
+      "body": "夏洛滕堡街角的木造啤酒館剛亮起黃燈，馬丁脫下外套坐在角落長凳上。",
+      "background_art_id": "BG-CORNER-BEERHALL",
+      "preview_portrait_art_id": "PORTRAIT-02",
+      "preview_portrait_variant": "martin",
+      "round1_dynamic": {
+        "if_unstrained": {
+          "speaker_name": "馬丁",
+          "speaker_role": "首席副手",
+          "portrait_art_id": "PORTRAIT-02",
+          "portrait_variant": "martin",
+          "text": "總主計長，難得下班不聊公文。我剛經過夏洛滕堡那家布店，想入冬前替我女兒裁件厚羊毛衫，結果布料牌價比春天漲了兩成。"
+        },
+        "if_strained": {
+          "speaker_name": "馬丁",
+          "speaker_role": "首席副手",
+          "portrait_art_id": "PORTRAIT-02",
+          "portrait_variant": "martin",
+          "text": "總主計長。昨天晚歸把晚飯都放涼了，今天本來打算早點去布店替女兒看件羊毛衫，這會兒人家早就打烊了。"
+        }
+      },
+      "round2_options": [
+        {
+          "option_id": "PRAISE_INDEX_TABS",
+          "label": "這兩杯算我的。卷宗櫃那套色卡索引是你整理的，省了我不少找舊檔的工夫。",
+          "replies_by_branch": {
+            "if_unstrained": [
+              {
+                "speaker_name": "馬丁",
+                "speaker_role": "首席副手",
+                "portrait_art_id": "PORTRAIT-02",
+                "portrait_variant": "martin",
+                "text": "您用得順手就行，下季各部會新舊卷宗我照樣提早給您插好籤。"
+              }
+            ],
+            "if_strained": [
+              {
+                "speaker_name": "馬丁",
+                "speaker_role": "首席副手",
+                "portrait_art_id": "PORTRAIT-02",
+                "portrait_variant": "martin",
+                "text": "分內的事。下季如果還要跑外勤，能趕在四點半前開條子，我這邊好安排得多。"
+              }
+            ]
+          },
+          "memo_by_branch": {
+            "if_unstrained": "與馬丁對飲兩杯，他承諾下季照樣提前替卷宗櫃插好色卡索引。",
+            "if_strained": "馬丁淡淡謝過酒錢，提醒下季外勤若能趕在四點半前開條子會好安排得多。"
+          },
+          "flags": ["flag_q3_martin_beer"],
+          "trust_deltas": {},
+          "trust_deltas_if_unstrained": {"martin": 1}
+        },
+        {
+          "option_id": "WARN_CLOTH_PRICE",
+          "label": "布價只會越往冬天越貴，下週發了薪水早點去買，別等十月。",
+          "replies": [
+            {
+              "speaker_name": "馬丁",
+              "speaker_role": "首席副手",
+              "portrait_art_id": "PORTRAIT-02",
+              "portrait_variant": "martin",
+              "text": "我也這麼想。聽說連市立醫院都在搶著簽冬煤約，今年冬天大概不好過。"
+            }
+          ],
+          "memo": "馬丁點頭記下冬衣布價，低聲說今年冬天大概不好過。",
+          "flags": ["flag_q3_martin_beer"],
+          "trust_deltas": {},
+          "trust_deltas_if_unstrained": {"martin": 1}
+        }
+      ]
+    },
+    {
+      "choice_id": "TAVERN_SCHMIDT_Q3",
+      "title": "後巷小酒館・老檔案員施密特",
+      "body": "威廉街後巷的小酒館裡，老檔案員施密特還守在吧檯老位子上。",
+      "background_art_id": "BG-ALLEY-TAVERN",
+      "preview_portrait_art_id": "PORTRAIT-SCHMIDT",
+      "preview_portrait_variant": "schmidt",
+      "require_flag_false": "flag_has_price_index_1936",
+      "round1_dynamic": {
+        "if_clean": {
+          "speaker_name": "施密特",
+          "speaker_role": "檔案管理員",
+          "portrait_art_id": "PORTRAIT-SCHMIDT",
+          "portrait_variant": "schmidt",
+          "text": "韋伯？上季沒見你過來，我還當你忘了收發處這間小酒館。收發室的小夥子說你查帳沒亂改過一筆歸檔文號。"
+        },
+        "if_falsified": {
+          "speaker_name": "施密特",
+          "speaker_role": "檔案管理員",
+          "portrait_art_id": "PORTRAIT-SCHMIDT",
+          "portrait_variant": "schmidt",
+          "text": "韋伯？這幾個月財政部樓上燈火亮到半夜，聽說帳房裡動過不少手腳。坐吧，酒還熱著。"
+        }
+      },
+      "round2_options": [
+        {
+          "option_id": "ASK_1936_INDEX_Q3",
+          "label": "上季跑去市立醫院替孩子拿藥了。今天來是想問，1936 年以前各部會的採購底價表，檔案室還留著嗎？",
+          "replies_by_branch": {
+            "if_clean": [
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "（把那本油布包角的活頁夾推過吧檯）「早替你抄好一份了。裡頭記著 1936 年鐵路、燃煤跟五金的乾淨底價，塞進抽屜，以後比對單據省得再滿樓跑。」"
+              }
+            ],
+            "if_falsified": [
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "原冊早鎖進地下室庫房了。現在樓上查得緊，沒批條誰也不敢往外抄。"
+              }
+            ]
+          },
+          "memo_by_branch": {
+            "if_clean": "施密特把《1936 帝國基準物價手抄索引卡》推過吧檯，讓你塞進抽屜備用。",
+            "if_falsified": "施密特說原冊早鎖進地下室庫房，沒批條誰也不敢往外抄。"
+          },
+          "flags": [],
+          "flags_if_clean": ["flag_has_price_index_1936"],
+          "drawer_items_if_clean": ["ITEM_PRICE_INDEX_1936"],
+          "trust_deltas": {},
+          "trust_deltas_if_clean": {"schmidt": 1}
+        },
+        {
+          "option_id": "CHAT_OLD_RULES_Q3",
+          "label": "沒別的事，就是這季單子越積越厚，下來聽你聊聊舊規矩。",
+          "replies_by_branch": {
+            "if_clean": [
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "規矩就一條：別讓單據上的數字自己長腳。這本 1936 年的物價手抄卡你拿去，留著對照各部會的胃口。"
+              }
+            ],
+            "if_falsified": [
+              {
+                "speaker_name": "施密特",
+                "speaker_role": "檔案管理員",
+                "portrait_art_id": "PORTRAIT-SCHMIDT",
+                "portrait_variant": "schmidt",
+                "text": "舊規矩？1923 年那年推獨輪車領薪水的時候，規矩就已經跟著馬克一起貶沒了。喝完這杯早點回去吧。"
+              }
+            ]
+          },
+          "memo_by_branch": {
+            "if_clean": "施密特將《1936 帝國基準物價手抄索引卡》交給你，囑咐別讓單據上的數字自己長腳。",
+            "if_falsified": "施密特嘆了口氣，說規矩早在 1923 年跟著馬克一起貶沒了。"
+          },
+          "flags": [],
+          "flags_if_clean": ["flag_has_price_index_1936"],
+          "drawer_items_if_clean": ["ITEM_PRICE_INDEX_1936"],
+          "trust_deltas": {},
+          "trust_deltas_if_clean": {"schmidt": 1}
+        }
+      ]
+    }
+  ]
+}

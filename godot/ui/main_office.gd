@@ -37,6 +37,7 @@ var _paper_prop: PropsScript.MorningPaperProp
 var _family_photo_prop: PropsScript.FamilyPhotoProp
 var _ledger_prop: PropsScript.DeskLedgerBookProp
 var _pocket_watch_prop: PropsScript.PocketWatchProp
+var _lindner_gift_prop: PropsScript.DeskGiftCigarBoxProp
 var _pending_tray_prop: PropsScript.DocumentTrayProp
 var _stamped_tray_prop: PropsScript.DocumentTrayProp
 var _desk_drawer_prop: PropsScript.DeskDrawerProp
@@ -74,6 +75,9 @@ var _end_of_day_overlay: ColorRect
 var _notice_board_overlay: ColorRect
 var _family_photo_overlay: ColorRect
 var _desk_drawer_overlay: ColorRect
+var _desk_gift_overlay: ColorRect
+var _desk_gift_title_lbl: Label
+var _desk_gift_detail_lbl: Label
 var _system_menu_overlay: ColorRect
 var _ledger_overlay: LedgerViewScript
 var _berlin_night_overlay: BerlinNightViewScript
@@ -141,6 +145,7 @@ var _photo_is_back: bool = false
 
 var _narrative_drawer_title: Label
 var _narrative_drawer_detail: Label
+var _drawer_place_btn: Button
 var _selected_drawer_item_id: String = "ITEM_ARCHIVE_BRASS_KEY"
 
 var _open_cards: Dictionary = {}
@@ -332,6 +337,12 @@ func _build_world_host() -> void:
 	_pocket_watch_prop.position = Vector2(1548.0, 588.0)
 	_pocket_watch_prop.prop_clicked.connect(_on_prop_clicked)
 	_desk_view.add_child(_pocket_watch_prop)
+
+	_lindner_gift_prop = PropsScript.DeskGiftCigarBoxProp.new()
+	_lindner_gift_prop.position = Vector2(1522.0, 778.0)
+	_lindner_gift_prop.visible = false
+	_lindner_gift_prop.prop_clicked.connect(_on_prop_clicked)
+	_desk_view.add_child(_lindner_gift_prop)
 
 	_desk_drawer_prop = PropsScript.DeskDrawerProp.new()
 	_desk_drawer_prop.position = Vector2(1420.0, 992.0)
@@ -528,6 +539,7 @@ func _build_focus_layer() -> void:
 	_build_notice_board_overlay()
 	_build_family_photo_overlay()
 	_build_desk_drawer_overlay()
+	_build_desk_gift_overlay()
 
 	_ledger_overlay = LedgerViewScript.new()
 	_ledger_overlay.apply_poison_requested.connect(_on_apply_poison_requested)
@@ -2057,7 +2069,131 @@ func _build_desk_drawer_overlay() -> void:
 	_narrative_drawer_detail.add_theme_constant_override("line_spacing", 6)
 	ThemeScript.apply_label_style(_narrative_drawer_detail, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY)
 	dv.add_child(_narrative_drawer_detail)
+
+	var drawer_btn_row := HBoxContainer.new()
+	drawer_btn_row.alignment = BoxContainer.ALIGNMENT_END
+	dv.add_child(drawer_btn_row)
+
+	_drawer_place_btn = Button.new()
+	_drawer_place_btn.name = "PlaceItemOnDeskBtn"
+	_drawer_place_btn.text = "攤上案頭"
+	_drawer_place_btn.visible = false
+	_drawer_place_btn.custom_minimum_size = Vector2(160, 44)
+	ThemeScript.apply_button_style(_drawer_place_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 14, 6)
+	_drawer_place_btn.pressed.connect(_on_place_drawer_item_on_desk)
+	drawer_btn_row.add_child(_drawer_place_btn)
 	_rebuild_drawer_grid()
+
+
+func _build_desk_gift_overlay() -> void:
+	_desk_gift_overlay = ColorRect.new()
+	_desk_gift_overlay.name = "DeskGiftOverlay"
+	_desk_gift_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_desk_gift_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_desk_gift_overlay.visible = false
+	_focus_layer.add_child(_desk_gift_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_desk_gift_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_LEDGER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BRASS_PRIMARY,
+		8,
+		34,
+		26
+	)
+	frame[0].custom_minimum_size = Vector2(760, 0)
+	center.add_child(frame[0])
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	frame[1].add_child(vbox)
+
+	_desk_gift_title_lbl = Label.new()
+	ThemeScript.apply_label_style(_desk_gift_title_lbl, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
+	vbox.add_child(_desk_gift_title_lbl)
+
+	var rule := ColorRect.new()
+	rule.color = ThemeScript.BRASS_SHADOW
+	rule.custom_minimum_size = Vector2(0, 2)
+	vbox.add_child(rule)
+
+	_desk_gift_detail_lbl = Label.new()
+	_desk_gift_detail_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_desk_gift_detail_lbl.add_theme_constant_override("line_spacing", 8)
+	ThemeScript.apply_label_style(_desk_gift_detail_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_PRIMARY)
+	vbox.add_child(_desk_gift_detail_lbl)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 14)
+	vbox.add_child(btn_row)
+
+	var stash_btn := Button.new()
+	stash_btn.name = "StashGiftToDrawerBtn"
+	stash_btn.text = "收進抽屜"
+	stash_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stash_btn.custom_minimum_size = Vector2(0, 48)
+	ThemeScript.apply_button_style(stash_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY, 2, 16, 8)
+	stash_btn.pressed.connect(func() -> void:
+		var res: Dictionary = session.take_desk_gift_to_drawer("LINDNER_CIGAR_BOX")
+		if bool(res.get("ok", false)):
+			_rebuild_drawer_grid()
+			_show_toast("已收進桌下抽屜")
+		close_focus()
+	)
+	btn_row.add_child(stash_btn)
+
+	var leave_btn := Button.new()
+	leave_btn.name = "LeaveGiftOnDeskBtn"
+	leave_btn.text = "留在桌面"
+	leave_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leave_btn.custom_minimum_size = Vector2(0, 48)
+	ThemeScript.apply_button_style(leave_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.INK_SECONDARY, ThemeScript.INK_PRIMARY, ThemeScript.FONT_BODY, 2, 16, 8)
+	leave_btn.pressed.connect(close_focus)
+	btn_row.add_child(leave_btn)
+
+
+func _on_place_drawer_item_on_desk() -> void:
+	var item: Dictionary = session.get_drawer_item_meta(_selected_drawer_item_id)
+	if item.is_empty() or not bool(item.get("can_place_on_desk", false)):
+		return
+	var item_id: String = str(item.get("item_id", ""))
+	if item_id.is_empty():
+		return
+	if session.get_state().phase != SimConst.PHASE_DESK_REVIEW:
+		_show_toast("尚未進入案頭審批")
+		return
+	_show_focus_view(_dossier_overlay)
+	if _open_cards.has(item_id):
+		var existing: PaperCardScript = _open_cards[item_id]
+		existing.visible = true
+		existing.move_to_front()
+		_select_doc(item_id)
+	else:
+		var card := PaperCardScript.new()
+		var card_data: Dictionary = item.duplicate(true)
+		card_data["doc_id"] = item_id
+		card.setup_archive_document(card_data)
+		card.position = Vector2(760.0, 60.0)
+		card.doc_selected.connect(_select_doc)
+		card.field_clicked.connect(_on_card_field_clicked)
+		card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
+		card.collapse_requested.connect(collapse_paper_card)
+		_review_desk_area.add_child(card)
+		_open_cards[item_id] = card
+		card.set_red_pencil_mode(_red_pencil_active)
+		_select_doc(item_id)
+	_update_stamp_dock_visibility()
+
+
+func open_desk_gift(gift_id: String = "LINDNER_CIGAR_BOX") -> void:
+	var meta: Dictionary = session.get_desk_gift_meta(gift_id)
+	_desk_gift_title_lbl.text = str(meta.get("title", "林德納雪茄木盒"))
+	_desk_gift_detail_lbl.text = str(meta.get("detail", ""))
+	_show_focus_view(_desk_gift_overlay)
 
 
 func _refresh_drawer_detail() -> void:
@@ -2070,9 +2206,13 @@ func _refresh_drawer_detail() -> void:
 	if not item.is_empty():
 		_narrative_drawer_title.text = "%s　%s" % [str(item.get("title", "")), str(item.get("subtitle", ""))]
 		_narrative_drawer_detail.text = str(item.get("detail", ""))
+		if _drawer_place_btn != null:
+			_drawer_place_btn.visible = bool(item.get("can_place_on_desk", false))
 	else:
 		_narrative_drawer_title.text = ""
 		_narrative_drawer_detail.text = ""
+		if _drawer_place_btn != null:
+			_drawer_place_btn.visible = false
 
 
 func _on_prop_clicked(prop_id: String) -> void:
@@ -2092,6 +2232,8 @@ func _on_prop_clicked(prop_id: String) -> void:
 		"drawer":
 			_rebuild_drawer_grid()
 			_show_focus_view(_desk_drawer_overlay)
+		"lindner_gift":
+			open_desk_gift("LINDNER_CIGAR_BOX")
 		"archive":
 			if st.phase != SimConst.PHASE_DESK_REVIEW:
 				_show_toast("尚未進入案頭審批")
@@ -2257,6 +2399,27 @@ func _collect_notices() -> Array:
 			"tone": "telegram",
 			"title": str(fb.get("baseline_notice_title", "鐵路局機車頭核價覆函")),
 			"body": str(fb.get("baseline_notice_body", "")),
+		})
+	if bool(st.flags.get("flag_q3_ind_westwall_cut", false)):
+		items.append({
+			"short_label": "西線抗議電",
+			"tone": "red",
+			"title": "四年計畫署林德納催辦抗議電報",
+			"body": "林德納處長急電：西部築城工程水泥與型鋼特別徵調補償案遭核減或駁回，西線工地分包商聯名抗議，請總主計長室立即說明。",
+		})
+	if bool(st.flags.get("flag_q3_ral_surcharge_exposed", false)):
+		items.append({
+			"short_label": "煤運立案",
+			"tone": "red",
+			"title": "鐵路局煤運調車費重複列帳通報",
+			"body": "帝國審計院第二複核庭通報：憑核對實證揭發魯爾與西里西亞煤運結算單重複列計 2.4 億馬克專項編組調車費，已正式立案查辦。",
+		})
+	if bool(st.flags.get("flag_q4_winkler_prosecuted", false)):
+		items.append({
+			"short_label": "流用立案",
+			"tone": "red",
+			"title": "市政道路結餘違規流用立案通報",
+			"body": "帝國審計院第二複核庭通報：憑 RFM-1938-BER-001 專款專用條款實證，已對溫克勒擅自流用道路結餘款 1.2 億馬克立案查辦。",
 		})
 	if bool(st.flags.get("Q1_BER_OVER_REDUCED", false)):
 		items.append({
@@ -3331,6 +3494,9 @@ func _sync_all_visuals() -> void:
 	if _pocket_watch_prop != null:
 		_pocket_watch_prop.set_clock_minutes(mins, clock_str, should_anim_clock)
 		_pocket_watch_prop.set_highlight_cue(mins >= SimConst.WORKDAY_END_MIN and st.phase == SimConst.PHASE_DESK_REVIEW)
+	if _lindner_gift_prop != null:
+		var gift_info: Dictionary = st.desk_gifts.get("LINDNER_CIGAR_BOX", {})
+		_lindner_gift_prop.visible = (str(gift_info.get("status", "")) == "ON_DESK")
 	if should_anim_clock:
 		_show_clock_advance_feedback(prev_mins, mins, delta_min)
 	if _notice_board_prop != null:
@@ -3779,5 +3945,137 @@ func _run_visual_capture(target_dir: String) -> void:
 	_snap_focus_opaque(_desk_drawer_overlay)
 	_hide_transient_banners()
 	await _save_shot(target_dir, "33_q2_drawer_price_index.png")
+
+	_on_advance_next_quarter()
+	_snap_focus_opaque(_morning_paper_overlay)
+	_hide_transient_banners()
+	await _save_shot(target_dir, "34_q3_morning_paper.png")
+
+	session.complete_morning_paper()
+	session.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 16, "BER": 10})
+	session.complete_morning_filing()
+	session.unlock_drawer_item("ITEM_PRICE_INDEX_1936")
+	session.get_state().flags["flag_has_price_index_1936"] = true
+	open_desk_document("RFM-1938-RAL-018")
+	_selected_drawer_item_id = "ITEM_PRICE_INDEX_1936"
+	_on_place_drawer_item_on_desk()
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var q3_ral: PaperCardScript = _open_cards.get("RFM-1938-RAL-018", null)
+	var q3_idx_card: PaperCardScript = _open_cards.get("ITEM_PRICE_INDEX_1936", null)
+	if q3_ral != null and q3_idx_card != null:
+		q3_ral.position = Vector2(90, 42)
+		q3_idx_card.position = Vector2(760, 48)
+		await _wait_frames(3)
+		var q3_cmp: Dictionary = session.red_pencil_compare("RFM-1938-RAL-018", "marshalling_surcharge", "ITEM_PRICE_INDEX_1936", "coal_freight_rule")
+		if bool(q3_cmp.get("found_flaw", false)):
+			q3_ral.show_evidence_summary(str(q3_cmp.get("summary", "")))
+			await _wait_frames(2)
+			_red_pencil_overlay.add_bound_evidence_link(q3_ral, "marshalling_surcharge", q3_idx_card, "coal_freight_rule")
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _save_shot(target_dir, "35_q3_price_index_red_pencil.png")
+
+	session.apply_stamp("RFM-1938-IND-019", SimConst.STAMP_APPROVE, {})
+	session.apply_stamp("RFM-1938-BER-014", SimConst.STAMP_APPROVE, {})
+	session.apply_stamp("RFM-1938-RAL-018", SimConst.STAMP_REDUCE, {"reduce_amount_b": 2.4})
+	session.stop_at_1800()
+	var q3_def: float = max(0.0, -session.get_state().cash_rm)
+	if q3_def > 0.0:
+		session.apply_settlement_poison(q3_def, 0.0, 0.0)
+	session.finalize_ledger_settlement()
+
+	var chess_data: Dictionary = session.get_night_choice_data("CHESS_DIETRICH")
+	_berlin_night_overlay.show_night_dialogue(session, chess_data)
+	_show_focus_view(_berlin_night_overlay)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "36_q3_night_chess_dietrich.png")
+
+	var beer_data: Dictionary = session.get_night_choice_data("BEERHALL_MARTIN")
+	_berlin_night_overlay.show_night_dialogue(session, beer_data)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "37_q3_night_beerhall_martin.png")
+
+	session.commit_night_dialogue_choice("CHESS_DIETRICH", "ASK_BILL_LEGALITY")
+	_on_advance_next_quarter()
+	_snap_focus_opaque(_morning_paper_overlay)
+	_hide_transient_banners()
+	await _save_shot(target_dir, "38_q4_morning_paper.png")
+
+	session.complete_morning_paper()
+	session.submit_five_dept_budget({"WAR": 36, "IND": 24, "RAL": 12, "CIV": 16, "BER": 12})
+	session.complete_morning_filing()
+	close_focus()
+	set_camera_view(false, true)
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _save_shot(target_dir, "39_q4_desk_lindner_gift.png")
+
+	session.pull_archive_doc("RFM-1938-BER-001")
+	open_desk_document("RFM-1938-BER-023")
+	_ensure_archive_card_on_desk("RFM-1938-BER-001", false)
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var w_card: PaperCardScript = _open_cards.get("RFM-1938-BER-023", null)
+	var b_card: PaperCardScript = _open_cards.get("RFM-1938-BER-001", null)
+	if w_card != null and b_card != null:
+		w_card.position = Vector2(90, 42)
+		b_card.position = Vector2(760, 48)
+		await _wait_frames(3)
+		var q4_cmp: Dictionary = session.red_pencil_compare("RFM-1938-BER-023", "reallocation_claim", "RFM-1938-BER-001", "dedicated_fund_rule")
+		if bool(q4_cmp.get("found_flaw", false)):
+			w_card.show_evidence_summary(str(q4_cmp.get("summary", "")))
+			await _wait_frames(2)
+			_red_pencil_overlay.add_bound_evidence_link(w_card, "reallocation_claim", b_card, "dedicated_fund_rule")
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _save_shot(target_dir, "40_q4_winkler_red_pencil.png")
+
+	session.apply_stamp("RFM-1938-BER-023", SimConst.STAMP_REJECT, {})
+	session.apply_stamp("RFM-1938-WAR-021", SimConst.STAMP_APPROVE, {})
+	session.stop_at_1800()
+	_ledger_overlay.reset_inputs()
+	_ledger_overlay.open_for_session(session, "settle")
+	_show_focus_view(_ledger_overlay)
+	_snap_focus_opaque(_ledger_overlay)
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _save_shot(target_dir, "41_q4_ledger_special_levy.png")
+
+	var q4_def: float = max(0.0, -session.get_state().cash_rm)
+	if q4_def > 0.0:
+		session.apply_settlement_poison(q4_def, 0.0, 0.0)
+	session.finalize_ledger_settlement()
+
+	var coal_data: Dictionary = session.get_night_choice_data("HOME_WINTER_COAL")
+	_berlin_night_overlay.show_night_dialogue(session, coal_data)
+	_show_focus_view(_berlin_night_overlay)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "42_q4_night_winter_coal_3opts.png")
+
+	var meyer_data: Dictionary = session.get_night_choice_data("PRESS_TAVERN_MEYER")
+	_berlin_night_overlay.show_night_dialogue(session, meyer_data)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "43_q4_night_meyer_tavern.png")
 
 	get_tree().quit(0)

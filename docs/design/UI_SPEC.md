@@ -86,7 +86,10 @@ Godot 4.8 採 `1920×1080` 基準視口＋`canvas_items` 等比縮放（`aspect 
 7. **時間推進鐘面回饋**：
    - 操作按鈕禁印括號分鐘數；凡耗時操作完成後，掛鐘與懷錶指針平滑撥動泛起黃銅光暈，並於畫面右上角浮現 **1.8 秒自動淡出** 的暖銅提示條 `ClockAdvanceBanner`（自然中文如 `時針撥過 30 分鐘`、`時針撥過 1 小時`）。
 8. **敘事文本唯一真相來源（SSOT）**：
-   - 每季全部玩家可見敘事文案集中存於 `godot/data/narrative/qX/*.json`（Q1 共 8 檔：`00_prologue.json`～`07_office_items_and_resume.json`），`qX_data.json` 僅作中繼資料與清單入口，並由 `scripts/lint_redlines.py` 全量掃描。
+   - 每季全部玩家可見敘事文案集中存於 `godot/data/narrative/qX/*.json`（Q1 共 9 檔含教學便條；Q2 起每季 6 檔：`02_morning_paper.json`～`07_office_items_and_resume.json`），`qX_data.json` 僅作中繼資料與清單入口，並由 `scripts/lint_redlines.py` 全量掃描。
+9. **Q1 馬丁分步實體教學便條（`TutorialCoach`・僅全新 Q1 開局觸發）**：
+   - 嚴禁使用現代遊戲系統彈窗；採馬丁炭筆小頭像＋暖黃實體便箋紙（`PAPER_NOTE_YELLOW` `#EFE0A8`）＋`2px` 黃銅邊框（`BRASS_PRIMARY`），右上角恆設 `略過教學` 按鈕。
+   - 採**非阻斷式（Soft Guidance）**純 UI 導引：對當前目標實體物件施以低飽和黃銅微亮框線（禁霓虹、禁彈跳曲線），玩家可依 8 步引導學會「開公文 ➔ 抬頭抽卷宗 ➔ 拖曳並排 ➔ 紅筆取證 ➔ 撥 102 電話 ➔ 4＋1 印章 ➔ 合規單判別 ➔ 18:00 總帳三滑桿調帳」，同時完全保留最終落章與平帳自由；跳步操作自動順滑跟進，讀檔、略過或進入 Q2 後永不重複觸發。
 
 ## 四、美術資產路徑清單與 Godot 2D 實體造型繪製規範
 
@@ -100,11 +103,21 @@ Godot 4.8 採 `1920×1080` 基準視口＋`canvas_items` 等比縮放（`aspect 
 | `ART-04` | 1938 歐洲戰略與鐵路地圖 | `office/europe_map_1938.png` | `960×640` | 中歐／柏林／魯爾／奧地利簡化幾何疆界輪廓、鐵路折線與圖釘 |
 | `ART-05` | 黑膠木轉盤電話 | `props/phone_and_cards.png` | `320×260` | 黑膠木弧形聽筒、機身底座、黃銅圓形轉盤與 10 個指孔 |
 | `ART-06` | 木柄印章與灰色鋼筆組 | `props/stamps_tray_set.png` | 各 `128×128` | 立體木柄、黃銅套環、對應印泥色底座與細長金屬灰色鋼筆 |
+| `ITEM-PRICE-INDEX-1936` | 1936 帝國基準物價手抄索引卡（Q2 解鎖） | `props/item_price_index_1936.png` | `256×192` | 泛黃硬質索引卡、打字機與手抄細線格、微折角與紅藍索引邊條 |
 | `PORTRAIT-01` | 貝爾格次長肖像（101） | `portraits/berg.png` | `256×256` | 1938 官僚炭筆肖像（高領官服與特徵輪廓） |
 | `PORTRAIT-02` | 副手馬丁肖像（102） | `portraits/martin.png` | `256×256` | 1938 財務副手炭筆肖像（眼鏡與分頭輪廓） |
 | `PORTRAIT-03` | 迪特里希稽核官肖像（103） | `portraits/dietrich.png` | `256×256` | 1938 審計稽核官炭筆肖像（冷峻側影輪廓） |
 | `PORTRAIT-KLARA` | 克拉拉肖像（《柏林之夜》） | `portraits/klara.png` | `360×432` | 盤髮髮髻、針織開襟領炭筆半身像 |
 | `PORTRAIT-GEORG` | 格奧爾格肖像（《柏林之夜》） | `portraits/georg.png` | `360×432` | 圓領工裝、微蓄鬍寬肩炭筆半身像 |
 | `PORTRAIT-ERICH` | 埃里希肖像（《柏林之夜》） | `portraits/erich.png` | `360×432` | 立領風衣、側分髮型青年工程師炭筆半身像 |
+| `PORTRAIT-SCHMIDT` | 老檔案員施密特肖像（Q2《柏林之夜》） | `portraits/schmidt.png` | `360×432` | 花白短髮、圓框老花鏡、舊式馬甲與領帶炭筆半身像 |
+| `PORTRAIT-LEHMANN` | 萊曼醫師肖像（Q2《柏林之夜》） | `portraits/lehmann.png` | `360×432` | 白袍立領、聽診器肩帶、微皺眉深目炭筆半身像 |
 | `BG-HOME-DINNER` | 《柏林之夜》公寓餐桌場景 | `backgrounds/bg_home_dinner.png` | `1920×1080` | 暖黃煤氣吊燈、深木護牆板、餐桌布與微霧夜窗 |
 | `BG-BECKER-CAFE` | 《柏林之夜》貝克爾咖啡館場景 | `backgrounds/bg_becker_cafe.png` | `1920×1080` | 靠窗卡座、暖黃檯燈、深棕木窗框與微雨柏林夜街燈火 |
+| `BG-ALLEY-TAVERN` | 《柏林之夜》威廉街後巷小酒館場景（Q2） | `backgrounds/bg_alley_tavern.png` | `1920×1080` | 低矮木樑、暖暗壁燈、深色橡木酒桌、半滿黑啤酒杯與霧氣小窗 |
+| `BG-HOSPITAL-CLINIC` | 《柏林之夜》市立醫院門診外走廊場景（Q2） | `backgrounds/bg_hospital_clinic.png` | `1920×1080` | 淺灰綠半牆瓷磚、長排木候診椅、診室門銅牌與冷暖交錯走廊頂燈 |
+| `PROP-DESK-GIFT-LINDNER` | 林德納雪茄木盒（Q4 桌面右側禮盒區） | `props/gift_lindner_cigar_box.png` | `256×192` | 深紅木雪茄盒、黃銅扣環、盒蓋微啟露出一角炭黑煙煤提貨券 |
+| `PORTRAIT-MEYER` | 報社校對梅耶肖像（Q4《柏林之夜》） | `portraits/meyer.png` | `360×432` | 微亂棕髮、圓框眼鏡、沾墨襯衫袖口與舊毛呢背心炭筆半身像 |
+| `BG-POTSDAM-CHESS` | 《柏林之夜》波茨坦棋社場景（Q3） | `backgrounds/bg_potsdam_chess.png` | `1920×1080` | 深綠絨布棋桌、木格夜窗、黃銅壁燈與散落棋子輪廓 |
+| `BG-CORNER-BEERHALL` | 《柏林之夜》街角啤酒館場景（Q3） | `backgrounds/bg_corner_beerhall.png` | `1920×1080` | 舊橡木長桌、雙杯淺色拉格啤酒、暖黃吊燈與木護牆板 |
+| `BG-PRESS-TAVERN` | 《柏林之夜》報社後巷酒館場景（Q4） | `backgrounds/bg_press_tavern.png` | `1920×1080` | 窄木桌、折疊鉛字校樣紙條、暗綠檯燈與潮濕石磚後窗 |

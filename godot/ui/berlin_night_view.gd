@@ -566,8 +566,8 @@ func show_night_choices(session: SessionScript) -> void:
 	for child in _choices_box.get_children():
 		child.queue_free()
 
-	var qdata: Dictionary = session.get_quarter_data()
-	for entry in qdata.get("berlin_night_choices", []):
+	var choices_list: Array = session.get_available_night_choices()
+	for entry in choices_list:
 		var cid: String = str(entry.get("choice_id", ""))
 		var title_txt: String = str(entry.get("title", ""))
 		var body_txt: String = str(entry.get("body", ""))
@@ -641,6 +641,8 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 
 	for opt in choice_data.get("round2_options", []):
 		var opt_dict: Dictionary = opt as Dictionary
+		if not session.is_night_option_available(opt_dict):
+			continue
 		var opt_id: String = str(opt_dict.get("option_id", ""))
 		var opt_label: String = str(opt_dict.get("label", ""))
 		var choice_opt_btn := Button.new()
@@ -795,12 +797,24 @@ func show_quarter_receipt(session: SessionScript) -> void:
 		receipt_q2_kick_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ThemeScript.apply_label_style(receipt_q2_kick_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.RED_PENCIL_LINE)
 		_receipt_docs_box.add_child(receipt_q2_kick_lbl)
-	if bool(s.flags.get("flag_has_price_index_1936", false)) and int(s.quarter_index) == 2:
+	if bool(s.flags.get("flag_has_price_index_1936", false)) and (int(s.quarter_index) == 2 or int(s.quarter_index) == 3):
 		var receipt_item_lbl := Label.new()
 		receipt_item_lbl.text = "已收入桌下抽屜：1936 帝國基準物價手抄索引卡"
 		receipt_item_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ThemeScript.apply_label_style(receipt_item_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.STAMP_APPROVE)
 		_receipt_docs_box.add_child(receipt_item_lbl)
+	if bool(s.flags.get("flag_q3_ral_surcharge_exposed", false)) and int(s.quarter_index) == 3:
+		var receipt_q3_kick_lbl := Label.new()
+		receipt_q3_kick_lbl.text = "鐵路局煤運調車費重複列帳案已移送審計院立案查辦。"
+		receipt_q3_kick_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_label_style(receipt_q3_kick_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.RED_PENCIL_LINE)
+		_receipt_docs_box.add_child(receipt_q3_kick_lbl)
+	if bool(s.flags.get("flag_q4_winkler_prosecuted", false)) and int(s.quarter_index) == 4:
+		var receipt_q4_pros_lbl := Label.new()
+		receipt_q4_pros_lbl.text = "市政道路結餘違規流用案已移送審計院立案查辦。"
+		receipt_q4_pros_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_label_style(receipt_q4_pros_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.RED_PENCIL_LINE)
+		_receipt_docs_box.add_child(receipt_q4_pros_lbl)
 
 	for child in _receipt_metrics_box.get_children():
 		child.queue_free()

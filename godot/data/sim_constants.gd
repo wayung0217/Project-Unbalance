@@ -33,6 +33,7 @@ const TRUST_CHAR_GEORG: String = "georg"
 const TRUST_CHAR_ERICH: String = "erich"
 const TRUST_CHAR_SCHMIDT: String = "schmidt"
 const TRUST_CHAR_LEHMANN: String = "lehmann"
+const TRUST_CHAR_MEYER: String = "meyer"
 const ALL_TRUST_CHARS: Array[String] = [
 	TRUST_CHAR_BERG,
 	TRUST_CHAR_MARTIN,
@@ -42,11 +43,15 @@ const ALL_TRUST_CHARS: Array[String] = [
 	TRUST_CHAR_ERICH,
 	TRUST_CHAR_SCHMIDT,
 	TRUST_CHAR_LEHMANN,
+	TRUST_CHAR_MEYER,
 ]
 const TRUST_DELTA_PHONE: int = 1
 const TRUST_DELTA_KICKBACK_EXPOSED: int = 2
 const IND_DELAY_PUSH_W_DELTA: float = 0.25
 const WAR_CLEAN_CUT_W_DELTA: float = 0.5
+const Q4_WINKLER_APPROVE_AUDIT_PENALTY: float = 6.0
+const Q4_WINKLER_APPROVE_BANK_W_DELTA: float = 0.2
+const Q4_COAL_BLACK_MARKET_COST_RM: float = 320.0
 const KICKBACK_EXPOSED_AUDITOR_S_DELTA: float = 0.4
 const KICKBACK_EXPOSED_IND_W_DELTA: float = 0.5
 const DEPUTY_AUDIT_COPY_DOC_ID: String = "RFM-1938-IND-004-A"
@@ -191,9 +196,13 @@ const DEFAULT_ON_1800_SS_OVERDUE_REJECT: String = "SS_OVERDUE_REJECT"
 
 const Q1_DATA_PATH: String = "res://data/q1_data.json"
 const Q2_DATA_PATH: String = "res://data/q2_data.json"
+const Q3_DATA_PATH: String = "res://data/q3_data.json"
+const Q4_DATA_PATH: String = "res://data/q4_data.json"
 const QUARTER_DATA_PATHS: Dictionary = {
 	1: Q1_DATA_PATH,
 	2: Q2_DATA_PATH,
+	3: Q3_DATA_PATH,
+	4: Q4_DATA_PATH,
 }
 
 
@@ -258,4 +267,8 @@ const METADATA: Dictionary = {
 	"IND_DELAY_PUSH_W_DELTA": {"purpose": "壓下四年計畫署急件造成工業部戒心增量", "unit": "戒心點", "source": "待定（Stage 3.8）"},
 	"KICKBACK_EXPOSED_AUDITOR_S_DELTA": {"purpose": "揭發空殼代理行後增補審計庇護", "unit": "庇護點", "source": "待定（Stage 3.8）"},
 	"KICKBACK_EXPOSED_IND_W_DELTA": {"purpose": "揭發空殼代理行後額外推升工業部敵意", "unit": "戒心點", "source": "待定（Stage 4.5）"},
+	"WAR_CLEAN_CUT_W_DELTA": {"purpose": "核減或駁回合規軍方撥款造成陸軍戒心增量", "unit": "戒心點", "source": "已定（Stage 6）"},
+	"Q4_WINKLER_APPROVE_AUDIT_PENALTY": {"purpose": "Q4 直接核准溫克勒違規流用案之審計裂痕增量", "unit": "裂痕點", "source": "已定（Stage 6）"},
+	"Q4_WINKLER_APPROVE_BANK_W_DELTA": {"purpose": "Q4 直接核准溫克勒違規流用案造成銀行派戒心增量", "unit": "戒心點", "source": "已定（Stage 6）"},
+	"Q4_COAL_BLACK_MARKET_COST_RM": {"purpose": "Q4 回家冬煤抉擇購買黑市好煤支出", "unit": "RM", "source": "已定（Stage 6）"},
 }

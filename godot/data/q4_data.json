@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.3",
+  "quarter_id": "Q4",
+  "quarter_index": 4,
+  "act_index": 1,
+  "season_key": "WINTER",
+  "season_label": "嚴冬",
+  "period_title": "1938 第 4 季　嚴冬・蘇台德接收、十一月特別財產罰款入庫與市政道路結餘流用案",
+  "base_tax_b": 11.0,
+  "base_voluntary_bond_b": 6.5,
+  "special_levy_inflow_b": 2.5,
+  "special_levy_label": "十一月特別財產罰款首期歲入",
+  "deputy_audit_config": {
+    "choice_id": "DISPATCH_WINKLER_AUDIT",
+    "target_doc_id": "RFM-1938-BER-023",
+    "copy_doc_id": "RFM-1938-BER-023-A",
+    "late_flag_id": "FLAG_KRAUSE_LATE_3",
+    "phone_note": "馬丁查回市政煤棧無煙煤過磅驗收單抄件",
+    "memo_text": "馬丁帶回市政煤棧驗收抄件 RFM-1938-BER-023-A：1.2 億馬克流用款全數購入無煙煤送入醫院與孤兒院鍋爐房，無抽成紀錄。",
+    "late_receipt_fmt": "%s驗收抄件 %s 已送入卷宗櫃與案頭",
+    "normal_receipt_fmt": "馬丁已完成煤棧查驗，抄件 %s 已送入卷宗櫃與案頭",
+    "baseline_ref_id": "RFM-1938-BER-001",
+    "baseline_field_a": "reallocation_claim",
+    "baseline_field_b": "dedicated_fund_rule",
+    "baseline_is_proven": true,
+    "evidence_summary": "對照 RFM-1938-BER-001 市政預算基準表，確認溫克勒未經核准即擅自將道路瀝青結餘款 1.2 億馬克流用為公立醫院與孤兒院無煙煤購煤款，已構成違規改列科目要件。",
+    "kickback_flag_id": "flag_q4_winkler_prosecuted",
+    "kickback_trust_delta": 1,
+    "kickback_auditor_s_delta": 0.4,
+    "kickback_hostility_w_delta": 0.0,
+    "hostility_faction_id": "",
+    "uninspected_approve_flag_id": ""
+  },
+  "narrative_dir": "res://data/narrative/q4",
+  "narrative_files": [
+    "res://data/narrative/q4/02_morning_paper.json",
+    "res://data/narrative/q4/03_budget_hints.json",
+    "res://data/narrative/q4/04_dossiers_and_archives.json",
+    "res://data/narrative/q4/05_phone_dialogues.json",
+    "res://data/narrative/q4/06_berlin_night.json",
+    "res://data/narrative/q4/07_office_items_and_resume.json"
+  ]
+}

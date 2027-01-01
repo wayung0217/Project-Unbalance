@@ -216,7 +216,8 @@ func _build_body(doc_data: Dictionary, bg: Color, tag_text: String) -> void:
 	sep.mouse_filter = Control.MOUSE_FILTER_PASS
 	vbox.add_child(sep)
 
-	var amount_text: String = "請款額　%.0f 億馬克" % float(doc_data.get("requested_amount_b", 0.0))
+	var req_amt: float = float(doc_data.get("requested_amount_b", 0.0))
+	var amount_text: String = ("請款額　%.0f 億馬克" % req_amt) if abs(req_amt - round(req_amt)) < 0.001 else ("請款額　%.1f 億馬克" % req_amt)
 	_add_inspect_field(vbox, "doc_id", "統一文號", doc_id, bg)
 	_add_inspect_field(vbox, "department", "主管部門", str(doc_data.get("department_id", "")), bg)
 	_add_inspect_field(vbox, "presenter", "呈報人員", str(doc_data.get("presenter_name", "")), bg)
@@ -537,12 +538,12 @@ func show_stamp_imprint(stamp_type: String, allocated_b: float, reduced_b: float
 		_stamp_word = "GENEHMIGT"
 		_stamp_sub = "核准"
 		_stamp_color = ThemeScript.STAMP_APPROVE
-		_stamp_detail_txt = "實撥 %.0f 億馬克" % allocated_b
+		_stamp_detail_txt = ("實撥 %.0f 億馬克" % allocated_b) if abs(allocated_b - round(allocated_b)) < 0.001 else ("實撥 %.1f 億馬克" % allocated_b)
 	elif stamp_type == SimConst.STAMP_REDUCE:
 		_stamp_word = "GEKÜRZT"
 		_stamp_sub = "核減"
 		_stamp_color = ThemeScript.STAMP_REDUCE
-		_stamp_detail_txt = "核減 %.0f 億　實撥 %.0f 億" % [reduced_b, allocated_b]
+		_stamp_detail_txt = ("核減 %.0f 億　實撥 %.0f 億" % [reduced_b, allocated_b]) if (abs(reduced_b - round(reduced_b)) < 0.001 and abs(allocated_b - round(allocated_b)) < 0.001) else ("核減 %.1f 億　實撥 %.1f 億" % [reduced_b, allocated_b])
 	elif stamp_type == SimConst.STAMP_REJECT:
 		_stamp_word = "ABGELEHNT"
 		_stamp_sub = "駁回"

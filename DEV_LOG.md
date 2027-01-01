@@ -85,3 +85,9 @@
 - 實作 Q1 馬丁非阻斷式 8 步實體教學便條（`godot/ui/tutorial_coach.gd`＋`08_tutorial_coach.json`），附黃銅微亮框與「略過教學」按鈕；案頭與 18:00 總帳採緊湊佈局零遮擋。
 - 完成 1938 Q2 全套 6 份鎖稿敘事 JSON（`q2_data.json`＋`godot/data/narrative/q2/`）：Q2《柏林晨報》、五部門切餅、`RFM-1938-RAL-011`／`WAR-007`／`RAL-002`／`RAL-011-A` 查核鏈、102 派查 `DISPATCH_RAIL_AUDIT`、以及《柏林之夜》施密特（後巷小酒館，清白版解鎖《1936 帝國基準物價手抄索引卡》）與萊曼醫師（市立醫院，回應 Q1 醫院修繕處置）兩條 RPG 演出與對應 2D 向量美術；卷宗櫃擴充 `RAL 鐵路總局` 抽屜、季末回執加入「進入下一季」按鈕。
 - 擴充無頭測試至 42 組全綠、紅線靜態掃描 0 violations，完成 `1920×1080` 與 `1280×720` 共 34 張雙解析度實機截圖目視檢查（修正教學便條緊湊模式與過期提示條遮擋），同步更新 `docs/REPO_MAP.md` 與 `docs/TEST_GUIDE.md`。
+
+## Stage 6：1938 Q3＋Q4 合併包（跨季物價卡紅筆、特別罰款入庫、桌面禮盒與溫克勒四態案）
+- 完成引擎底盤擴充與 Q1 教學便條單行順修：`SimConstants` 註冊 Q3／Q4 路徑、新增 `TRUST_CHAR_MEYER` 與 Q4 溫克勒／冬煤常數；`GameState` 與 `EconomyEngine` 支援 `quarter_special_levy_b`／`quarter_special_levy_label` 特別歲入無聲入帳；`08_tutorial_coach.json` 之 `BALANCE_LEDGER` 逐字對齊定稿。
+- 完成 1938 Q3（盛夏）與 Q4（嚴冬）全套鎖稿 JSON（`q3_data.json`、`q4_data.json`、`godot/data/narrative/q3/`、`q4/`）：包含 Q3 `RFM-1938-RAL-018` 雙路徑取證（持 `ITEM_PRICE_INDEX_1936` 可自抽屜「攤上案頭」免派查直接紅筆實證，或走 102 `DISPATCH_COAL_FREIGHT_AUDIT` 派馬丁抄件）、Q3 `IND-019` 全額核准跨季生成 Q4 桌面禮盒 `LINDNER_CIGAR_BOX`（核減則釘上抗議電報）、Q3 條件補訪施密特與馬丁壓榨分歧。
+- 完成 Q4 十一月特別財產罰款首期歲入 `+2.5` 億無聲列於總帳左頁、桌面右側 2D 向量林德納雪茄木盒（含「收進抽屜」／「留在桌面」）、溫克勒 `RFM-1938-BER-023` 四態處置光譜（核准／灰筆／駁回／附 `BER-001` 移送）、回家冬煤三態抉擇（條件顯示林德納煙煤提貨券並寫入 `TRIG_ACT1_LINDNER_FAVOR`）與梅耶後巷酒館（`FLAG_MEYER_TRUST_SEED`），並補齊 5 項 2D 向量美術資源掛載。
+- 修正 `PaperCard` 對非整數請款額（`12.4` 億／`1.2` 億）之小數顯示；通過紅線靜態掃描（0 violations）、48 組無頭測試全綠，並完成 `1920×1080` 與 `1280×720` 共 44 張雙解析度實機截圖目視檢查（含 Stage 6 新增 `34`～`43` 共 10 張）。

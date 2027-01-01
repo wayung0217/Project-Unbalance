@@ -70,9 +70,10 @@ static func calc_cash_end_b(
 	reversal_b: float,
 	issued_debt_b: float,
 	deferred_amount_b: float,
-	requisition_cash_b: float
+	requisition_cash_b: float,
+	special_levy_b: float = 0.0
 ) -> float:
-	return c_start_b + tax_b + bond_b + issued_debt_b + deferred_amount_b + requisition_cash_b - total_alloc_b - reversal_b
+	return c_start_b + tax_b + bond_b + special_levy_b + issued_debt_b + deferred_amount_b + requisition_cash_b - total_alloc_b - reversal_b
 
 
 static func calc_risk_score(
@@ -112,7 +113,8 @@ static func recompute_state_metrics(state: StateScript) -> void:
 		state.quarter_reversal_b,
 		state.quarter_issued_debt_b,
 		state.quarter_deferred_b,
-		state.quarter_requisition_cash_b
+		state.quarter_requisition_cash_b,
+		state.quarter_special_levy_b
 	)
 	state.last_inflation_index = calc_inflation_multiplier(state.off_balance_debt)
 	state.last_ration_rate = calc_ration_rate(state.civil_alloc, state.civil_need_base, state.season_key)

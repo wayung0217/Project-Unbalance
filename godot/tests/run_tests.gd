@@ -55,6 +55,12 @@ func _initialize() -> void:
 	_run_test("stage5_q2_ral_audit_and_prosecute_rules", _test_stage5_q2_ral_audit_and_prosecute_rules)
 	_run_test("stage5_q2_berlin_night_schmidt_and_lehmann", _test_stage5_q2_berlin_night_schmidt_and_lehmann)
 	_run_test("stage5_q1_tutorial_coach_steps_and_skip", _test_stage5_q1_tutorial_coach_steps_and_skip)
+	_run_test("stage6_q1_defer_reversal_q3_and_q2_q3_q4_save_load", _test_stage6_q1_defer_reversal_q3_and_q2_q3_q4_save_load)
+	_run_test("stage6_q3_ral018_dual_evidence_paths", _test_stage6_q3_ral018_dual_evidence_paths)
+	_run_test("stage6_q3_ind019_gift_vs_protest_telegram", _test_stage6_q3_ind019_gift_vs_protest_telegram)
+	_run_test("stage6_q3_night_conditional_schmidt_and_martin_strain", _test_stage6_q3_night_conditional_schmidt_and_martin_strain)
+	_run_test("stage6_q4_special_levy_winter_and_winkler_four_states", _test_stage6_q4_special_levy_winter_and_winkler_four_states)
+	_run_test("stage6_q4_night_winter_coal_voucher_and_meyer", _test_stage6_q4_night_winter_coal_voucher_and_meyer)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1721,7 +1727,8 @@ func _test_stage5_q1_to_q2_quarter_advance() -> void:
 	_assert_true(st_q2.document_states.has("RFM-1938-RAL-011"), "Q2 desk doc RAL-011 loaded")
 	_assert_true(st_q2.document_states.has("RFM-1938-WAR-007"), "Q2 desk doc WAR-007 loaded")
 	_assert_true(st_q2.archive_docs.has("RFM-1937-RAL-002"), "Q2 archive RAL-002 loaded")
-	_assert_false(SimConst.has_next_quarter(2), "no Q3 yet")
+	_assert_true(SimConst.has_next_quarter(2), "Q3 registered")
+	_assert_false(SimConst.has_next_quarter(4), "no Q5 yet")
 
 	var s_bad := SessionScript.new()
 	_assert_false(bool(s_bad.advance_to_next_quarter().get("ok", true)), "cannot advance before quarter complete")
@@ -1902,3 +1909,247 @@ func _test_stage5_q1_tutorial_coach_steps_and_skip() -> void:
 
 	root.remove_child(instance)
 	instance.free()
+
+
+func _advance_quarter_quick(s: SessionScript) -> void:
+	s.complete_morning_paper()
+	var q_idx: int = s.get_state().quarter_index
+	if q_idx == 2:
+		s.submit_five_dept_budget({"WAR": 32, "IND": 24, "RAL": 14, "CIV": 20, "BER": 10})
+	elif q_idx == 3:
+		s.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 16, "BER": 10})
+	else:
+		s.submit_five_dept_budget({"WAR": 36, "IND": 24, "RAL": 12, "CIV": 16, "BER": 12})
+	s.complete_morning_filing()
+
+
+func _finish_quarter_to_complete(s: SessionScript, night_choice: String, night_opt: String) -> void:
+	s.stop_at_1800()
+	var deficit: float = max(0.0, -s.get_state().cash_rm)
+	if deficit > 0.0:
+		s.apply_settlement_poison(deficit, 0.0, 0.0)
+	s.finalize_ledger_settlement()
+	s.commit_night_dialogue_choice(night_choice, night_opt)
+
+
+func _test_stage6_q1_defer_reversal_q3_and_q2_q3_q4_save_load() -> void:
+	var s := SessionScript.new()
+	_enter_q1_desk_review(s)
+	s.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	s.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	s.stop_at_1800()
+	s.apply_settlement_poison(14.0, 10.0, 0.0)
+	s.finalize_ledger_settlement()
+	s.commit_night_dialogue_choice("HOME_DINNER", "WARN_GEORG_STEEL")
+
+	_assert_true(bool(s.advance_to_next_quarter().get("ok", false)), "Q1->Q2 ok")
+	_advance_quarter_quick(s)
+	s.apply_stamp("RFM-1938-RAL-011", SimConst.STAMP_APPROVE, {})
+	s.apply_stamp("RFM-1938-WAR-007", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(s, "HOSPITAL_LEHMANN", "ASK_STERN_DOORPLATE")
+
+	_assert_true(bool(s.advance_to_next_quarter().get("ok", false)), "Q2->Q3 ok")
+	_assert_eq(s.get_state().quarter_index, 3, "quarter_index is 3")
+	_assert_approx(s.get_state().quarter_reversal_b, 12.0, 0.001, "Q1 10B defer reverses as 12.0B in Q3")
+	_assert_approx(s.get_due_reversals_for_quarter(3), 12.0, 0.001, "get_due_reversals_for_quarter(3) == 12.0")
+
+	var saved_q3: String = JSON.stringify(s.save_state_dict())
+	var reloaded_q3 := SessionScript.new()
+	reloaded_q3.load_state_dict(JSON.parse_string(saved_q3) as Dictionary)
+	_assert_eq(reloaded_q3.get_state().quarter_index, 3, "reloaded Q3 index")
+	_assert_approx(reloaded_q3.get_state().quarter_reversal_b, 12.0, 0.001, "reloaded Q3 reversal 12.0")
+	_assert_true(reloaded_q3.get_state().document_states.has("RFM-1938-IND-019"), "reloaded Q3 IND-019")
+
+	_advance_quarter_quick(reloaded_q3)
+	reloaded_q3.apply_stamp("RFM-1938-IND-019", SimConst.STAMP_APPROVE, {})
+	reloaded_q3.apply_stamp("RFM-1938-BER-014", SimConst.STAMP_APPROVE, {})
+	reloaded_q3.apply_stamp("RFM-1938-RAL-018", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(reloaded_q3, "CHESS_DIETRICH", "ASK_BILL_LEGALITY")
+
+	_assert_true(bool(reloaded_q3.advance_to_next_quarter().get("ok", false)), "Q3->Q4 ok")
+	var st4 := reloaded_q3.get_state()
+	_assert_eq(st4.quarter_index, 4, "quarter_index is 4")
+	_assert_eq(st4.season_key, SimConst.SEASON_WINTER, "Q4 season WINTER")
+	_assert_approx(st4.quarter_special_levy_b, 2.5, 0.001, "Q4 special levy 2.5B")
+	_assert_true(st4.desk_gifts.has("LINDNER_CIGAR_BOX"), "Q4 spawns LINDNER_CIGAR_BOX gift")
+
+	var saved_q4: String = JSON.stringify(reloaded_q3.save_state_dict())
+	var reloaded_q4 := SessionScript.new()
+	reloaded_q4.load_state_dict(JSON.parse_string(saved_q4) as Dictionary)
+	_assert_eq(reloaded_q4.get_state().quarter_index, 4, "reloaded Q4 index")
+	_assert_approx(reloaded_q4.get_state().quarter_special_levy_b, 2.5, 0.001, "reloaded Q4 special levy")
+	_assert_true(reloaded_q4.get_state().desk_gifts.has("LINDNER_CIGAR_BOX"), "reloaded Q4 gift")
+
+
+func _test_stage6_q3_ral018_dual_evidence_paths() -> void:
+	var s_card := SessionScript.new(SimConst.Q3_DATA_PATH)
+	_advance_quarter_quick(s_card)
+	s_card.unlock_drawer_item("ITEM_PRICE_INDEX_1936")
+	s_card.get_state().flags["flag_has_price_index_1936"] = true
+	var cmp_card: Dictionary = s_card.red_pencil_compare("RFM-1938-RAL-018", "marshalling_surcharge", "ITEM_PRICE_INDEX_1936", "coal_freight_rule")
+	_assert_true(bool(cmp_card.get("found_flaw", false)), "ITEM_PRICE_INDEX_1936 shortcut proves RAL-018")
+	_assert_eq(s_card.get_state().hidden_deputy_strain, 0, "shortcut avoids deputy strain")
+	var pros_card: Dictionary = s_card.apply_stamp("RFM-1938-RAL-018", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(pros_card.get("prosecute_outcome", "")), "KICKBACK_EXPOSED", "shortcut enables KICKBACK_EXPOSED")
+	_assert_true(bool(s_card.get_state().flags.get("flag_q3_ral_surcharge_exposed", false)), "flag_q3_ral_surcharge_exposed set")
+	_assert_eq(int(s_card.get_state().character_trust.get("dietrich", 0)), 1, "dietrich trust +1")
+
+	var s_audit := SessionScript.new(SimConst.Q3_DATA_PATH)
+	_advance_quarter_quick(s_audit)
+	var d_res: Dictionary = s_audit.call_phone("102", "DISPATCH_COAL_FREIGHT_AUDIT")
+	_assert_true(bool(d_res.get("ok", false)), "102 DISPATCH_COAL_FREIGHT_AUDIT ok")
+	_assert_eq(int(d_res.get("time_spent_min", 0)), 40, "audit costs 40 min")
+	_assert_true(s_audit.get_state().dynamic_archive_docs.has("RFM-1938-RAL-018-A"), "RAL-018-A delivered")
+	var cmp_audit: Dictionary = s_audit.red_pencil_compare("RFM-1938-RAL-018", "marshalling_surcharge", "RFM-1938-RAL-018-A", "audit_record")
+	_assert_true(bool(cmp_audit.get("found_flaw", false)), "RAL-018-A proves RAL-018")
+	var red_res: Dictionary = s_audit.apply_stamp("RFM-1938-RAL-018", SimConst.STAMP_REDUCE, {"reduce_amount_b": 2.4})
+	_assert_approx(float(red_res.get("allocated_b", 0.0)), 10.0, 0.001, "RAL-018 reduced to 10.0B")
+	_assert_approx(float(s_audit.get_state().faction_s.get(SimConst.FACTION_BANK, 0.0)), 0.2, 0.001, "bank shelter +0.2 on proven cut")
+
+
+func _test_stage6_q3_ind019_gift_vs_protest_telegram() -> void:
+	var s_app := SessionScript.new(SimConst.Q3_DATA_PATH)
+	_advance_quarter_quick(s_app)
+	s_app.apply_stamp("RFM-1938-IND-019", SimConst.STAMP_APPROVE, {})
+	_assert_true(bool(s_app.get_state().flags.get("flag_q3_ind_westwall_full_approved", false)), "IND-019 full approve flag set")
+	_assert_approx(float(s_app.get_state().faction_s.get(SimConst.FACTION_INDUSTRY, 0.0)), 0.3, 0.001, "IND-019 approve gives LINDNER shelter +0.3")
+	s_app.apply_stamp("RFM-1938-BER-014", SimConst.STAMP_APPROVE, {})
+	s_app.apply_stamp("RFM-1938-RAL-018", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(s_app, "CHESS_DIETRICH", "KEEP_BOOKS_BALANCED")
+	s_app.advance_to_next_quarter()
+	_assert_true(s_app.get_state().desk_gifts.has("LINDNER_CIGAR_BOX"), "Q4 receives LINDNER_CIGAR_BOX")
+	var stash_res: Dictionary = s_app.take_desk_gift_to_drawer("LINDNER_CIGAR_BOX")
+	_assert_true(bool(stash_res.get("ok", false)), "take_desk_gift_to_drawer ok")
+	_assert_eq(str((s_app.get_state().desk_gifts["LINDNER_CIGAR_BOX"] as Dictionary).get("status", "")), "IN_DRAWER", "gift status IN_DRAWER")
+	_assert_true(s_app.get_state().drawer_items.has("LINDNER_CIGAR_BOX"), "gift moved into drawer_items")
+
+	var s_cut := SessionScript.new(SimConst.Q3_DATA_PATH)
+	_advance_quarter_quick(s_cut)
+	s_cut.apply_stamp("RFM-1938-IND-019", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	_assert_true(bool(s_cut.get_state().flags.get("flag_q3_ind_westwall_cut", false)), "IND-019 cut flag set")
+	_assert_approx(float(s_cut.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0)), 0.5, 0.001, "IND-019 cut raises LINDNER hostility +0.5")
+	s_cut.apply_stamp("RFM-1938-BER-014", SimConst.STAMP_APPROVE, {})
+	s_cut.apply_stamp("RFM-1938-RAL-018", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(s_cut, "CHESS_DIETRICH", "KEEP_BOOKS_BALANCED")
+	s_cut.advance_to_next_quarter()
+	_assert_false(s_cut.get_state().desk_gifts.has("LINDNER_CIGAR_BOX"), "no gift box when IND-019 cut")
+
+
+func _test_stage6_q3_night_conditional_schmidt_and_martin_strain() -> void:
+	var s_no_card := SessionScript.new(SimConst.Q3_DATA_PATH)
+	_advance_quarter_quick(s_no_card)
+	s_no_card.apply_stamp("RFM-1938-IND-019", SimConst.STAMP_APPROVE, {})
+	s_no_card.apply_stamp("RFM-1938-BER-014", SimConst.STAMP_APPROVE, {})
+	s_no_card.apply_stamp("RFM-1938-RAL-018", SimConst.STAMP_APPROVE, {})
+	s_no_card.stop_at_1800()
+	s_no_card.apply_settlement_poison(22.4, 0.0, 0.0)
+	s_no_card.finalize_ledger_settlement()
+	var choices_a: Array = s_no_card.get_available_night_choices()
+	_assert_eq(choices_a.size(), 3, "Schmidt Q3 shown when card missing")
+	_assert_eq(s_no_card.get_night_branch_key_for_choice("TAVERN_SCHMIDT_Q3"), "if_clean", "Schmidt Q3 clean branch")
+	_assert_eq(s_no_card.get_night_branch_key_for_choice("BEERHALL_MARTIN"), "if_unstrained", "Martin unstrained branch")
+	var r_sch: Dictionary = s_no_card.commit_night_dialogue_choice("TAVERN_SCHMIDT_Q3", "ASK_1936_INDEX_Q3")
+	_assert_true(bool(r_sch.get("ok", false)), "Schmidt Q3 commit ok")
+	_assert_true(bool(s_no_card.get_state().flags.get("flag_has_price_index_1936", false)), "Schmidt Q3 grants flag_has_price_index_1936")
+	_assert_true(s_no_card.get_state().drawer_items.has("ITEM_PRICE_INDEX_1936"), "Schmidt Q3 grants ITEM_PRICE_INDEX_1936")
+	_assert_eq(int(s_no_card.get_state().character_trust.get("schmidt", 0)), 1, "schmidt trust +1")
+
+	var s_has_card := SessionScript.new(SimConst.Q3_DATA_PATH)
+	_advance_quarter_quick(s_has_card)
+	s_has_card.get_state().flags["flag_has_price_index_1936"] = true
+	s_has_card.get_state().hidden_deputy_strain = 1
+	s_has_card.apply_stamp("RFM-1938-IND-019", SimConst.STAMP_APPROVE, {})
+	s_has_card.apply_stamp("RFM-1938-BER-014", SimConst.STAMP_APPROVE, {})
+	s_has_card.apply_stamp("RFM-1938-RAL-018", SimConst.STAMP_APPROVE, {})
+	s_has_card.stop_at_1800()
+	s_has_card.apply_settlement_poison(22.4, 0.0, 0.0)
+	s_has_card.finalize_ledger_settlement()
+	var choices_b: Array = s_has_card.get_available_night_choices()
+	_assert_eq(choices_b.size(), 2, "Schmidt Q3 hidden when card already owned")
+	_assert_eq(s_has_card.get_night_branch_key_for_choice("BEERHALL_MARTIN"), "if_strained", "Martin strained branch")
+	s_has_card.commit_night_dialogue_choice("BEERHALL_MARTIN", "PRAISE_INDEX_TABS")
+	_assert_eq(int(s_has_card.get_state().character_trust.get("martin", 0)), 0, "strained Martin does not gain trust")
+
+
+func _test_stage6_q4_special_levy_winter_and_winkler_four_states() -> void:
+	var s1 := SessionScript.new(SimConst.Q4_DATA_PATH)
+	_advance_quarter_quick(s1)
+	_assert_approx(EconomyScript.get_season_coeff(s1.get_state().season_key), 1.5, 0.001, "Q4 winter coeff is 1.5")
+	_assert_approx(s1.get_state().quarter_special_levy_b, 2.5, 0.001, "Q4 special levy inflow 2.5B")
+	_assert_eq(s1.get_state().quarter_special_levy_label, "十一月特別財產罰款首期歲入", "Q4 special levy label exact")
+	var app_res: Dictionary = s1.apply_stamp("RFM-1938-BER-023", SimConst.STAMP_APPROVE, {})
+	_assert_approx(float(app_res.get("allocated_b", 0.0)), 1.2, 0.001, "Winkler approve allocates 1.2B")
+	_assert_true(bool(s1.get_state().flags.get("flag_q4_winkler_protected", false)), "Winkler approve sets protected")
+	_assert_approx(s1.get_state().audit_cracks, 6.0, 0.001, "Winkler approve adds 6.0 cracks")
+	_assert_approx(float(s1.get_state().faction_w.get(SimConst.FACTION_BANK, 0.0)), 0.2, 0.001, "Winkler approve adds bank W 0.2")
+	_assert_approx(s1.get_state().cash_rm, 11.0 + 6.5 + 2.5 - 1.2, 0.001, "Q4 cash includes special levy")
+
+	var s2 := SessionScript.new(SimConst.Q4_DATA_PATH)
+	_advance_quarter_quick(s2)
+	var gp_res: Dictionary = s2.apply_stamp("RFM-1938-BER-023", SimConst.STAMP_GREY_PEN, {})
+	_assert_approx(float(gp_res.get("allocated_b", 0.0)), 1.2, 0.001, "Winkler grey pen allocates 1.2B")
+	_assert_true(bool(s2.get_state().flags.get("flag_q4_winkler_grey_pen", false)), "Winkler grey pen flag")
+	_assert_true(s2.get_state().ever_falsified_ledger, "Winkler grey pen sets ever_falsified_ledger")
+	_assert_approx(s2.get_state().audit_cracks, SimConst.GREY_PEN_AUDIT_PENALTY, 0.001, "Winkler grey pen crack penalty")
+
+	var s3 := SessionScript.new(SimConst.Q4_DATA_PATH)
+	_advance_quarter_quick(s3)
+	var rej_res: Dictionary = s3.apply_stamp("RFM-1938-BER-023", SimConst.STAMP_REJECT, {})
+	_assert_approx(float(rej_res.get("allocated_b", 0.0)), 0.0, 0.001, "Winkler reject allocates 0")
+	_assert_true(bool(s3.get_state().flags.get("flag_q4_winkler_rejected", false)), "Winkler reject flag")
+	_assert_approx(s3.get_state().audit_cracks, 0.0, 0.001, "Winkler reject zero cracks")
+
+	var s4 := SessionScript.new(SimConst.Q4_DATA_PATH)
+	_advance_quarter_quick(s4)
+	s4.pull_archive_doc("RFM-1938-BER-001")
+	var cmp_w: Dictionary = s4.red_pencil_compare("RFM-1938-BER-023", "reallocation_claim", "RFM-1938-BER-001", "dedicated_fund_rule")
+	_assert_true(bool(cmp_w.get("found_flaw", false)), "BER-001 proves Winkler rule violation")
+	var pros_w: Dictionary = s4.apply_stamp("RFM-1938-BER-023", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(pros_w.get("prosecute_outcome", "")), "KICKBACK_EXPOSED", "Winkler prosecute with evidence succeeds")
+	_assert_true(bool(s4.get_state().flags.get("flag_q4_winkler_prosecuted", false)), "Winkler prosecuted flag")
+	_assert_eq(int(s4.get_state().character_trust.get("dietrich", 0)), 1, "Winkler prosecute dietrich trust +1")
+	_assert_approx(float(s4.get_state().faction_s.get(SimConst.FACTION_BANK, 0.0)), 0.4, 0.001, "Winkler prosecute bank shelter +0.4")
+	s4.apply_stamp("RFM-1938-WAR-021", SimConst.STAMP_REDUCE, {"reduce_amount_b": 4.0})
+	_assert_approx(float(s4.get_state().faction_w.get(SimConst.FACTION_MILITARY, 0.0)), 0.5, 0.001, "cutting WAR-021 adds WALTER W 0.5")
+
+
+func _test_stage6_q4_night_winter_coal_voucher_and_meyer() -> void:
+	var s_no_gift := SessionScript.new(SimConst.Q4_DATA_PATH)
+	_advance_quarter_quick(s_no_gift)
+	s_no_gift.apply_stamp("RFM-1938-BER-023", SimConst.STAMP_REJECT, {})
+	s_no_gift.apply_stamp("RFM-1938-WAR-021", SimConst.STAMP_APPROVE, {})
+	s_no_gift.stop_at_1800()
+	s_no_gift.apply_settlement_poison(12.0, 0.0, 0.0)
+	s_no_gift.finalize_ledger_settlement()
+	var home_opts: Array = s_no_gift.get_night_choice_data("HOME_WINTER_COAL").get("round2_options", [])
+	_assert_false(s_no_gift.is_night_option_available(home_opts[2] as Dictionary), "voucher option hidden without cigar box")
+	var pre_cash: float = s_no_gift.get_state().family_cash
+	var r_buy: Dictionary = s_no_gift.commit_night_dialogue_choice("HOME_WINTER_COAL", "BUY_BLACK_COAL")
+	_assert_true(bool(r_buy.get("ok", false)), "BUY_BLACK_COAL ok")
+	_assert_approx(s_no_gift.get_state().family_cash, pre_cash - 320.0, 0.001, "BUY_BLACK_COAL deducts 320 RM")
+
+	var s_gift := SessionScript.new(SimConst.Q4_DATA_PATH)
+	s_gift.get_state().desk_gifts["LINDNER_CIGAR_BOX"] = {"status": "ON_DESK", "voucher_used": false}
+	_advance_quarter_quick(s_gift)
+	s_gift.apply_stamp("RFM-1938-BER-023", SimConst.STAMP_REJECT, {})
+	s_gift.apply_stamp("RFM-1938-WAR-021", SimConst.STAMP_APPROVE, {})
+	s_gift.stop_at_1800()
+	s_gift.apply_settlement_poison(12.0, 0.0, 0.0)
+	s_gift.finalize_ledger_settlement()
+	var r_v: Dictionary = s_gift.commit_night_dialogue_choice("HOME_WINTER_COAL", "USE_LINDNER_VOUCHER")
+	_assert_true(bool(r_v.get("ok", false)), "USE_LINDNER_VOUCHER ok")
+	_assert_true(bool(s_gift.get_state().flags.get("flag_used_lindner_coal_voucher", false)), "flag_used_lindner_coal_voucher set")
+	_assert_true(bool(s_gift.get_state().flags.get("TRIG_ACT1_LINDNER_FAVOR", false)), "TRIG_ACT1_LINDNER_FAVOR set")
+	_assert_true(bool((s_gift.get_state().desk_gifts["LINDNER_CIGAR_BOX"] as Dictionary).get("voucher_used", false)), "voucher_used true")
+
+	var s_meyer := SessionScript.new(SimConst.Q4_DATA_PATH)
+	_advance_quarter_quick(s_meyer)
+	s_meyer.apply_stamp("RFM-1938-BER-023", SimConst.STAMP_REJECT, {})
+	s_meyer.apply_stamp("RFM-1938-WAR-021", SimConst.STAMP_APPROVE, {})
+	s_meyer.stop_at_1800()
+	s_meyer.apply_settlement_poison(12.0, 0.0, 0.0)
+	s_meyer.finalize_ledger_settlement()
+	var r_m: Dictionary = s_meyer.commit_night_dialogue_choice("PRESS_TAVERN_MEYER", "READ_DELETED_PROOF")
+	_assert_true(bool(r_m.get("ok", false)), "PRESS_TAVERN_MEYER ok")
+	_assert_true(bool(s_meyer.get_state().flags.get("FLAG_MEYER_TRUST_SEED", false)), "FLAG_MEYER_TRUST_SEED set")
+	_assert_eq(int(s_meyer.get_state().character_trust.get("meyer", 0)), 1, "meyer trust +1")

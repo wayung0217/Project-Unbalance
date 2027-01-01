@@ -33,3 +33,4 @@
 | `CHAR_FAC_WALTER` | 弗里德里希・馮・瓦爾特 | 瓦爾特將軍 | 軍需總監 |
 | `CHAR_FAC_WOLF` | 萊因哈德・沃爾夫 | 沃爾夫 | 經濟總局代表 |
 | `CHAR_PRESS_MEYER` | 西奧多・梅耶 | 梅耶 | 報社校對 |
+| `CHAR_CLERK_WINKLER` | 格哈德・溫克勒 | 溫克勒 | 市政財務科員 |

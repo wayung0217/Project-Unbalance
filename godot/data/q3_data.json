@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.3",
+  "quarter_id": "Q3",
+  "quarter_index": 3,
+  "act_index": 1,
+  "season_key": "SUMMER",
+  "season_label": "盛夏",
+  "period_title": "1938 第 3 季　盛夏・西部築城搶建與民用型鋼配額緊縮",
+  "base_tax_b": 15.0,
+  "base_voluntary_bond_b": 11.0,
+  "deputy_audit_config": {
+    "choice_id": "DISPATCH_COAL_FREIGHT_AUDIT",
+    "target_doc_id": "RFM-1938-RAL-018",
+    "copy_doc_id": "RFM-1938-RAL-018-A",
+    "late_flag_id": "FLAG_KRAUSE_LATE_2",
+    "phone_note": "馬丁查回運費覆核科樞紐站調車費底冊抄件",
+    "memo_text": "馬丁帶回運費覆核科抄件 RFM-1938-RAL-018-A：樞紐站編組作業已內含於煤運基礎運價，專項編組調車費屬重複列帳。",
+    "late_receipt_fmt": "%s密查抄件 %s 已送入卷宗櫃與案頭",
+    "normal_receipt_fmt": "馬丁已完成運費覆核科密查，抄件 %s 已送入卷宗櫃與案頭",
+    "evidence_field_a": "marshalling_surcharge",
+    "evidence_field_b": "audit_record",
+    "item_shortcut": {
+      "item_id": "ITEM_PRICE_INDEX_1936",
+      "field_a": "marshalling_surcharge",
+      "field_b": "coal_freight_rule"
+    },
+    "evidence_summary": "核對確認哈姆、馬格德堡、奧珀倫等樞紐站之編組作業已內含於煤運基礎運價，另列專項編組調車費屬重複列帳，合計虛增 2.4 億馬克，核減後本案應撥 10.0 億馬克。",
+    "kickback_flag_id": "flag_q3_ral_surcharge_exposed",
+    "kickback_trust_delta": 1,
+    "kickback_auditor_s_delta": 0.4,
+    "kickback_hostility_w_delta": 0.0,
+    "hostility_faction_id": "",
+    "baseline_ref_id": "ITEM_PRICE_INDEX_1936",
+    "baseline_field_a": "marshalling_surcharge",
+    "baseline_field_b": "coal_freight_rule",
+    "baseline_is_proven": true,
+    "uninspected_approve_flag_id": "flag_q3_ral_uninspected_approved"
+  },
+  "narrative_dir": "res://data/narrative/q3",
+  "narrative_files": [
+    "res://data/narrative/q3/02_morning_paper.json",
+    "res://data/narrative/q3/03_budget_hints.json",
+    "res://data/narrative/q3/04_dossiers_and_archives.json",
+    "res://data/narrative/q3/05_phone_dialogues.json",
+    "res://data/narrative/q3/06_berlin_night.json",
+    "res://data/narrative/q3/07_office_items_and_resume.json"
+  ]
+}

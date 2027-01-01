@@ -1,0 +1,130 @@
+{
+  "berlin_night_choices": [
+    {
+      "choice_id": "HOME_WINTER_COAL",
+      "title": "回家・冬煤抉擇（克拉拉）",
+      "body": "凍雨打在公寓窗玻璃上，剛滿 12 歲的盧卡斯裹著舊毛毯坐在冷透的爐邊。",
+      "background_art_id": "BG-HOME-DINNER",
+      "preview_portrait_art_id": "PORTRAIT-KLARA",
+      "preview_portrait_variant": "klara",
+      "round1_dynamic": {
+        "if_q3_coal_cut": {
+          "speaker_name": "克拉拉",
+          "speaker_role": "妻子",
+          "portrait_art_id": "PORTRAIT-KLARA",
+          "portrait_variant": "klara",
+          "text": "回來了？爐子裡的煤快燒盡了，配售站下午只肯給半筐碎煤。剛滿 12 歲的盧卡斯剛咳停睡下。我白天經過夏洛滕堡，看見斯特恩醫師家的診所櫥窗已經釘上木板，門口貼著拍賣條。"
+        },
+        "if_q3_coal_approved": {
+          "speaker_name": "克拉拉",
+          "speaker_role": "妻子",
+          "portrait_art_id": "PORTRAIT-KLARA",
+          "portrait_variant": "klara",
+          "text": "回來了？今天零下八度，這季家裡買煤和過冬菜一共花了兩千一百多馬克，配售站也開始限量登記了。對了，我下午去夏洛滕堡教琴，經過斯特恩醫師家，診所櫥窗全釘上木板貼了拍賣條。"
+        }
+      },
+      "round2_options": [
+        {
+          "option_id": "BUY_BLACK_COAL",
+          "label": "我兜裡還有 320 馬克現金，明早繞去煤棧買幾袋加價好煤，別讓盧卡斯凍著。",
+          "replies": [
+            {
+              "speaker_name": "克拉拉",
+              "speaker_role": "妻子",
+              "portrait_art_id": "PORTRAIT-KLARA",
+              "portrait_variant": "klara",
+              "text": "你把私房錢全掏出來了……好，明早我跟你一起去拉，總算能把這陣寒流撐過去。"
+            }
+          ],
+          "memo": "掏出 320 馬克現金買了幾袋加價好煤，盧卡斯終於能睡個暖覺。",
+          "flags": ["flag_q4_bought_black_coal"],
+          "family_cash_delta": -320.0,
+          "trust_deltas": {"klara": 1}
+        },
+        {
+          "option_id": "ENDURE_COLD",
+          "label": "月底還要留錢付學費和房租，先多蓋兩床舊毛毯扛一扛，等下個月配額下來再說。",
+          "replies": [
+            {
+              "speaker_name": "克拉拉",
+              "speaker_role": "妻子",
+              "portrait_art_id": "PORTRAIT-KLARA",
+              "portrait_variant": "klara",
+              "text": "（把披肩拉緊，沒再說話）好，我去把盧卡斯房門縫塞上舊報紙。"
+            }
+          ],
+          "memo": "守住了月底學費與房租，克拉拉把舊報紙塞進盧卡斯房門縫擋風。",
+          "flags": ["flag_q4_endured_cold"],
+          "trust_deltas": {}
+        },
+        {
+          "option_id": "USE_LINDNER_VOUCHER",
+          "label": "別花現金買黑市煤了。林德納早上送來的雪茄盒底下夾著一張 5 噸煙煤提貨券，明早我拿去領。",
+          "require_desk_gift": "LINDNER_CIGAR_BOX",
+          "mark_gift_voucher_used": "LINDNER_CIGAR_BOX",
+          "replies": [
+            {
+              "speaker_name": "克拉拉",
+              "speaker_role": "妻子",
+              "portrait_art_id": "PORTRAIT-KLARA",
+              "portrait_variant": "klara",
+              "text": "林德納？四年計畫署那位處長？……這五噸煤收下去，他下回遞單子來你怎麼回絕？算了，先讓孩子屋裡暖起來吧。"
+            }
+          ],
+          "memo": "動用了林德納雪茄木盒底層的 5 噸煙煤提貨券，克拉拉擔憂這筆人情債不好還。",
+          "flags": ["flag_used_lindner_coal_voucher", "TRIG_ACT1_LINDNER_FAVOR"],
+          "trust_deltas": {}
+        }
+      ]
+    },
+    {
+      "choice_id": "PRESS_TAVERN_MEYER",
+      "title": "報社後巷酒館・梅耶",
+      "body": "印刷機在牆外低鳴，《柏林日報》校對西奧多・梅耶把一份油墨未乾的長條紙摺在袖口裡。",
+      "background_art_id": "BG-PRESS-TAVERN",
+      "preview_portrait_art_id": "PORTRAIT-MEYER",
+      "preview_portrait_variant": "meyer",
+      "round1_opening": {
+        "speaker_name": "梅耶",
+        "speaker_role": "柏林日報校對",
+        "portrait_art_id": "PORTRAIT-MEYER",
+        "portrait_variant": "meyer",
+        "text": "韋伯主計長？我在《柏林日報》排字房當校對，叫西奧多・梅耶，常在收發處拿你們部裡的公報清樣。坐嗎？剛撤下來一張明早不准見報的統計局廢校樣，我覺得管總帳的人該看一眼。"
+      },
+      "round2_options": [
+        {
+          "option_id": "READ_DELETED_PROOF",
+          "label": "撤下來的統計局校樣？上頭改了哪幾欄數字？",
+          "replies": [
+            {
+              "speaker_name": "梅耶",
+              "speaker_role": "柏林日報校對",
+              "portrait_art_id": "PORTRAIT-MEYER",
+              "portrait_variant": "meyer",
+              "text": "（展開油墨未乾的長條紙）「沒改單價，更省事——經濟部直接把市面斷貨的進口黃油、豬油跟精肉從物價指數權重籃裡刪掉了，換成馬鈴薯跟燕麥。明早報紙照樣印『物價指數平穩』。」"
+            }
+          ],
+          "memo": "梅耶展示了遭撤稿的統計局廢校樣：權重籃刪去斷貨油肉，換成馬鈴薯與燕麥。",
+          "flags": ["FLAG_MEYER_TRUST_SEED"],
+          "trust_deltas": {"meyer": 1}
+        },
+        {
+          "option_id": "DECLINE_CENSORED_PROOF",
+          "label": "報社撤稿是宣傳部的事，我一個財政部文官看這個不合規矩。",
+          "replies": [
+            {
+              "speaker_name": "梅耶",
+              "speaker_role": "柏林日報校對",
+              "portrait_art_id": "PORTRAIT-MEYER",
+              "portrait_variant": "meyer",
+              "text": "「放心，我不會把這張廢紙塞進你口袋。我只是想記住，這棟城裡還有人知道實際菜價跟公報上的指數差了多少。下次有空再喝。」"
+            }
+          ],
+          "memo": "未收下廢校樣，但梅耶仍記住了你的名字與這場短暫的對坐。",
+          "flags": ["FLAG_MEYER_TRUST_SEED"],
+          "trust_deltas": {"meyer": 1}
+        }
+      ]
+    }
+  ]
+}

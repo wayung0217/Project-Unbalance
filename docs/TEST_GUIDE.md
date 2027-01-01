@@ -157,6 +157,16 @@
 - `31_q2_night_tavern_schmidt.png`：Q2《柏林之夜》後巷小酒館場景與施密特炭筆立繪
 - `32_q2_night_hospital_lehmann.png`：Q2《柏林之夜》市立醫院門診外走廊與萊曼醫師炭筆立繪
 - `33_q2_drawer_price_index.png`：Q2 桌下木抽屜解鎖《1936 帝國基準物價手抄索引卡》圖示與詳情
+- `34_q3_morning_paper.png`：Q3《柏林晨報》頭條與西部築城型鋼配額簡訊
+- `35_q3_price_index_red_pencil.png`：Q3 抽屜物價索引卡攤上案頭與 `RAL-018`（12.4 億）紅筆正交比對連線
+- `36_q3_night_chess_dietrich.png`：Q3《柏林之夜》波茨坦棋社與迪特里希對弈
+- `37_q3_night_beerhall_martin.png`：Q3《柏林之夜》街角啤酒館與馬丁對飲
+- `38_q4_morning_paper.png`：Q4《柏林晨報》蘇台德接收與特別財產贖罪金公報
+- `39_q4_desk_lindner_gift.png`：Q4 低頭桌面右側林德納雪茄木盒（含微露煙煤券角）
+- `40_q4_winkler_red_pencil.png`：Q4 溫克勒案 `BER-023`（1.2 億）與 `BER-001` 專款專用紅筆比對
+- `41_q4_ledger_special_levy.png`：Q4 總帳左頁無聲列出「十一月特別財產罰款首期歲入 +2.5」
+- `42_q4_night_winter_coal_3opts.png`：Q4《柏林之夜》回家冬煤三態抉擇（含條件顯示林德納煙煤券）
+- `43_q4_night_meyer_tavern.png`：Q4《柏林之夜》報社後巷酒館與梅耶炭筆立繪
 
 ---
 
@@ -165,4 +175,4 @@
 每次推送到 `main` 或 `stage-**` 分支時，雲端機器會自動依序執行：
 
 1. **紅線靜態掃描**（上述第 一 大項全部規則）。
-2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 42 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。
+2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 48 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。

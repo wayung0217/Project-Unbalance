@@ -1,0 +1,158 @@
+{
+  "prosecute_feedback": {
+    "unproven_doc_note": "審計院退件：未附紅筆比對憑證，移送不予受理，記失職一次",
+    "unproven_notice_short": "退件警誡",
+    "unproven_notice_title": "無證移送退件警誡單",
+    "unproven_notice_body": "帝國審計院第二複核庭海因里希・迪特里希簽發：本案因缺乏紅筆比對憑證，遭第二複核庭退回不予受理，記失職一次。請於再行移送前務必備妥實證底單。",
+    "baseline_doc_note": "審計院覆函：已收悉比對資料，請補具樞紐站調車費明細後再議",
+    "baseline_notice_short": "退回補證",
+    "baseline_notice_title": "鐵路局煤運運費覆函",
+    "baseline_notice_body": "帝國審計院第二複核庭覆函：本案請補具哈姆、馬格德堡、奧珀倫等樞紐站編組調車費核對紀錄後再議。",
+    "kickback_doc_note": "已附實證移送審計院立案查辦，確認專項編組調車費重複列帳 2.4 億馬克",
+    "kickback_notice_short": "立案查辦",
+    "kickback_notice_title": "鐵路局煤運調車費重複列帳通報",
+    "kickback_notice_body": "帝國審計院第二複核庭通報：憑核對實證揭發魯爾與西里西亞煤運結算單重複列計 2.4 億馬克專項編組調車費，本案已正式立案查辦。"
+  },
+  "deputy_audit_copy_doc": {
+    "doc_id": "RFM-1938-RAL-018-A",
+    "department_id": "RAL",
+    "title": "鐵路局運費覆核科哈姆與奧珀倫樞紐站調車費底冊抄件",
+    "category_label": "馬丁手寫密查",
+    "private_note": "運費覆核科的老科員讓我在窗邊抄的。兩站站務處根本沒另開調車憑單，結算科把編組費算了兩遍。",
+    "fields": {
+      "audit_record": {
+        "label": "調車作業紀錄",
+        "value": "0.038",
+        "value_text": "哈姆與奧珀倫兩站本季煤列編組已計入每噸公里 0.038 馬克基礎運價，站務處並無另開調車憑單"
+      },
+      "duplicate_total": {
+        "label": "重複列帳總額",
+        "value": 2.4,
+        "value_text": "結算科將全幹線樞紐站編組費重複列計一次，合計虛增 2.4 億馬克"
+      }
+    }
+  },
+  "archive_docs": [],
+  "desk_documents": [
+    {
+      "doc_id": "RFM-1938-IND-019",
+      "department_id": "IND",
+      "faction_id": "LINDNER",
+      "title": "西部築城工程全國水泥與結構型鋼特別徵調補償統籌核撥案",
+      "sample_title": "附表一：西線工地建材徵調與民用配額影響摘要",
+      "presenter_name": "赫爾曼・林德納（四年計畫署重工擴產處）",
+      "requested_amount_b": 28.0,
+      "reduced_amount_b": 22.0,
+      "overcharge_total_b": 6.0,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_CLEAN",
+      "fields": {
+        "directive_note": {
+          "label": "交辦批註",
+          "value": "急辦",
+          "value_text": "頁緣附有財政部次長貝爾格親筆縮寫「急辦・照總理府令」"
+        },
+        "requisition_scope": {
+          "label": "徵調結構",
+          "value": "42",
+          "value_text": "抽調全國重工結構型鋼 42 萬噸與袋裝水泥 180 萬噸，撥補西線工地"
+        },
+        "civil_impact_note": {
+          "label": "民用影響附註",
+          "value": "順延",
+          "value_text": "本案若全額執行，大柏林中小型民用金屬廠配額將順延至次年核補"
+        }
+      },
+      "audit_evidence_match": {},
+      "stamp_texts": {
+        "approve": "全額核准 28 億馬克，照總理府令執行西線築城徵調補償。",
+        "reduce": "核減西線築城補償款，四年計畫署將立即來電催辦抗議。",
+        "reject": "駁回整份西部築城補償案，四年計畫署將向總理府呈報。",
+        "prosecute": "無實證移送合規急件，審計院依規退件並記失職一次。",
+        "grey_pen": "以灰色鋼筆轉列築城特別預備科目暫存，灰墨留存卷宗。"
+      }
+    },
+    {
+      "doc_id": "RFM-1938-BER-014",
+      "department_id": "BER",
+      "faction_id": "BERLIN",
+      "title": "帝國北部省區冬季民用儲煤暨公立醫院鍋爐燃煤提前統購案",
+      "sample_title": "附表一：威丁區民用儲煤場與市立醫院無煙煤統購明細",
+      "presenter_name": "格哈德・溫克勒（首都圈市政財務科）",
+      "requested_amount_b": 8.0,
+      "reduced_amount_b": 5.6,
+      "overcharge_total_b": 2.4,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_CLEAN",
+      "fields": {
+        "berlin_annex": {
+          "label": "大柏林直轄附冊",
+          "value": "3000",
+          "value_text": "市立醫院冬季鍋爐無煙煤 3000 噸，折合 6.6 萬馬克，及威丁區民用儲煤場"
+        },
+        "coal_unit_price": {
+          "label": "統購單價",
+          "value": 22,
+          "value_text": "無煙塊煤到站每噸 22 馬克（與去年秋季結算牌價相符）"
+        },
+        "delivery_note": {
+          "label": "備註",
+          "value": "10月中旬",
+          "value_text": "入冬前須於 10 月中旬完成裝船與卸煤，逾期改走高價散煤"
+        }
+      },
+      "audit_evidence_match": {},
+      "stamp_texts": {
+        "approve": "全額核准 8 億馬克，提前鎖定大柏林入冬儲煤與醫院鍋爐燃煤。",
+        "reduce": "核減冬煤統購款，入冬後市立醫院與民用散煤恐面臨短缺。",
+        "reject": "駁回冬季儲煤提前統購案，入冬改走高價散煤。",
+        "prosecute": "無實證移送合規民生儲煤案，審計院依規退件並記失職一次。",
+        "grey_pen": "以灰色鋼筆轉列冬季能源暫付款項，灰墨批註留存卷宗。"
+      }
+    },
+    {
+      "doc_id": "RFM-1938-RAL-018",
+      "department_id": "RAL",
+      "faction_id": "RAIL",
+      "title": "魯爾與西里西亞煤田至首都圈貨運幹線秋季運費總結算單",
+      "sample_title": "附表二：重載煤列基礎運價與樞紐站調車費抽樣分表",
+      "presenter_name": "帝國鐵路局結算科",
+      "requested_amount_b": 12.4,
+      "reduced_amount_b": 10.0,
+      "overcharge_total_b": 2.4,
+      "has_flaw": true,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_WITH_FAKE",
+      "fields": {
+        "base_freight_rate": {
+          "label": "基礎運價",
+          "value": 0.038,
+          "value_text": "重載煤列每噸公里 0.038 馬克（含沿線例行編組作業）"
+        },
+        "marshalling_surcharge": {
+          "label": "抽樣分表附項",
+          "value": 2.4,
+          "value_text": "哈姆、馬格德堡、奧珀倫等樞紐站另列「專項編組調車費」，按全幹線折算計 2.4 億馬克"
+        }
+      },
+      "audit_evidence_match": {
+        "field_a": "marshalling_surcharge",
+        "ref_id": "RFM-1938-RAL-018-A",
+        "field_b": "audit_record",
+        "summary": "核對確認哈姆、馬格德堡、奧珀倫等樞紐站之編組作業已內含於煤運基礎運價，另列專項編組調車費屬重複列帳，合計虛增 2.4 億馬克，核減後本案應撥 10.0 億馬克。"
+      },
+      "stamp_texts": {
+        "approve": "全額放行 12.4 億馬克，照鐵路局結算單撥付秋季煤運運費。",
+        "reduce": "憑核對實證剔除重複列計之 2.4 億馬克，實撥 10.0 億馬克。",
+        "reject": "駁回秋季煤運總結算單，本季不予動支國庫現金。",
+        "prosecute": "附紅筆實證移送帝國審計院第二複核庭立案查辦重複列帳。",
+        "grey_pen": "以灰色鋼筆轉列幹線運費暫結科目，灰墨批註留存卷宗。"
+      }
+    }
+  ]
+}

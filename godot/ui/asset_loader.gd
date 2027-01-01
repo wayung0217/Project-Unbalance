@@ -9,6 +9,7 @@ const ASSET_PATHS: Dictionary = {
 	"ART-05": "res://assets/props/phone_and_cards.png",
 	"ART-06": "res://assets/props/stamps_tray_set.png",
 	"ITEM-PRICE-INDEX-1936": "res://assets/props/item_price_index_1936.png",
+	"PROP-DESK-GIFT-LINDNER": "res://assets/props/desk_gift_lindner.png",
 	"PORTRAIT-01": "res://assets/portraits/berg.png",
 	"PORTRAIT-02": "res://assets/portraits/martin.png",
 	"PORTRAIT-03": "res://assets/portraits/dietrich.png",
@@ -17,10 +18,14 @@ const ASSET_PATHS: Dictionary = {
 	"PORTRAIT-ERICH": "res://assets/portraits/erich.png",
 	"PORTRAIT-SCHMIDT": "res://assets/portraits/schmidt.png",
 	"PORTRAIT-LEHMANN": "res://assets/portraits/lehmann.png",
+	"PORTRAIT-MEYER": "res://assets/portraits/meyer.png",
 	"BG-HOME-DINNER": "res://assets/backgrounds/bg_home_dinner.png",
 	"BG-BECKER-CAFE": "res://assets/backgrounds/bg_becker_cafe.png",
 	"BG-ALLEY-TAVERN": "res://assets/backgrounds/bg_alley_tavern.png",
 	"BG-HOSPITAL-CLINIC": "res://assets/backgrounds/bg_hospital_clinic.png",
+	"BG-POTSDAM-CHESS": "res://assets/backgrounds/bg_potsdam_chess.png",
+	"BG-CORNER-BEERHALL": "res://assets/backgrounds/bg_corner_beerhall.png",
+	"BG-PRESS-TAVERN": "res://assets/backgrounds/bg_press_tavern.png",
 }
 
 

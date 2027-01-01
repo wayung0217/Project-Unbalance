@@ -45,6 +45,16 @@ EXPECTED_CAPTURES = [
     "31_q2_night_tavern_schmidt.png",
     "32_q2_night_hospital_lehmann.png",
     "33_q2_drawer_price_index.png",
+    "34_q3_morning_paper.png",
+    "35_q3_price_index_red_pencil.png",
+    "36_q3_night_chess_dietrich.png",
+    "37_q3_night_beerhall_martin.png",
+    "38_q4_morning_paper.png",
+    "39_q4_desk_lindner_gift.png",
+    "40_q4_winkler_red_pencil.png",
+    "41_q4_ledger_special_levy.png",
+    "42_q4_night_winter_coal_3opts.png",
+    "43_q4_night_meyer_tavern.png",
 ]
 
 
