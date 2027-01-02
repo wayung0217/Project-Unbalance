@@ -2104,9 +2104,6 @@ class PortraitSilhouette extends Control:
 			var is_uni: bool = (variant == "erich_uniform")
 			var skin_e := Color("#888076")
 			var skin_e_light := Color("#B5ACA0")
-			for h_i in range(8):
-				var hx: float = 10.0 + float(h_i) * 24.0
-				draw_line(Vector2(hx, 8.0), Vector2(hx - 20.0, 108.0), Color(0.24, 0.22, 0.20, 0.14), 1.3)
 			var coat := PackedVector2Array([
 				Vector2(cx - 78, bot),
 				Vector2(cx - 70, bot - 58),

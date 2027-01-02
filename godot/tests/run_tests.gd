@@ -3830,17 +3830,17 @@ func _test_stage8_3_5_budget_four_pillar_feedback() -> void:
 	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 15.0
 	(instance.find_child("BudgetSlider_BER", true, false) as HSlider).value = 10.0
 	instance.call("_update_budget_readout")
-	_assert_true((instance.find_child("ledger_budget_conseq_WAR", true, false) as Label).text.contains("陸軍總司令部將發函質詢"), "WAR live conseq text")
+	_assert_true((instance.find_child("ledger_budget_conseq_WAR", true, false) as Label).text.contains("低於軍方底線 30%"), "WAR live conseq text uses 30%")
 	_assert_true((instance.find_child("ledger_budget_conseq_IND", true, false) as Label).text.contains("0.5 億馬克"), "IND live conseq text")
 	var civ_conseq_txt: String = (instance.find_child("ledger_budget_conseq_CIV", true, false) as Label).text
 	_assert_true(civ_conseq_txt.contains("自家預估開銷") and civ_conseq_txt.contains("季薪 2500 馬克"), "CIV live conseq text includes salary anchor")
 	var res_conseq_txt: String = (instance.find_child("ledger_budget_conseq_RESERVE", true, false) as Label).text
-	_assert_true(res_conseq_txt.contains("逾兩成基準") and res_conseq_txt.contains("+1.0 億馬克"), "RESERVE live conseq text above 20% baseline")
+	_assert_true(res_conseq_txt.contains("逾 20% 基準") and res_conseq_txt.contains("+1.0 億馬克"), "RESERVE live conseq text above 20% baseline")
 	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 10.0
 	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 20.0
 	instance.call("_update_budget_readout")
 	var res_base_txt: String = (instance.find_child("ledger_budget_conseq_RESERVE", true, false) as Label).text
-	_assert_true(res_base_txt.contains("未逾兩成基準") and res_base_txt.contains("無額外機動儲備調撥"), "RESERVE live conseq text at 20% baseline")
+	_assert_true(res_base_txt.contains("未逾 20% 基準") and res_base_txt.contains("無額外機動儲備調撥"), "RESERVE live conseq text at 20% baseline")
 
 	root.remove_child(instance)
 	instance.free()
@@ -3937,7 +3937,7 @@ func _test_stage8_4_copy_polish_and_ui_sweep() -> void:
 	var eff_labels: Dictionary = instance.get("_budget_effect_labels") as Dictionary
 	_assert_eq((eff_labels["RAL"] as Label).text, "幹線運力與基建", "RAL right column at 20% sum")
 	_assert_eq((eff_labels["BER"] as Label).text, "市政日常與防空", "BER right column at 20% sum")
-	_assert_true((eff_labels["CIV"] as Label).text.contains("自家開銷"), "CIV right column uses 自家開銷")
+	_assert_true((eff_labels["CIV"] as Label).text.begins_with("自家開銷"), "CIV right column starts with 自家開銷 without duplicate ration")
 	var civ_conseq: String = (instance.find_child("ledger_budget_conseq_CIV", true, false) as Label).text
 	_assert_true(civ_conseq.contains("馬克，季薪"), "CIV conseq includes 馬克 unit on estimated family expense")
 	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 15.0

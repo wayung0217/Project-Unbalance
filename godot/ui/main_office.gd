@@ -927,6 +927,19 @@ func _rebuild_budget_rows() -> void:
 	_update_budget_readout()
 
 
+func _refresh_dossier_tab_styles() -> void:
+	if _dossier_doc_btns_box == null:
+		return
+	for ch in _dossier_doc_btns_box.get_children():
+		if ch is Button:
+			var btn := ch as Button
+			var is_curr: bool = (btn.text == _selected_doc_id)
+			if is_curr:
+				ThemeScript.apply_button_style(btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_HOVER, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 3, 12, 6, ThemeScript.BRASS_HOVER)
+			else:
+				ThemeScript.apply_button_style(btn, ThemeScript.FOLDER_KRAFT, ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 12, 6)
+
+
 func _rebuild_dossier_doc_buttons() -> void:
 	if _dossier_doc_btns_box == null:
 		return
@@ -940,6 +953,7 @@ func _rebuild_dossier_doc_buttons() -> void:
 		ThemeScript.apply_button_style(tab_btn, ThemeScript.FOLDER_KRAFT, ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 12, 6)
 		tab_btn.pressed.connect(func() -> void: open_desk_document(doc_id))
 		_dossier_doc_btns_box.add_child(tab_btn)
+	_refresh_dossier_tab_styles()
 
 
 func _rebuild_drawer_grid() -> void:
@@ -3293,6 +3307,7 @@ func _select_doc(doc_id: String) -> void:
 		var card: PaperCardScript = _open_cards[id]
 		if is_instance_valid(card):
 			card.set_selected(str(id) == doc_id)
+	_refresh_dossier_tab_styles()
 	_refresh_desk_treasury_strip()
 
 
@@ -4035,14 +4050,14 @@ func _update_budget_readout() -> void:
 	if _budget_effect_labels.has("RAL"):
 		(_budget_effect_labels["RAL"] as Label).text = ral_eff_txt
 	if _budget_effect_labels.has("CIV"):
-		(_budget_effect_labels["CIV"] as Label).text = "配給 %.0f%%　自家開銷 %.0f 馬克" % [est_ration * 100.0, est_fam_exp]
+		(_budget_effect_labels["CIV"] as Label).text = "自家開銷 %.0f 馬克" % est_fam_exp
 	if _budget_effect_labels.has("BER"):
 		(_budget_effect_labels["BER"] as Label).text = ber_eff_txt
 
 	if _budget_conseq_labels.has("WAR"):
 		var ledger_war_lbl: Label = _budget_conseq_labels["WAR"]
 		if war_v < 30.0:
-			ledger_war_lbl.text = "低於軍方底線三成，陸軍總司令部將發函質詢"
+			ledger_war_lbl.text = "低於軍方底線 30%，陸軍總司令部將發函質詢"
 			ThemeScript.apply_label_style(ledger_war_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
 		elif war_v >= 40.0:
 			ledger_war_lbl.text = "超出軍方預期，軍需部門將予以背書"
@@ -4075,10 +4090,10 @@ func _update_budget_readout() -> void:
 		var ledger_res_lbl: Label = _budget_conseq_labels["RESERVE"]
 		if res_v > res_baseline_pct:
 			var res_cash_b: float = clamp(round(((res_v - res_baseline_pct) / 5.0) * SimConst.BUDGET_RESERVE_CASH_PER_5PCT_B * 10.0) / 10.0, 0.0, SimConst.BUDGET_RESERVE_CASH_CAP_B)
-			ledger_res_lbl.text = "鐵路＋內政合計 %.0f%%（逾兩成基準）：本季機動儲備調撥 +%.1f 億馬克" % [res_v, res_cash_b]
+			ledger_res_lbl.text = "鐵路＋內政合計 %.0f%%，逾 20%% 基準：本季機動儲備調撥 +%.1f 億馬克" % [res_v, res_cash_b]
 			ThemeScript.apply_label_style(ledger_res_lbl, ThemeScript.FONT_META, ThemeScript.STAMP_APPROVE, false, true)
 		else:
-			ledger_res_lbl.text = "鐵路＋內政合計 %.0f%%（未逾兩成基準）：本季無額外機動儲備調撥" % res_v
+			ledger_res_lbl.text = "鐵路＋內政合計 %.0f%%，未逾 20%% 基準：本季無額外機動儲備調撥" % res_v
 			ThemeScript.apply_label_style(ledger_res_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
 
 	var balanced: bool = abs(total - 100.0) <= SimConst.BUDGET_SUM_TOLERANCE_PCT
@@ -5449,8 +5464,8 @@ func _run_visual_capture(target_dir: String) -> void:
 	var q7_war_card: PaperCardScript = _open_cards.get("RFM-1939-WAR-029", null)
 	var q7_ind_card: PaperCardScript = _open_cards.get("RFM-1939-IND-031", null)
 	if q7_war_card != null and q7_ind_card != null:
-		q7_war_card.position = Vector2(72, 36)
-		q7_ind_card.position = Vector2(736, 46)
+		q7_war_card.position = Vector2(48, 36)
+		q7_ind_card.position = Vector2(752, 46)
 	_sync_all_visuals()
 	_hide_transient_banners()
 	await _wait_frames(3)

@@ -9,7 +9,7 @@ signal collapse_requested(doc_id: String)
 const ThemeScript = preload("res://ui/office_theme.gd")
 const SimConst = preload("res://data/sim_constants.gd")
 
-const DESK_CARD_SIZE := Vector2(590.0, 680.0)
+const DESK_CARD_SIZE := Vector2(672.0, 680.0)
 const ARCHIVE_CARD_SIZE := Vector2(510.0, 540.0)
 const ARCHIVE_BG := Color("#CBD3DA")
 const ARCHIVE_BORDER := Color("#6E7B86")
@@ -168,14 +168,14 @@ class DualColFieldButton extends Button:
 	var _key_bg: ColorRect
 	var _key_lbl: Label
 	var _val_lbl: Label
-	var _min_width: float = 544.0
-	var _key_width: float = 106.0
+	var _min_width: float = 626.0
+	var _key_width: float = 152.0
 	var _pad_h: float = 10.0
 	var _pad_v: float = 6.0
 	var _label_text: String = ""
 	var _value_text: String = ""
 
-	func setup_dual_column(field_key: String, label_text: String, value_text: String, min_width: float = 544.0) -> void:
+	func setup_dual_column(field_key: String, label_text: String, value_text: String, min_width: float = 626.0) -> void:
 		_min_width = min_width
 		_label_text = label_text
 		_value_text = value_text
@@ -457,7 +457,7 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 	amt_center.add_child(amt_vbox)
 
 	var amt_top := Label.new()
-	amt_top.text = "申請請款"
+	amt_top.text = "請款"
 	amt_top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	amt_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ThemeScript.apply_label_style(amt_top, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
@@ -495,7 +495,7 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 		doc_sample_lbl.name = "narrative_sample_title"
 		doc_sample_lbl.text = sample_txt
 		doc_sample_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		doc_sample_lbl.custom_minimum_size = Vector2(540, 0)
+		doc_sample_lbl.custom_minimum_size = Vector2(622, 0)
 		ThemeScript.apply_label_style(doc_sample_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
 		vbox.add_child(doc_sample_lbl)
 
@@ -532,7 +532,7 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 	_doc_clean_lbl.name = "narrative_doc_clean"
 	_doc_clean_lbl.visible = false
 	_doc_clean_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_doc_clean_lbl.custom_minimum_size = Vector2(520, 0)
+	_doc_clean_lbl.custom_minimum_size = Vector2(602, 0)
 	ThemeScript.apply_label_style(_doc_clean_lbl, ThemeScript.FONT_META, ThemeScript.STAMP_APPROVE, false, true)
 	_doc_clean_panel.add_child(_doc_clean_lbl)
 	vbox.add_child(_doc_clean_panel)
@@ -541,7 +541,7 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 	_doc_evidence_lbl.name = "narrative_doc_evidence"
 	_doc_evidence_lbl.visible = false
 	_doc_evidence_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_doc_evidence_lbl.custom_minimum_size = Vector2(540, 0)
+	_doc_evidence_lbl.custom_minimum_size = Vector2(622, 0)
 	ThemeScript.apply_label_style(_doc_evidence_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE)
 	vbox.add_child(_doc_evidence_lbl)
 
@@ -872,7 +872,7 @@ func _add_inspect_field(parent: VBoxContainer, field_key: String, label_text: St
 
 	var field_btn := DualColFieldButton.new()
 	field_btn.name = "Field_" + field_key
-	field_btn.setup_dual_column(field_key, label_text, value_text, 544.0)
+	field_btn.setup_dual_column(field_key, label_text, value_text, 626.0)
 	_apply_table_row_button_style(field_btn, bg, bg.darkened(0.05), false)
 	field_btn.pressed.connect(_on_field_pressed.bind(field_key, field_btn))
 	field_btn.gui_input.connect(_on_field_gui_input.bind(field_key, field_btn))
