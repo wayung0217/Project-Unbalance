@@ -69,6 +69,10 @@ EXPECTED_CAPTURES = [
     "62_stage8_3_5_martin_brief_overlay.png",
     "63_stage8_3_5_budget_four_pillar.png",
     "64_stage8_3_5_calc_sheet_prosecute_preview.png",
+    "65_q7_morning_paper_and_brief.png",
+    "66_q7_war029_and_ind031_desk.png",
+    "67_q7_berlin_night_erich_cafe.png",
+    "68_q7_berlin_night_klara_home.png",
 ]
 
 

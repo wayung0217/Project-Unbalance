@@ -817,6 +817,8 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 	var branch_key: String = session.get_night_branch_key_for_choice(_active_choice_id)
 	var dynamic_map: Dictionary = choice_data.get("round1_dynamic", {})
 	var dynamic_entry: Variant = dynamic_map.get(branch_key, null)
+	if dynamic_entry == null and dynamic_map.has("default"):
+		dynamic_entry = dynamic_map.get("default", null)
 	if dynamic_entry is Array:
 		for dyn_item in dynamic_entry:
 			if dyn_item is Dictionary and not (dyn_item as Dictionary).is_empty():
@@ -824,6 +826,10 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 	elif dynamic_entry is Dictionary and not (dynamic_entry as Dictionary).is_empty():
 		_script_queue.append(dynamic_entry as Dictionary)
 
+	_dialogue_speaker_lbl.text = ""
+	_dialogue_role_lbl.text = ""
+	_dialogue_text_lbl.text = ""
+	_active_full_text = ""
 	_current_portrait_variant = ""
 	_script_index = 0
 	_beat_stage = BeatStage.ROUND1_LINES
@@ -875,17 +881,20 @@ func show_quarter_receipt(session: SessionScript) -> void:
 	_center_overlay.visible = true
 	_outer_frame.custom_minimum_size = Vector2(1260, 0)
 	var s = session.get_state()
-	_story_title_lbl.text = "季末歸檔回執"
-	_story_sub_lbl.text = "1938 年第 %d 季　總主計長室存查" % int(s.quarter_index)
+	var q_idx: int = int(s.quarter_index)
+	var year_num: int = 1938 + int((q_idx - 1) / 4)
+	var q_in_year: int = ((q_idx - 1) % 4) + 1
+	_story_title_lbl.text = "第一幕完結回執" if (not SimConst.has_next_quarter(q_idx) and q_idx == 7) else "季末歸檔回執"
+	_story_sub_lbl.text = "%d 年第 %d 季　總主計長室存查" % [year_num, q_in_year]
 	_choices_box.visible = false
 	_receipt_box.visible = true
 
-	var can_advance: bool = SimConst.has_next_quarter(int(s.quarter_index))
+	var can_advance: bool = SimConst.has_next_quarter(q_idx)
 	if _receipt_next_quarter_btn != null:
 		_receipt_next_quarter_btn.visible = can_advance
 	if _receipt_sealed_lbl != null:
 		_receipt_sealed_lbl.visible = not can_advance
-		_receipt_sealed_lbl.text = "1938 第 %d 季結算封存" % int(s.quarter_index)
+		_receipt_sealed_lbl.text = "第一幕完結　檔案已封存" if q_idx == 7 else ("%d 第 %d 季結算封存" % [year_num, q_in_year])
 
 	if bool(s.night_locked_by_overtime):
 		_receipt_banner_lbl.text = "本季留守加班，略過柏林之夜"

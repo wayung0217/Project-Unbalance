@@ -92,6 +92,7 @@ func _initialize() -> void:
 	_run_test("stage8_3_5_desk_calc_sheet_breakdown_and_preview", _test_stage8_3_5_desk_calc_sheet_breakdown_and_preview)
 	_run_test("stage8_3_5_budget_four_pillar_feedback", _test_stage8_3_5_budget_four_pillar_feedback)
 	_run_test("stage8_4_copy_polish_and_ui_sweep", _test_stage8_4_copy_polish_and_ui_sweep)
+	_run_test("stage9_q7_act1_finale", _test_stage9_q7_act1_finale)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1444,7 +1445,7 @@ func _test_stage43_opening_flow_handover_then_martin_briefing() -> void:
 	_assert_true(str(martin_view.call("get_current_line_text")).contains("鎖袋"), "martin briefing line 3 mentions sealing")
 	martin_view.call("snap_typewriter")
 	_assert_true(proceed_btn.visible, "proceed button visible after line 3 finishes")
-	_assert_eq(proceed_btn.text, "展開切餅表", "proceed button text matches CJK limit")
+	_assert_eq(proceed_btn.text, "展開預算表", "proceed button text matches CJK limit")
 
 	proceed_btn.pressed.emit()
 	_assert_true(sess.get_state().onboarding_briefing_done, "onboarding_briefing_done marked true")
@@ -1767,7 +1768,8 @@ func _test_stage5_q1_to_q2_quarter_advance() -> void:
 	_assert_true(SimConst.has_next_quarter(2), "Q3 registered")
 	_assert_true(SimConst.has_next_quarter(4), "Q5 registered")
 	_assert_true(SimConst.has_next_quarter(5), "Q6 registered")
-	_assert_false(SimConst.has_next_quarter(6), "no Q7 yet")
+	_assert_true(SimConst.has_next_quarter(6), "Q7 registered")
+	_assert_false(SimConst.has_next_quarter(7), "no Q8 yet")
 
 	var s_bad := SessionScript.new()
 	_assert_false(bool(s_bad.advance_to_next_quarter().get("ok", true)), "cannot advance before quarter complete")
@@ -3933,15 +3935,20 @@ func _test_stage8_4_copy_polish_and_ui_sweep() -> void:
 	(instance.find_child("BudgetSlider_BER", true, false) as HSlider).value = 10.0
 	instance.call("_update_budget_readout")
 	var eff_labels: Dictionary = instance.get("_budget_effect_labels") as Dictionary
-	_assert_eq((eff_labels["RAL"] as Label).text, "常規基建與市政", "RAL right column at 20% sum")
-	_assert_eq((eff_labels["BER"] as Label).text, "常規基建與市政", "BER right column at 20% sum")
+	_assert_eq((eff_labels["RAL"] as Label).text, "幹線運力與基建", "RAL right column at 20% sum")
+	_assert_eq((eff_labels["BER"] as Label).text, "市政日常與防空", "BER right column at 20% sum")
+	_assert_true((eff_labels["CIV"] as Label).text.contains("自家開銷"), "CIV right column uses 自家開銷")
 	var civ_conseq: String = (instance.find_child("ledger_budget_conseq_CIV", true, false) as Label).text
 	_assert_true(civ_conseq.contains("馬克，季薪"), "CIV conseq includes 馬克 unit on estimated family expense")
 	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 15.0
 	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 20.0
 	instance.call("_update_budget_readout")
-	_assert_eq((eff_labels["RAL"] as Label).text, "超額併入機動儲備", "RAL right column above 20% sum")
-	_assert_eq((eff_labels["BER"] as Label).text, "超額併入機動儲備", "BER right column above 20% sum")
+	_assert_eq((eff_labels["RAL"] as Label).text, "超額併入機動儲備", "RAL right column above 20% sum with ral > 10")
+	_assert_eq((eff_labels["BER"] as Label).text, "市政日常與防空", "BER right column stays distinct when ber <= 10")
+	(instance.find_child("BudgetSlider_BER", true, false) as HSlider).value = 15.0
+	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 15.0
+	instance.call("_update_budget_readout")
+	_assert_eq((eff_labels["BER"] as Label).text, "超額併入機動儲備", "BER right column above 20% sum with ber > 10")
 
 	var card_script = load("res://ui/paper_card.gd")
 	var arch_old = card_script.new()
@@ -3958,3 +3965,151 @@ func _test_stage8_4_copy_polish_and_ui_sweep() -> void:
 
 	root.remove_child(instance)
 	instance.free()
+
+
+func _enter_q7_desk_review(sess: SessionScript) -> void:
+	sess.complete_morning_paper()
+	sess.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 15, "BER": 11})
+	sess.complete_morning_filing()
+
+
+func _test_stage9_q7_act1_finale() -> void:
+	var q1_raw: String = FileAccess.get_file_as_string(SimConst.Q1_DATA_PATH)
+	var q2_raw: String = FileAccess.get_file_as_string(SimConst.Q2_DATA_PATH)
+	_assert_true(q1_raw.contains("萊茵工業運輸社，鐵證已附卷。"), "Q1 Martin conclusion trimmed")
+	_assert_false(q1_raw.contains("可直接核減或移送立案"), "Q1 Martin conclusion has no button-guide suffix")
+	_assert_true(q2_raw.contains("沿線行館修繕，鐵證已附卷。"), "Q2 Martin conclusion trimmed")
+	_assert_false(q2_raw.contains("可直接核減或移送立案"), "Q2 Martin conclusion has no button-guide suffix")
+
+	var s_base := SessionScript.new(SimConst.Q7_DATA_PATH)
+	_assert_eq(s_base.get_state().quarter_index, 7, "Q7 loads quarter_index 7")
+	_assert_eq(s_base.get_loaded_narrative_files().size(), 6, "Q7 loads all 6 narrative files")
+	_assert_false(SimConst.has_next_quarter(7), "no Q8 registered after Q7")
+	_assert_true(str((s_base.get_quarter_data().get("morning_paper", {}) as Dictionary).get("plain_brief", "")).contains("55 億急件"), "Q7 morning paper plain_brief verbatim")
+	var q7_doc_a: Dictionary = s_base.get_doc_data("RFM-1939-IND-031")
+	_assert_true(str(q7_doc_a.get("sample_title", "")).contains("初夏停爐註銷"), "branch A sample title")
+	_assert_true(str((q7_doc_a.get("fields", {}).get("berlin_annex_line12", {}) as Dictionary).get("value_text", "")).contains("不涉整併撥款"), "branch A line 12 text")
+	_enter_q7_desk_review(s_base)
+	var war_app: Dictionary = s_base.apply_stamp("RFM-1939-WAR-029", SimConst.STAMP_APPROVE, {})
+	_assert_eq(float(war_app.get("allocated_b", 0.0)), 55.0, "WAR-029 approve allocates 55B")
+	_assert_true(bool(s_base.get_state().flags.get("flag_q7_war_mobilization_approved", false)), "flag_q7_war_mobilization_approved set")
+	var ind_a_app: Dictionary = s_base.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_APPROVE, {})
+	_assert_true(bool(ind_a_app.get("ok", false)), "IND-031 branch A approve ok")
+	_assert_true(bool(s_base.get_state().flags.get("flag_q7_georg_already_closed", false)), "branch A approve sets flag_q7_georg_already_closed")
+	_assert_eq(s_base.get_state().family_estrangement, 0, "branch A approve does not add estrangement")
+
+	var s_war_cut := SessionScript.new(SimConst.Q7_DATA_PATH)
+	_enter_q7_desk_review(s_war_cut)
+	var w_cut_res: Dictionary = s_war_cut.apply_stamp("RFM-1939-WAR-029", SimConst.STAMP_REDUCE, {})
+	_assert_eq(float(w_cut_res.get("allocated_b", 0.0)), 45.0, "WAR-029 reduce allocates 45B")
+	_assert_true(bool(s_war_cut.get_state().flags.get("flag_q7_war_reduced", false)), "flag_q7_war_reduced set")
+	_assert_true(abs(float(s_war_cut.get_state().faction_w.get(SimConst.FACTION_MILITARY, 0.0)) - 0.8) < 0.001, "WAR-029 reduce adds 0.8 WALTER hostility")
+
+	var s_war_grey := SessionScript.new(SimConst.Q7_DATA_PATH)
+	_enter_q7_desk_review(s_war_grey)
+	var w_grey_res: Dictionary = s_war_grey.apply_stamp("RFM-1939-WAR-029", SimConst.STAMP_GREY_PEN, {})
+	_assert_eq(float(w_grey_res.get("allocated_b", 0.0)), 45.0, "WAR-029 grey pen allocates 45B")
+	_assert_true(bool(s_war_grey.get_state().flags.get("flag_q7_war_grey_pen", false)), "flag_q7_war_grey_pen set")
+	_assert_true(abs(s_war_grey.get_state().audit_cracks - 1.0) < 0.001, "WAR-029 grey pen adds 1.0 audit crack")
+	var ind_pros_a: Dictionary = s_war_grey.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(ind_pros_a.get("prosecute_outcome", "")), "UNPROVEN", "IND-031 branch A prosecute rejected")
+	_assert_true(abs(s_war_grey.get_state().audit_cracks - 2.0) < 0.001, "IND-031 prosecute adds 1.0 audit crack")
+
+	var s_war_pros := SessionScript.new(SimConst.Q7_DATA_PATH)
+	_enter_q7_desk_review(s_war_pros)
+	var wp_res: Dictionary = s_war_pros.apply_stamp("RFM-1939-WAR-029", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(wp_res.get("prosecute_outcome", "")), "UNPROVEN", "WAR-029 prosecute unproven")
+	_assert_true(abs(s_war_pros.get_state().audit_cracks - 1.0) < 0.001, "WAR-029 prosecute adds 1.0 audit crack")
+	var wr_res: Dictionary = s_war_pros.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_GREY_PEN, {})
+	_assert_eq(float(wr_res.get("allocated_b", 0.0)), 13.5, "IND-031 grey pen allocates 13.5B")
+
+	var s_b_cut := SessionScript.new(SimConst.Q7_DATA_PATH)
+	s_b_cut.get_state().flags["FLAG_GEORG_SHOP_ALIVE_Q7"] = true
+	s_b_cut.get_state().flags["FLAG_KRAUSE_LATE_1"] = true
+	s_b_cut.get_state().flags["FLAG_KRAUSE_LATE_2"] = true
+	var q7_doc_b: Dictionary = s_b_cut.get_doc_data("RFM-1939-IND-031")
+	_assert_true(str(q7_doc_b.get("sample_title", "")).contains("列入併購移交"), "branch B sample title")
+	_enter_q7_desk_review(s_b_cut)
+	s_b_cut.get_state().clock_minutes = SimConst.DEPUTY_OVERTIME_THRESHOLD_MIN + 10
+	var audit_res: Dictionary = s_b_cut.call_phone("102", "DISPATCH_CONSOLIDATION_AUDIT")
+	_assert_eq(str(audit_res.get("created_archive_id", "")), "RFM-1939-IND-031-A", "102 audit creates IND-031-A")
+	_assert_true(bool(s_b_cut.get_state().flags.get("FLAG_KRAUSE_LATE_6", false)), "late 102 sets FLAG_KRAUSE_LATE_6")
+	_assert_true(bool(s_b_cut.get_state().flags.get("FLAG_KRAUSE_RESENTMENT_1", false)), "3+ late flags set FLAG_KRAUSE_RESENTMENT_1")
+	var ind_b_pros := SessionScript.new(SimConst.Q7_DATA_PATH)
+	ind_b_pros.get_state().flags["FLAG_GEORG_SHOP_ALIVE_Q7"] = true
+	_enter_q7_desk_review(ind_b_pros)
+	ind_b_pros.call_phone("102", "DISPATCH_CONSOLIDATION_AUDIT")
+	var bp_res: Dictionary = ind_b_pros.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_PROSECUTE, {})
+	_assert_eq(str(bp_res.get("prosecute_outcome", "")), "UNPROVEN", "IND-031 branch B prosecute still unproven after audit")
+	_assert_true(abs(ind_b_pros.get_state().audit_cracks - 1.0) < 0.001, "IND-031 branch B prosecute adds 1.0 audit crack")
+
+	var ind_b_cut: Dictionary = s_b_cut.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_REDUCE, {})
+	_assert_eq(float(ind_b_cut.get("allocated_b", 0.0)), 13.5, "IND-031 branch B reduce allocates 13.5B")
+	_assert_true(bool(s_b_cut.get_state().flags.get("FLAG_Q7_GEORG_SAVED_BY_CUT", false)), "branch B cut sets FLAG_Q7_GEORG_SAVED_BY_CUT")
+	_assert_true(bool(s_b_cut.get_state().flags.get("FLAG_Q10_GEORG_COPPER_ARC", false)), "branch B cut sets FLAG_Q10_GEORG_COPPER_ARC")
+	_assert_true(abs(float(s_b_cut.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0)) - 0.6) < 0.001, "branch B cut adds 0.6 LINDNER hostility")
+	_assert_true(abs(s_b_cut.get_state().audit_cracks) < 0.001, "branch B cut has zero audit crack")
+
+	var s_b_grey := SessionScript.new(SimConst.Q7_DATA_PATH)
+	s_b_grey.get_state().flags["FLAG_GEORG_SHOP_ALIVE_Q7"] = true
+	_enter_q7_desk_review(s_b_grey)
+	s_b_grey.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_GREY_PEN, {})
+	_assert_true(bool(s_b_grey.get_state().flags.get("FLAG_Q7_GEORG_SAVED_BY_GREY_PEN", false)), "branch B grey pen sets FLAG_Q7_GEORG_SAVED_BY_GREY_PEN")
+	_assert_true(bool(s_b_grey.get_state().flags.get("FLAG_Q10_GEORG_COPPER_ARC", false)), "branch B grey pen sets FLAG_Q10_GEORG_COPPER_ARC")
+	_assert_true(abs(s_b_grey.get_state().audit_cracks - 1.0) < 0.001, "branch B grey pen adds 1.0 audit crack")
+	_assert_true(abs(float(s_b_grey.get_state().faction_w.get(SimConst.FACTION_INDUSTRY, 0.0))) < 0.001, "branch B grey pen does not upset Lindner")
+
+	var s_ot := SessionScript.new(SimConst.Q7_DATA_PATH)
+	s_ot.get_state().family_estrangement = 2
+	_enter_q7_desk_review(s_ot)
+	s_ot.continue_overtime()
+	_assert_true(bool(s_ot.get_state().flags.get("FLAG_ACT1_OVERTIME_COLD_KLARA", false)), "3rd overtime sets FLAG_ACT1_OVERTIME_COLD_KLARA")
+	_assert_true(str(s_ot.get_family_photo_back_note().get("raw_text", "")).contains("——K."), "cold family photo note signed K.")
+	s_ot.finish_overtime_to_settlement()
+	var ot_def: float = max(0.0, -s_ot.get_state().cash_rm)
+	s_ot.apply_settlement_poison(ot_def, 0.0, 0.0)
+	var ot_fin: Dictionary = s_ot.finalize_ledger_settlement()
+	_assert_eq(str(ot_fin.get("phase", "")), SimConst.PHASE_QUARTER_COMPLETE, "Q7 overtime skips Berlin night directly")
+	_assert_false(bool(s_ot.get_state().flags.get("FLAG_ERICH_FAREWELL_SEEN", false)), "FLAG_ERICH_FAREWELL_SEEN remains false after overtime")
+	var next_res: Dictionary = s_ot.advance_to_next_quarter()
+	_assert_false(bool(next_res.get("ok", false)), "advancing past Q7 safely returns error without crash")
+
+	var s_erich := SessionScript.new(SimConst.Q7_DATA_PATH)
+	_enter_q7_desk_review(s_erich)
+	s_erich.apply_stamp("RFM-1939-WAR-029", SimConst.STAMP_APPROVE, {})
+	s_erich.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_APPROVE, {})
+	s_erich.stop_at_1800()
+	s_erich.apply_settlement_poison(max(0.0, -s_erich.get_state().cash_rm), 0.0, 0.0)
+	s_erich.finalize_ledger_settlement()
+	_assert_eq(s_erich.get_night_branch_key_for_choice("BECKER_CAFE_ERICH_FAREWELL"), "default", "Erich cafe branch key resolves to default")
+	var cafe_res: Dictionary = s_erich.commit_night_dialogue_choice("BECKER_CAFE_ERICH_FAREWELL", "ERICH_WARN_WAR_REAL")
+	_assert_true(bool(cafe_res.get("ok", false)), "Erich farewell cafe choice ok")
+	_assert_true(bool(s_erich.get_state().flags.get("FLAG_ERICH_FAREWELL_SEEN", false)), "FLAG_ERICH_FAREWELL_SEEN set")
+	_assert_true(s_erich.get_state().drawer_items.has("ITEM_ERICH_LIGHTER_1930"), "silver lighter added to drawer_items")
+	_assert_eq(str(s_erich.get_drawer_item_meta("ITEM_ERICH_LIGHTER_1930").get("title", "")), "埃里希的銀質打火機", "drawer lighter meta normalized")
+
+	var s_home_cold := SessionScript.new(SimConst.Q7_DATA_PATH)
+	s_home_cold.get_state().flags["FLAG_GEORG_SHOP_ALIVE_Q7"] = true
+	_enter_q7_desk_review(s_home_cold)
+	s_home_cold.apply_stamp("RFM-1939-WAR-029", SimConst.STAMP_APPROVE, {})
+	s_home_cold.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_APPROVE, {})
+	_assert_true(bool(s_home_cold.get_state().flags.get("flag_q7_georg_annexed_today", false)), "branch B approve sets flag_q7_georg_annexed_today")
+	s_home_cold.stop_at_1800()
+	s_home_cold.apply_settlement_poison(max(0.0, -s_home_cold.get_state().cash_rm), 0.0, 0.0)
+	s_home_cold.finalize_ledger_settlement()
+	_assert_eq(s_home_cold.get_night_branch_key_for_choice("HOME_KLARA_PANTRY"), "if_georg_annexed_today", "annexed branch overrides cold/default")
+	var cold_reply_res: Dictionary = s_home_cold.commit_night_dialogue_choice("HOME_KLARA_PANTRY", "KLARA_HELP_SEAL_TINS")
+	var cold_reps: Array = cold_reply_res.get("resolved_replies", [])
+	_assert_true(cold_reps.size() > 0 and str((cold_reps[0] as Dictionary).get("text", "")).contains("你要吃自己盛吧"), "cold branch uses replies_cold")
+
+	var s_home_warm := SessionScript.new(SimConst.Q7_DATA_PATH)
+	_enter_q7_desk_review(s_home_warm)
+	s_home_warm.apply_stamp("RFM-1939-WAR-029", SimConst.STAMP_APPROVE, {})
+	s_home_warm.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_APPROVE, {})
+	s_home_warm.stop_at_1800()
+	s_home_warm.apply_settlement_poison(max(0.0, -s_home_warm.get_state().cash_rm), 0.0, 0.0)
+	s_home_warm.finalize_ledger_settlement()
+	_assert_eq(s_home_warm.get_night_branch_key_for_choice("HOME_KLARA_PANTRY"), "default", "warm branch default")
+	var warm_reply_res: Dictionary = s_home_warm.commit_night_dialogue_choice("HOME_KLARA_PANTRY", "KLARA_HELP_SEAL_TINS")
+	var warm_reps: Array = warm_reply_res.get("resolved_replies", [])
+	_assert_true(warm_reps.size() > 0 and str((warm_reps[0] as Dictionary).get("text", "")).contains("你手好涼"), "warm branch uses replies")

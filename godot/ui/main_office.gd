@@ -2857,11 +2857,14 @@ func _refresh_family_photo_content() -> void:
 	var q_note: Dictionary = session.get_family_photo_back_note()
 	var letter: String = ""
 	if not q_note.is_empty():
-		letter = "%s\n\n%s\n　　　　　　　　　　　　　　%s" % [
-			str(q_note.get("title", "")),
-			str(q_note.get("body", "")),
-			str(q_note.get("author", "")),
-		]
+		if q_note.has("raw_text"):
+			letter = str(q_note.get("raw_text", ""))
+		else:
+			letter = "%s\n\n%s\n　　　　　　　　　　　　　　%s" % [
+				str(q_note.get("title", "")),
+				str(q_note.get("body", "")),
+				str(q_note.get("author", "")),
+			]
 	elif st.quarter_requisitioned_tons > 0.0 or st.last_ration_rate < 0.75:
 		letter = "今早去巷口煤店排了快一小時，只拎回半袋碎煤。我想著你剛領回來的薪袋，還是沒往後門繞。晚上早點回，客廳爐子還溫著。\n　　　　　　　　　　　　　　克拉拉"
 	elif st.overtime_used:
@@ -4016,7 +4019,8 @@ func _update_budget_readout() -> void:
 
 	var res_baseline_pct: float = SimConst.BUDGET_RESERVE_BASELINE_RATIO * 100.0
 	var res_v: float = ral_v + ber_v
-	var res_eff_txt: String = "超額併入機動儲備" if res_v > res_baseline_pct else "常規基建與市政"
+	var ral_eff_txt: String = "超額併入機動儲備" if (res_v > res_baseline_pct and ral_v > 10.0) else "幹線運力與基建"
+	var ber_eff_txt: String = "超額併入機動儲備" if (res_v > res_baseline_pct and ber_v > 10.0) else "市政日常與防空"
 
 	if _budget_effect_labels.has("WAR"):
 		var war_eff_lbl: Label = _budget_effect_labels["WAR"]
@@ -4029,11 +4033,11 @@ func _update_budget_readout() -> void:
 	if _budget_effect_labels.has("IND"):
 		(_budget_effect_labels["IND"] as Label).text = "本季重工產能 %.0f 萬噸" % est_ind_tons
 	if _budget_effect_labels.has("RAL"):
-		(_budget_effect_labels["RAL"] as Label).text = res_eff_txt
+		(_budget_effect_labels["RAL"] as Label).text = ral_eff_txt
 	if _budget_effect_labels.has("CIV"):
-		(_budget_effect_labels["CIV"] as Label).text = "配給 %.0f%%　季家計 %.0f 馬克" % [est_ration * 100.0, est_fam_exp]
+		(_budget_effect_labels["CIV"] as Label).text = "配給 %.0f%%　自家開銷 %.0f 馬克" % [est_ration * 100.0, est_fam_exp]
 	if _budget_effect_labels.has("BER"):
-		(_budget_effect_labels["BER"] as Label).text = res_eff_txt
+		(_budget_effect_labels["BER"] as Label).text = ber_eff_txt
 
 	if _budget_conseq_labels.has("WAR"):
 		var ledger_war_lbl: Label = _budget_conseq_labels["WAR"]
@@ -5410,5 +5414,73 @@ func _run_visual_capture(target_dir: String) -> void:
 	await _wait_frames(3)
 	await _save_shot(target_dir, "64_stage8_3_5_calc_sheet_prosecute_preview.png")
 	_clear_preview_stamp()
+
+	var q7_sess := SessionScript.new(SimConst.Q7_DATA_PATH)
+	q7_sess.get_state().flags["FLAG_GEORG_SHOP_ALIVE_Q7"] = true
+	session = q7_sess
+	_martin_brief_auto_shown_quarter = -1
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	for id in _open_cards.keys():
+		var cq7: PaperCardScript = _open_cards[id]
+		if is_instance_valid(cq7):
+			cq7.queue_free()
+	_open_cards.clear()
+	_red_pencil_overlay.clear_evidence_links()
+	_refresh_quarter_ui()
+	_show_focus_view(_morning_paper_overlay)
+	_snap_focus_opaque(_morning_paper_overlay)
+	_open_martin_brief_overlay()
+	_snap_focus_opaque(_martin_brief_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "65_q7_morning_paper_and_brief.png")
+
+	session.complete_morning_paper()
+	session.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 15, "BER": 11})
+	session.complete_morning_filing()
+	open_desk_document("RFM-1939-WAR-029")
+	open_desk_document("RFM-1939-IND-031")
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var q7_war_card: PaperCardScript = _open_cards.get("RFM-1939-WAR-029", null)
+	var q7_ind_card: PaperCardScript = _open_cards.get("RFM-1939-IND-031", null)
+	if q7_war_card != null and q7_ind_card != null:
+		q7_war_card.position = Vector2(72, 36)
+		q7_ind_card.position = Vector2(736, 46)
+	_sync_all_visuals()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "66_q7_war029_and_ind031_desk.png")
+
+	session.apply_stamp("RFM-1939-WAR-029", SimConst.STAMP_APPROVE, {})
+	session.apply_stamp("RFM-1939-IND-031", SimConst.STAMP_REDUCE, {})
+	session.stop_at_1800()
+	var q7_def: float = max(0.0, -session.get_state().cash_rm)
+	if q7_def > 0.0:
+		session.apply_settlement_poison(q7_def, 0.0, 0.0)
+	session.finalize_ledger_settlement()
+	var erich_data: Dictionary = session.get_night_choice_data("BECKER_CAFE_ERICH_FAREWELL")
+	_berlin_night_overlay.show_night_dialogue(session, erich_data)
+	_show_focus_view(_berlin_night_overlay)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_berlin_night_overlay.advance_dialogue()
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "67_q7_berlin_night_erich_cafe.png")
+
+	var klara_data: Dictionary = session.get_night_choice_data("HOME_KLARA_PANTRY")
+	_berlin_night_overlay.show_night_dialogue(session, klara_data)
+	_show_focus_view(_berlin_night_overlay)
+	_snap_focus_opaque(_berlin_night_overlay)
+	_berlin_night_overlay.snap_opaque()
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "68_q7_berlin_night_klara_home.png")
 
 	get_tree().quit(0)

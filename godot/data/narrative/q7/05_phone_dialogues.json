@@ -1,0 +1,96 @@
+{
+  "phone_extensions": {
+    "101": {
+      "speaker_name": "貝爾格",
+      "role_title": "財政部次長",
+      "contact_card_title": "康拉德・馮・貝爾格",
+      "dept_label": "帝國財政部次長室",
+      "line_note": "分機 101　次長室優先接轉",
+      "routing_note": "僅限政務請示與急件協調",
+      "portrait_art_id": "PORTRAIT-01",
+      "opening": "總理府剛把 55 億特急動員令壓到我桌上，火漆都還沒冷。這筆錢一撥出去，當季帳面肯定見紅。別問我錢從哪生，六點前給我平掉。",
+      "choices": [
+        {
+          "choice_id": "Q7_BERG_WAR_DEFICIT",
+          "label": "次長，55 億撥下去現金就空了。今晚六點前，上頭打算怎麼平？發券、掛帳，還是動民生的錢？",
+          "reply_followup": "總理府不管你怎麼抹，六點前見不得紅字。哪條路都燙手，你自己挑，別拉次長室墊背。",
+          "flags": ["flag_q7_berg_deficit_disclaimer"],
+          "trust_deltas": {},
+          "contact_note": "貝爾格要求六點前務必抹平紅字，平帳代價由總主計長自負",
+          "receipt": "次長辦公室已掛線，通話紀錄已記入備忘",
+          "memo": "貝爾格：六點前見不得紅字，哪條路都燙手，別拉次長室墊背。"
+        },
+        {
+          "choice_id": "Q7_BERG_IND_CONSOLIDATION",
+          "label": "林德納那份 16 億五金廠整併表，大柏林這批小廠能不能先壓一季？",
+          "reply_followup": "邊境都快拉警報了，四年計畫署正拿引信缺口當尚方寶劍。這份單子照簽，林德納暫時不會拿你開刀；硬把大柏林那批剔掉，明天抗議紅電就直接釘到總理府去。",
+          "flags": ["flag_q7_berg_ind_warning"],
+          "trust_deltas": {"berg": 1},
+          "contact_note": "貝爾格警告剔除大柏林整併批次將引來四年計畫署抗議紅電",
+          "receipt": "次長辦公室已掛線，通話紀錄已記入備忘",
+          "memo": "貝爾格：硬把大柏林那批小廠剔掉，明天抗議紅電就釘到總理府去。"
+        }
+      ]
+    },
+    "102": {
+      "speaker_name": "馬丁",
+      "role_title": "首席副手",
+      "contact_card_title": "馬丁・克勞澤",
+      "dept_label": "總主計長室副手席",
+      "line_note": "外勤派查與卷宗歸檔專線",
+      "routing_note": "可指派跨部會調閱底冊",
+      "portrait_art_id": "PORTRAIT-02",
+      "opening": "長官，瓦爾特將軍那份 55 億急件我剛核過，牌價跟軍械局對得上。倒是林德納那份五金廠整併附冊裡有大柏林名單——要我跑一趟商工總會，把收購估值底單跟防空保留名錄抄回來嗎？",
+      "choices": [
+        {
+          "choice_id": "DISPATCH_CONSOLIDATION_AUDIT",
+          "label": "去商工總會把大柏林那批小廠的收購底單抄出來，順便看防空保留名錄還有沒有空額。",
+          "reply_followup": "明白，我這就去找商工總會的熟人調底單，四十分鐘內回來。",
+          "reply_followup_late": "都快五點了，商工總會快鎖櫃了……我這就趕過去，晚幾分鐘也得把底單搶出來。"
+        },
+        {
+          "choice_id": "Q7_MARTIN_CHECK_RAIL_STOCK",
+          "label": "不用跑商工總會了。幫我向鐵路局打聽一下，停了民間批發後，全國生橡膠跟油料庫存到底還夠撐幾個月？",
+          "reply_followup": "鐵路局運輸科的朋友剛透了底，停掉民間批發以後，國家戰備池裡的生橡膠滿打滿算只夠撐八個月，油料更緊。各部會這兩天都在搶調撥單。",
+          "flags": ["flag_q7_martin_rubber_intel"],
+          "trust_deltas": {},
+          "contact_note": "馬丁向鐵路局探得國家戰備池生橡膠僅夠撐八個月，油料更緊",
+          "receipt": "馬丁已收下指示，留在案頭待命",
+          "memo": "馬丁：國家戰備池的生橡膠滿打滿算只夠撐八個月，油料更緊。"
+        }
+      ]
+    },
+    "103": {
+      "speaker_name": "迪特里希",
+      "role_title": "審計稽核官",
+      "contact_card_title": "海因里希・迪特里希",
+      "dept_label": "帝國審計院第二複核庭",
+      "line_note": "外部監督直通線",
+      "routing_note": "立案複核須備妥紅筆實證",
+      "portrait_art_id": "PORTRAIT-03",
+      "opening": "總理府蓋了特急火漆的單子，只要牌價沒灌水，我們審計院不會攔。你該操心的是今晚六點那本總務帳簿怎麼封冊。",
+      "choices": [
+        {
+          "choice_id": "Q7_DIETRICH_DEFERRAL_RISK",
+          "label": "如果今晚把戰備在途物資跨期遞延、先把明帳沖平，你們院裡會不會立案？",
+          "reply_followup": "當季帳面上確實抹得平。不過兩季後物資入庫核銷，缺口得連本帶利回沖，到時候那條分錄在我複核冊上可藏不住。",
+          "flags": ["flag_q7_dietrich_deferral_warning"],
+          "trust_deltas": {"dietrich": 1},
+          "contact_note": "迪特里希點明跨期遞延兩季後必連本帶利回沖並留複核案底",
+          "receipt": "審計院第二複核庭已聽取回覆",
+          "memo": "迪特里希：跨期遞延兩季後連本帶利回沖，複核冊上藏不住。"
+        },
+        {
+          "choice_id": "Q7_DIETRICH_EXEMPTION_RULE",
+          "label": "大柏林這批五金廠要是改列民用防空爐具保留廠、從整併名錄裡抽出來，法條上站得住嗎？",
+          "reply_followup": "防空保留廠必須有市防空總署跟經濟部兩顆章。總主計長室自己動筆改列，林德納當下或許看不出來，等明年覆核舊卷，這就是越權私改名錄。",
+          "flags": ["flag_q7_dietrich_exemption_warning"],
+          "trust_deltas": {},
+          "contact_note": "迪特里希確認總主計長室無權逕行改列防空保留廠名錄",
+          "receipt": "審計院已表明立場並掛線",
+          "memo": "迪特里希：擅自改列防空保留廠，明年覆核舊卷就是越權私改名錄。"
+        }
+      ]
+    }
+  }
+}

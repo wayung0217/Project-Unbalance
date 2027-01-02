@@ -1,0 +1,181 @@
+{
+  "berlin_night_choices": [
+    {
+      "choice_id": "BECKER_CAFE_ERICH_FAREWELL",
+      "title": "貝克爾咖啡館・最後一壺真咖啡",
+      "body": "街口防空哨已經掛起黑布，咖啡館門縫只透出一道昏黃的暖光。",
+      "background_art_id": "BG-BECKER-CAFE",
+      "preview_portrait_art_id": "PORTRAIT-ERICH",
+      "preview_portrait_variant": "erich_uniform",
+      "round1_dynamic": {
+        "default": [
+          {
+            "speaker_name": "漢娜",
+            "speaker_role": "咖啡館店主",
+            "portrait_art_id": "PORTRAIT-HANNAH",
+            "portrait_variant": "hannah",
+            "text": "把最後半磅巴西豆全磨了，明天起店裡就只剩炒大麥茶。你們倆慢慢喝，我去廚房把遮光布掛好。"
+          },
+          {
+            "speaker_name": "埃里希",
+            "speaker_role": "預備役少尉",
+            "portrait_art_id": "PORTRAIT-ERICH",
+            "portrait_variant": "erich_uniform",
+            "text": "別盯著我這身領章看。前天波茨坦西站報到，編進第 76 步兵師第 176 工兵營，明早六點的專列往西線薩爾防線開。說是去修前沿工事，法國人那頭靜悄悄的，八成不會真打起來。"
+          },
+          {
+            "speaker_name": "埃里希",
+            "speaker_role": "預備役少尉",
+            "portrait_art_id": "PORTRAIT-ERICH",
+            "portrait_variant": "erich_uniform",
+            "text": "這個替我收著。大學那年贏來的老東西，帶去戰壕裡怕摔壞了。先鎖在你辦公室抽屜，聖誕節前我回柏林再找你拿。"
+          }
+        ]
+      },
+      "round2_options": [
+        {
+          "option_id": "ERICH_TAKE_LIGHTER_SILENT",
+          "label": "抽屜我留著最裡格。西線入秋冷得早，少抽點劣質捲菸。",
+          "replies": [
+            {
+              "speaker_name": "埃里希",
+              "speaker_role": "預備役少尉",
+              "portrait_art_id": "PORTRAIT-ERICH",
+              "portrait_variant": "erich_uniform",
+              "text": "放心，工兵營天天扛木料挖壕溝，哪有工夫坐著抽菸。幫我跟克拉拉和盧卡斯帶個好，說聖誕節我帶阿爾薩斯白葡萄酒上門。"
+            }
+          ],
+          "memo": "在貝克爾咖啡館喝完最後一壺真咖啡，替埃里希收下刻有 1930 的銀質打火機鎖進抽屜。",
+          "flags": ["FLAG_ERICH_FAREWELL_SEEN", "ITEM_ERICH_LIGHTER_1930", "flag_q7_erich_quiet_farewell"],
+          "trust_deltas": {"erich": 1}
+        },
+        {
+          "option_id": "ERICH_WARN_WAR_REAL",
+          "label": "埃里希，這回不是演習。今天桌上批出去的油料跟彈藥，夠打一整場大仗，去了西線萬事躲在掩體裡。",
+          "replies": [
+            {
+              "speaker_name": "埃里希",
+              "speaker_role": "預備役少尉",
+              "portrait_art_id": "PORTRAIT-ERICH",
+              "portrait_variant": "erich_uniform",
+              "text": "連你們財政部都把家底掏出來了？行，這話我記著。打火機替我看好，我一定回來拿。"
+            }
+          ],
+          "memo": "臨行前提醒埃里希這回不是演習，收下他刻有 1930 的銀質打火機代管。",
+          "flags": ["FLAG_ERICH_FAREWELL_SEEN", "ITEM_ERICH_LIGHTER_1930", "flag_q7_erich_warned_war"],
+          "trust_deltas": {"erich": 2}
+        }
+      ]
+    },
+    {
+      "choice_id": "HOME_KLARA_PANTRY",
+      "title": "回家・陪克拉拉清點儲藏室",
+      "body": "公寓樓道貼了防空遮光告示，窗外遠處傳來牽引車的柴油轟鳴。",
+      "background_art_id": "BG-HOME-PANTRY",
+      "preview_portrait_art_id": "PORTRAIT-KLARA",
+      "preview_portrait_variant": "klara",
+      "round1_dynamic": {
+        "if_georg_annexed_today": [
+          {
+            "speaker_name": "克拉拉",
+            "speaker_role": "音樂教師",
+            "portrait_art_id": "PORTRAIT-KLARA",
+            "portrait_variant": "klara",
+            "text": "格奧爾格傍晚來過電話，說廠子讓大公司按廢鐵價收走了，明早去兵工廠報到。"
+          },
+          {
+            "speaker_name": "克拉拉",
+            "speaker_role": "音樂教師",
+            "portrait_art_id": "PORTRAIT-KLARA",
+            "portrait_variant": "klara",
+            "text": "白糖和肥皂我分裝進三個小鐵罐了。盧卡斯趴在窗台數樓下開過去的牽引砲車，你去叫他下來吃飯吧。"
+          }
+        ],
+        "if_estranged_cold": [
+          {
+            "speaker_name": "克拉拉",
+            "speaker_role": "音樂教師",
+            "portrait_art_id": "PORTRAIT-KLARA",
+            "portrait_variant": "klara",
+            "text": "白糖和肥皂我分裝進三個小鐵罐了，明天起憑證買油，這三罐省著點能撐到冬天。"
+          },
+          {
+            "speaker_name": "克拉拉",
+            "speaker_role": "音樂教師",
+            "portrait_art_id": "PORTRAIT-KLARA",
+            "portrait_variant": "klara",
+            "text": "盧卡斯在窗台數樓下的牽引砲車，你別叫他。晚飯在爐子上溫著，你自己盛吧。"
+          }
+        ],
+        "default": [
+          {
+            "speaker_name": "克拉拉",
+            "speaker_role": "音樂教師",
+            "portrait_art_id": "PORTRAIT-KLARA",
+            "portrait_variant": "klara",
+            "text": "盧卡斯，別把頭探出去看那些砲車，快下來！……你回來了？明天起連買肥皂都要剪憑證，我剛把白糖跟肥皂分裝進三個小鐵罐。"
+          },
+          {
+            "speaker_name": "克拉拉",
+            "speaker_role": "音樂教師",
+            "portrait_art_id": "PORTRAIT-KLARA",
+            "portrait_variant": "klara",
+            "text": "你今天臉色這麼差，部裡是不是出大事了？"
+          }
+        ]
+      },
+      "round2_options": [
+        {
+          "option_id": "KLARA_HELP_SEAL_TINS",
+          "label": "這幾罐我來壓緊蓋子。家裡現金先多留點在手邊，入冬前能換成煤票和乾糧就先換。",
+          "replies": [
+            {
+              "speaker_name": "克拉拉",
+              "speaker_role": "音樂教師",
+              "portrait_art_id": "PORTRAIT-KLARA",
+              "portrait_variant": "klara",
+              "text": "嗯，樓下雜貨店的老闆娘也這麼說。你手好涼，先去洗把臉吧。"
+            }
+          ],
+          "replies_cold": [
+            {
+              "speaker_name": "克拉拉",
+              "speaker_role": "音樂教師",
+              "portrait_art_id": "PORTRAIT-KLARA",
+              "portrait_variant": "klara",
+              "text": "嗯，樓下雜貨店的老闆娘也這麼說。鍋裡的湯快涼了，你要吃自己盛吧。"
+            }
+          ],
+          "memo": "在家裡幫克拉拉把白糖與肥皂鐵罐壓緊封口，叮囑入冬前多備煤票與乾糧。",
+          "flags": ["flag_q7_klara_pantry_prep"],
+          "trust_deltas": {"klara": 1}
+        },
+        {
+          "option_id": "KLARA_MENTION_RUBBER_EIGHT_MONTHS",
+          "label": "把盧卡斯的舊膠鞋跟家裡所有橡膠墊圈都收好，破了也別扔。市面上已經不批生橡膠了，往後有錢也買不著。",
+          "replies": [
+            {
+              "speaker_name": "克拉拉",
+              "speaker_role": "音樂教師",
+              "portrait_art_id": "PORTRAIT-KLARA",
+              "portrait_variant": "klara",
+              "text": "連膠鞋都要省著穿了？好，我明天把衣櫃底下的舊雨衣也找出來。"
+            }
+          ],
+          "replies_cold": [
+            {
+              "speaker_name": "克拉拉",
+              "speaker_role": "音樂教師",
+              "portrait_art_id": "PORTRAIT-KLARA",
+              "portrait_variant": "klara",
+              "text": "連膠鞋都要省著穿了？……知道了，明天我把舊雨衣翻出來。"
+            }
+          ],
+          "memo": "叮囑克拉拉收好家裡所有舊膠鞋與橡膠墊圈，市面生橡膠批發已全面停止。",
+          "flags": ["flag_q7_klara_rubber_warning"],
+          "trust_deltas": {"klara": 1}
+        }
+      ]
+    }
+  ]
+}

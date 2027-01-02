@@ -95,7 +95,7 @@ func _build_ui() -> void:
 
 	_proceed_btn = Button.new()
 	_proceed_btn.name = "MartinBriefingProceedBtn"
-	_proceed_btn.text = "展開切餅表"
+	_proceed_btn.text = "展開預算表"
 	_proceed_btn.position = Vector2(1372.0, 158.0)
 	_proceed_btn.custom_minimum_size = Vector2(220.0, 52.0)
 	_proceed_btn.visible = false

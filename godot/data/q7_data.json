@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.3",
+  "quarter_id": "Q7",
+  "quarter_index": 7,
+  "act_index": 1,
+  "season_key": "AUTUMN",
+  "season_label": "夏末初秋",
+  "period_title": "1939 第 3 季　夏末初秋・但澤危機、配給憑證與特別動員令",
+  "base_tax_b": 14.0,
+  "base_voluntary_bond_b": 1.5,
+  "special_levy_inflow_b": 0.0,
+  "special_levy_label": "",
+  "deputy_audit_config": {
+    "choice_id": "DISPATCH_CONSOLIDATION_AUDIT",
+    "target_doc_id": "RFM-1939-IND-031",
+    "copy_doc_id": "RFM-1939-IND-031-A",
+    "late_flag_id": "FLAG_KRAUSE_LATE_6",
+    "phone_note": "馬丁查回商工總會威丁區五金廠收購估值底單與防空保留名錄抄件",
+    "memo_text": "馬丁帶回抄件 RFM-1939-IND-031-A：大柏林小廠強制收購官價僅三成，防空保留廠尚餘三處空額，惟單價合乎折舊公式無法移送立案。",
+    "late_receipt_fmt": "%s商工總會抄件 %s 已送入卷宗櫃與案頭",
+    "normal_receipt_fmt": "馬丁已完成商工總會查驗，抄件 %s 已送入卷宗櫃與案頭",
+    "baseline_ref_id": "RFM-1939-IND-009",
+    "baseline_field_a": "exemption_clause",
+    "baseline_field_b": "reserve_factory_rule",
+    "baseline_is_proven": false,
+    "copy_field_a": "berlin_annex_line12",
+    "copy_field_b": "chamber_valuation_check",
+    "evidence_summary": "憑馬丁抄件 RFM-1939-IND-031-A 確認，萊茵金屬收購價僅為車床原值三成，且大柏林防空保留廠尚有三處空額；惟全案單價合乎經濟部折舊公式，審計院無從以算術虛報立案。",
+    "hostility_faction_id": "LINDNER"
+  },
+  "narrative_dir": "res://data/narrative/q7",
+  "narrative_files": [
+    "res://data/narrative/q7/02_morning_paper.json",
+    "res://data/narrative/q7/03_budget_hints.json",
+    "res://data/narrative/q7/04_dossiers_and_archives.json",
+    "res://data/narrative/q7/05_phone_dialogues.json",
+    "res://data/narrative/q7/06_berlin_night.json",
+    "res://data/narrative/q7/07_office_items_and_resume.json"
+  ]
+}

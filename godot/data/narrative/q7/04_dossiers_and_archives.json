@@ -1,0 +1,141 @@
+{
+  "prosecute_feedback": {
+    "unproven_doc_note": "審計院退件：未檢出算術虛報憑證，移送不予受理，記失職一次",
+    "unproven_notice_short": "退件警誡",
+    "unproven_notice_title": "無證移送退件警誡單",
+    "unproven_notice_body": "帝國審計院第二複核庭海因里希・迪特里希簽發：本案單價合乎核定牌價或折舊公式，未檢出算術虛報，遭第二複核庭退回不予受理，記失職一次。"
+  },
+  "deputy_audit_copy_doc": {
+    "doc_id": "RFM-1939-IND-031-A",
+    "department_id": "IND",
+    "title": "經濟部商工總會威丁區五金廠收購估值底單與防空保留名錄抄件",
+    "category_label": "馬丁手寫密查",
+    "private_note": "長官，商工總會的底單抄回來了。萊茵金屬開給大柏林這批小廠的收購價連車床原值三成都不到，溫特廠就在第十二行。不過單價全按經濟部折舊公式算的，審計院那頭挑不出算術毛病。另外大柏林防空保留廠名錄還空著三個位子，只是那是防空總署跟經濟部會簽的冊子。",
+    "private_note_georg_closed": "長官，商工總會的底單抄回來了。萊茵金屬開給大柏林這批小廠的收購價連車床原值三成都不到，但單價全按經濟部折舊公式算的，審計院挑不出毛病。第十二行溫特那間初夏就停爐註銷了，沒捲進這波併購。",
+    "fields": {
+      "chamber_valuation_check": {
+        "label": "商工總會估值覆核",
+        "value": 2.5,
+        "value_text": "大柏林直轄區收購官價僅按設備折舊原值三成核定，併購後原業主一律轉編計件雇員；另查大柏林民用防空爐具保留廠名錄尚餘三處空額，依規須由市防空總署與經濟部會簽核定"
+      }
+    }
+  },
+  "archive_docs": [
+    {
+      "doc_id": "RFM-1939-IND-009",
+      "department_id": "IND",
+      "title": "1939 年度民用防空避難所爐具與修繕保留廠認定細則",
+      "category_label": "防空保留認定細則",
+      "fields": {
+        "reserve_factory_rule": {
+          "label": "保留廠核定權責",
+          "value": "joint_signoff_required",
+          "value_text": "凡申請列為大柏林民用防空爐具保留廠者，須由市防空總署與經濟部聯署會簽核定，財政部總主計長室不得逕行改列或增補名錄"
+        }
+      }
+    },
+    {
+      "doc_id": "RFM-1938-FIN-004",
+      "department_id": "FIN",
+      "title": "帝國國庫戰備動員撥款與赤字平帳處置條例",
+      "category_label": "戰備平帳舊規",
+      "fields": {
+        "deficit_settlement_rule": {
+          "label": "動員撥款與赤字處置",
+          "value": "three_options_ledger",
+          "value_text": "凡附有總理府特急火漆印之國防動員撥款，財政部原則應依限核撥；若致季末國庫現金明帳出現赤字，須於當日十八時《帝國總務帳簿》封冊前，循特別承兌國庫券、戰備在途物資跨期遞延或民生物資池變現三途徑擇一沖平"
+        }
+      }
+    }
+  ],
+  "desk_documents": [
+    {
+      "doc_id": "RFM-1939-WAR-029",
+      "department_id": "WAR",
+      "faction_id": "WALTER",
+      "title": "特別動員令第一波東西兩線全軍油料彈藥與鐵路徵用總撥款",
+      "sample_title": "附表一：陸軍總司令部與帝國鐵路局聯合動員令撥款清冊——附總理府特急火漆印",
+      "presenter_name": "弗里德里希・馮・瓦爾特將軍（陸軍總司令部軍需與後勤總監）",
+      "requested_amount_b": 55.0,
+      "reduced_amount_b": 45.0,
+      "overcharge_total_b": 10.0,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_CLEAN",
+      "fields": {
+        "mobilization_total": {
+          "label": "動員總撥款額",
+          "value": 55.0,
+          "value_text": "申報 55 億馬克，含東西兩線第一波野戰油料彈藥與軍用專列徵用 45 億，另列二線後備師團擴編建制費 10 億"
+        },
+        "chancellery_seal": {
+          "label": "核驗火漆與牌價",
+          "value": "verified_chancellery_seal",
+          "value_text": "卷首加蓋總理府特急動員火漆印並附國防委員會聯署文號，全案單價均按陸軍軍械局 1939 年統一牌價核算，無虛報情事"
+        },
+        "treasury_drain_note": {
+          "label": "國庫現金衝擊",
+          "value": "severe_cash_drain",
+          "value_text": "本案全額核撥後，當季重工產能與鐵路運力將撥歸軍用七成，單筆即抽乾當季國庫常規稅收並造成巨額現金缺口"
+        }
+      },
+      "audit_evidence_match": {},
+      "stamp_texts": {
+        "approve": "照數核撥 55 億馬克特別動員令總撥款，准予東西兩線第一波全軍油料彈藥與鐵路徵用立即執行。",
+        "reduce": "核減二線後備師團擴編建制費 10 億馬克，實撥前線油料彈藥與專列徵用 45 億馬克，餘款暫緩。",
+        "reject": "駁回本季特別動員令全額撥款，退回陸軍總司令部重議。",
+        "prosecute": "無實證移送附有總理府特急火漆之合規動員撥款，審計院依規退件並記失職一次。",
+        "grey_pen": "以灰色鋼筆將二線後備建制 10 億轉列戰備在途暫付款，當季明帳實撥 45 億，灰墨批註留存卷宗。"
+      }
+    },
+    {
+      "doc_id": "RFM-1939-IND-031",
+      "department_id": "IND",
+      "faction_id": "LINDNER",
+      "title": "全國中小型民用五金機械廠轉產軍用引信強制整併補助總表",
+      "sample_title": "附冊二：大柏林直轄區強制整併名錄第十二行——威丁區溫特暖爐五金廠列入併購移交",
+      "sample_title_georg_closed": "附冊二：大柏林直轄區強制整併名錄第十二行——威丁區溫特暖爐五金廠已於初夏停爐註銷",
+      "presenter_name": "赫爾曼・林德納（四年計畫署重工擴產處）",
+      "requested_amount_b": 16.0,
+      "reduced_amount_b": 13.5,
+      "overcharge_total_b": 2.5,
+      "has_flaw": false,
+      "is_blood_ledger": false,
+      "has_seal_exemption": false,
+      "default_on_1800": "DEPUTY_APPROVE_CLEAN",
+      "fields": {
+        "consolidation_total": {
+          "label": "強制整併補助總額",
+          "value": 16.0,
+          "value_text": "申報 16 億馬克，撥付指定軍工財閥收購並整併全國三百四十餘家中小型五金機械廠，其中大柏林直轄區整併批次計列 2.5 億馬克"
+        },
+        "berlin_annex_line12": {
+          "label": "大柏林附冊第十二行",
+          "value": "georg_shop_active",
+          "value_text": "大柏林直轄區附冊第十二行載明：威丁區溫特暖爐五金廠設備完整仍具開爐產能，核定由萊茵金屬附屬公司依官價折舊強制收購整併",
+          "value_text_georg_closed": "大柏林直轄區附冊第十二行註記：威丁區溫特暖爐五金廠因生鐵斷供於初夏停爐註銷，原業主格奧爾格・溫特已轉編國營兵工車間雇員，本列不涉整併撥款"
+        },
+        "exemption_clause": {
+          "label": "民用防空保留附則",
+          "value": "air_raid_stove_reserve",
+          "value_text": "附則第四條載明，凡列屬大柏林民用防空爐具與避難所修繕保留廠者，得暫緩併入軍工引信產線"
+        }
+      },
+      "audit_evidence_match": {
+        "field_a": "exemption_clause",
+        "ref_id": "RFM-1939-IND-009",
+        "field_b": "reserve_factory_rule",
+        "summary": "對照 RFM-1939-IND-009 認定細則，防空保留廠須由市防空總署與經濟部會簽，總主計長室逕行改列將構成越權私改名錄。"
+      },
+      "stamp_texts": {
+        "approve": "照數核撥 16 億馬克全國五金機械廠強制整併補助，威丁區溫特暖爐五金廠依冊移交萊茵金屬附屬公司併購。",
+        "approve_georg_closed": "照數核撥 16 億馬克全國五金機械廠強制整併補助，大柏林直轄區停爐註銷列目照冊歸檔。",
+        "reduce": "剔除大柏林直轄區強制整併批次 2.5 億馬克，實撥 13.5 億馬克，其餘各省照冊辦理。",
+        "reject": "駁回全國五金機械廠強制整併補助總表，責成重核大柏林直轄區名錄後再報。",
+        "prosecute": "本案屬四年計畫署核定之工業整併補助，未檢出算術虛報，審計院依規退件並記失職一次。",
+        "grey_pen": "以灰色鋼筆將大柏林直轄區整併批次改列民用防空爐具保留廠暫緩併購，灰墨批註留存卷宗。"
+      }
+    }
+  ]
+}

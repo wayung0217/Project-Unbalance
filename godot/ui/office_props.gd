@@ -1488,6 +1488,21 @@ class DrawerItemIcon extends Control:
 				var ly: float = card_w.position.y + 30.0 + float(row) * 9.0
 				var x_end: float = card_w.end.x - (24.0 if row == 2 else 14.0)
 				draw_line(Vector2(card_w.position.x + 14, ly), Vector2(x_end, ly), Color("#3E444A"), 1.6)
+		elif item_id == "ITEM_ERICH_LIGHTER_1930":
+			var body := Rect2(cx - 20, cy - 12, 40, 46)
+			draw_rect(Rect2(body.position + Vector2(4, 5), body.size), ThemeScript.SHADOW_DEEP, true)
+			draw_rect(body, Color("#C2C6C9"), true)
+			draw_rect(Rect2(body.position.x, body.position.y, 14, body.size.y), Color("#D8DCDE"), true)
+			draw_rect(Rect2(body.end.x - 10, body.position.y, 10, body.size.y), Color("#9AA0A6"), true)
+			draw_rect(body, Color("#3B3F44"), false, 2.0)
+			var cap := Rect2(cx - 20, cy - 28, 40, 16)
+			draw_rect(Rect2(cap.position + Vector2(4, 5), cap.size), ThemeScript.SHADOW_DEEP, true)
+			draw_rect(cap, Color("#CDD1D4"), true)
+			draw_rect(cap, Color("#3B3F44"), false, 2.0)
+			draw_rect(Rect2(cx + 18, cy - 16, 6, 8), ThemeScript.BRASS_PRIMARY, true)
+			draw_rect(Rect2(cx + 18, cy - 16, 6, 8), Color("#3B3F44"), false, 1.4)
+			var fl := ThemeScript.get_typewriter_font()
+			draw_string(fl, Vector2(cx - 15, cy + 16), "1930", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#40464D"))
 		else:
 			draw_rect(Rect2(cx - 44, cy - 22, 88, 44), Color(0.18, 0.14, 0.11, 0.55), true)
 			draw_rect(Rect2(cx - 44, cy - 22, 88, 44), ThemeScript.BRASS_SHADOW, false, 1.0)
@@ -1775,8 +1790,10 @@ class PortraitSilhouette extends Control:
 				bust_bg = Color("#E3D5BE")
 			elif variant == "georg":
 				bust_bg = Color("#D6C9B2")
-			elif variant == "erich":
+			elif variant == "erich" or variant == "erich_uniform":
 				bust_bg = Color("#CFC6B6")
+			elif variant == "hannah":
+				bust_bg = Color("#D8C9B5")
 			elif variant == "schmidt":
 				bust_bg = Color("#CFC0A8")
 			elif variant == "lehmann":
@@ -1806,8 +1823,10 @@ class PortraitSilhouette extends Control:
 				bg_col = Color("#E1D6C0")
 			elif variant == "georg":
 				bg_col = Color("#D3C8B2")
-			elif variant == "erich":
+			elif variant == "erich" or variant == "erich_uniform":
 				bg_col = Color("#CFC8BA")
+			elif variant == "hannah":
+				bg_col = Color("#D8C9B5")
 			elif variant == "schmidt":
 				bg_col = Color("#CFC0A8")
 			elif variant == "lehmann":
@@ -2081,7 +2100,8 @@ class PortraitSilhouette extends Control:
 			])
 			draw_colored_polygon(beard_g, Color("#342E29"))
 			draw_line(Vector2(cx - 7, bot - 110), Vector2(cx + 7, bot - 110), Color("#63594F"), 1.6)
-		elif variant == "erich":
+		elif variant == "erich" or variant == "erich_uniform":
+			var is_uni: bool = (variant == "erich_uniform")
 			var skin_e := Color("#888076")
 			var skin_e_light := Color("#B5ACA0")
 			for h_i in range(8):
@@ -2097,52 +2117,65 @@ class PortraitSilhouette extends Control:
 				Vector2(cx + 70, bot - 58),
 				Vector2(cx + 78, bot),
 			])
-			draw_colored_polygon(coat, charcoal_mid)
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(cx - 56, bot - 78),
-				Vector2(cx - 32, bot - 86),
-				Vector2(cx - 34, bot - 70),
-				Vector2(cx - 60, bot - 62),
-			]), sil)
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(cx + 56, bot - 78),
-				Vector2(cx + 32, bot - 86),
-				Vector2(cx + 34, bot - 70),
-				Vector2(cx + 60, bot - 62),
-			]), sil)
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(cx - 18, bot - 92),
-				Vector2(cx + 18, bot - 92),
-				Vector2(cx + 8, bot - 38),
-				Vector2(cx - 8, bot - 38),
-			]), chalk)
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(cx - 4, bot - 86),
-				Vector2(cx + 4, bot - 86),
-				Vector2(cx + 6, bot - 48),
-				Vector2(cx, bot - 38),
-				Vector2(cx - 6, bot - 48),
-			]), Color("#3A4750"))
-			var collar_l := PackedVector2Array([
-				Vector2(cx - 48, bot - 76),
-				Vector2(cx - 36, bot - 116),
-				Vector2(cx - 16, bot - 108),
-				Vector2(cx - 16, bot - 68),
-			])
-			var collar_r := PackedVector2Array([
-				Vector2(cx + 48, bot - 76),
-				Vector2(cx + 36, bot - 116),
-				Vector2(cx + 16, bot - 108),
-				Vector2(cx + 16, bot - 68),
-			])
-			draw_colored_polygon(collar_l, sil)
-			draw_colored_polygon(collar_r, sil)
-			draw_line(Vector2(cx - 36, bot - 116), Vector2(cx - 16, bot - 108), chalk, 1.8)
-			draw_line(Vector2(cx + 36, bot - 116), Vector2(cx + 16, bot - 108), chalk, 1.8)
-			draw_line(Vector2(cx - 44, bot - 76), Vector2(cx - 12, bot), sil, 2.5)
-			draw_line(Vector2(cx + 44, bot - 76), Vector2(cx + 12, bot), sil, 2.5)
-			draw_circle(Vector2(cx - 18, bot - 34), 3.2, ThemeScript.BRASS_SHADOW)
-			draw_circle(Vector2(cx + 18, bot - 34), 3.2, ThemeScript.BRASS_SHADOW)
+			draw_colored_polygon(coat, Color("#4E554D") if is_uni else charcoal_mid)
+			if is_uni:
+				draw_rect(Rect2(cx - 64, bot - 86, 30, 10), Color("#A8AAA2"), true)
+				draw_rect(Rect2(cx + 34, bot - 86, 30, 10), Color("#A8AAA2"), true)
+				draw_rect(Rect2(cx - 64, bot - 86, 30, 10), sil, false, 1.5)
+				draw_rect(Rect2(cx + 34, bot - 86, 30, 10), sil, false, 1.5)
+				draw_rect(Rect2(cx - 22, bot - 102, 44, 18), Color("#363D36"), true)
+				draw_rect(Rect2(cx - 20, bot - 98, 12, 9), Color("#A8AAA2"), true)
+				draw_rect(Rect2(cx + 8, bot - 98, 12, 9), Color("#A8AAA2"), true)
+				draw_line(Vector2(cx, bot - 84), Vector2(cx, bot), sil, 2.6)
+				for b_i in range(3):
+					var by: float = bot - 66.0 + float(b_i) * 22.0
+					draw_circle(Vector2(cx, by), 3.4, Color("#A2A6A0"))
+			else:
+				draw_colored_polygon(PackedVector2Array([
+					Vector2(cx - 56, bot - 78),
+					Vector2(cx - 32, bot - 86),
+					Vector2(cx - 34, bot - 70),
+					Vector2(cx - 60, bot - 62),
+				]), sil)
+				draw_colored_polygon(PackedVector2Array([
+					Vector2(cx + 56, bot - 78),
+					Vector2(cx + 32, bot - 86),
+					Vector2(cx + 34, bot - 70),
+					Vector2(cx + 60, bot - 62),
+				]), sil)
+				draw_colored_polygon(PackedVector2Array([
+					Vector2(cx - 18, bot - 92),
+					Vector2(cx + 18, bot - 92),
+					Vector2(cx + 8, bot - 38),
+					Vector2(cx - 8, bot - 38),
+				]), chalk)
+				draw_colored_polygon(PackedVector2Array([
+					Vector2(cx - 4, bot - 86),
+					Vector2(cx + 4, bot - 86),
+					Vector2(cx + 6, bot - 48),
+					Vector2(cx, bot - 38),
+					Vector2(cx - 6, bot - 48),
+				]), Color("#3A4750"))
+				var collar_l := PackedVector2Array([
+					Vector2(cx - 48, bot - 76),
+					Vector2(cx - 36, bot - 116),
+					Vector2(cx - 16, bot - 108),
+					Vector2(cx - 16, bot - 68),
+				])
+				var collar_r := PackedVector2Array([
+					Vector2(cx + 48, bot - 76),
+					Vector2(cx + 36, bot - 116),
+					Vector2(cx + 16, bot - 108),
+					Vector2(cx + 16, bot - 68),
+				])
+				draw_colored_polygon(collar_l, sil)
+				draw_colored_polygon(collar_r, sil)
+				draw_line(Vector2(cx - 36, bot - 116), Vector2(cx - 16, bot - 108), chalk, 1.8)
+				draw_line(Vector2(cx + 36, bot - 116), Vector2(cx + 16, bot - 108), chalk, 1.8)
+				draw_line(Vector2(cx - 44, bot - 76), Vector2(cx - 12, bot), sil, 2.5)
+				draw_line(Vector2(cx + 44, bot - 76), Vector2(cx + 12, bot), sil, 2.5)
+				draw_circle(Vector2(cx - 18, bot - 34), 3.2, ThemeScript.BRASS_SHADOW)
+				draw_circle(Vector2(cx + 18, bot - 34), 3.2, ThemeScript.BRASS_SHADOW)
 			draw_rect(Rect2(cx - 13, bot - 112, 26, 26), skin_e, true)
 			draw_circle(Vector2(cx - 26, bot - 138), 6.5, skin_e_light)
 			draw_circle(Vector2(cx + 26, bot - 138), 6.5, skin_e)
@@ -2185,6 +2218,54 @@ class PortraitSilhouette extends Control:
 			draw_line(Vector2(cx + 6, bot - 140), Vector2(cx + 14, bot - 140), sil, 2.2)
 			draw_line(Vector2(cx, bot - 140), Vector2(cx - 2, bot - 127), Color("#625B53"), 1.8)
 			draw_line(Vector2(cx - 6, bot - 118), Vector2(cx + 6, bot - 119), Color("#594E48"), 1.8)
+		elif variant == "hannah":
+			var skin_h := Color("#9A8B7A")
+			var skin_h_light := Color("#C9BAA6")
+			var dress_h := PackedVector2Array([
+				Vector2(cx - 68, bot),
+				Vector2(cx - 60, bot - 54),
+				Vector2(cx - 38, bot - 78),
+				Vector2(cx - 18, bot - 86),
+				Vector2(cx + 18, bot - 86),
+				Vector2(cx + 38, bot - 78),
+				Vector2(cx + 60, bot - 54),
+				Vector2(cx + 68, bot),
+			])
+			draw_colored_polygon(dress_h, Color("#4D3E36"))
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 30, bot),
+				Vector2(cx - 24, bot - 64),
+				Vector2(cx + 24, bot - 64),
+				Vector2(cx + 30, bot),
+			]), Color("#D6CBB8"))
+			draw_line(Vector2(cx - 24, bot - 64), Vector2(cx - 16, bot - 86), Color("#D6CBB8"), 4.0)
+			draw_line(Vector2(cx + 24, bot - 64), Vector2(cx + 16, bot - 86), Color("#D6CBB8"), 4.0)
+			draw_rect(Rect2(cx - 11, bot - 108, 22, 24), skin_h, true)
+			draw_circle(Vector2(cx, bot - 164), 22.0, Color("#3A312B"))
+			draw_circle(Vector2(cx + 24, bot - 148), 11.0, Color("#2E2621"))
+			var face_h := PackedVector2Array([
+				Vector2(cx - 22, bot - 150),
+				Vector2(cx - 19, bot - 172),
+				Vector2(cx, bot - 182),
+				Vector2(cx + 19, bot - 172),
+				Vector2(cx + 22, bot - 150),
+				Vector2(cx + 14, bot - 116),
+				Vector2(cx, bot - 104),
+				Vector2(cx - 14, bot - 116),
+			])
+			draw_colored_polygon(face_h, skin_h_light)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 24, bot - 158),
+				Vector2(cx - 12, bot - 186),
+				Vector2(cx + 14, bot - 185),
+				Vector2(cx + 25, bot - 160),
+				Vector2(cx + 14, bot - 168),
+				Vector2(cx - 14, bot - 166),
+			]), Color("#2F2722"))
+			draw_line(Vector2(cx - 14, bot - 144), Vector2(cx - 5, bot - 144), sil, 2.0)
+			draw_line(Vector2(cx + 5, bot - 144), Vector2(cx + 14, bot - 144), sil, 2.0)
+			draw_line(Vector2(cx, bot - 141), Vector2(cx - 2, bot - 128), Color("#6E6054"), 1.6)
+			draw_line(Vector2(cx - 6, bot - 118), Vector2(cx + 6, bot - 118), Color("#6E4E46"), 1.8)
 		elif variant == "schmidt":
 			var skin_s := Color("#83786C")
 			var skin_s_light := Color("#AEA292")
@@ -2667,8 +2748,10 @@ class NightSceneBackdrop extends Control:
 		scene_id = p_scene_id
 		if not p_art_id.is_empty():
 			bg_art_id = p_art_id
-		elif p_scene_id == "BECKER_CAFE":
+		elif p_scene_id == "BECKER_CAFE" or p_scene_id == "BECKER_CAFE_ERICH_FAREWELL":
 			bg_art_id = "BG-BECKER-CAFE"
+		elif p_scene_id == "HOME_KLARA_PANTRY":
+			bg_art_id = "BG-HOME-PANTRY"
 		elif p_scene_id == "TAVERN_SCHMIDT" or p_scene_id == "TAVERN_SCHMIDT_Q3":
 			bg_art_id = "BG-ALLEY-TAVERN"
 		elif p_scene_id == "HOSPITAL_LEHMANN" or p_scene_id == "HOSPITAL_NIGHT_LEHMANN":
@@ -2694,8 +2777,10 @@ class NightSceneBackdrop extends Control:
 		if _tex != null:
 			draw_texture_rect(_tex, Rect2(0, 0, w, h), false)
 			return
-		if scene_id == "BECKER_CAFE":
+		if scene_id == "BECKER_CAFE" or scene_id == "BECKER_CAFE_ERICH_FAREWELL":
 			_draw_becker_cafe(w, h)
+		elif scene_id == "HOME_KLARA_PANTRY":
+			_draw_home_pantry(w, h)
 		elif scene_id == "TAVERN_SCHMIDT" or scene_id == "TAVERN_SCHMIDT_Q3":
 			_draw_alley_tavern(w, h)
 		elif scene_id == "HOSPITAL_LEHMANN" or scene_id == "HOSPITAL_NIGHT_LEHMANN":
@@ -2814,6 +2899,27 @@ class NightSceneBackdrop extends Control:
 		draw_rect(Rect2(w - 360, 616, 30, 68), Color("#634124"), true)
 		draw_rect(Rect2(w - 352, 592, 14, 24), Color("#634124"), true)
 		draw_rect(Rect2(0, 0, w, h), Color(0.08, 0.05, 0.03, 0.14), true)
+
+	func _draw_home_pantry(w: float, h: float) -> void:
+		_draw_home_dinner(w, h)
+		var shelf_x: float = w - 520.0
+		var shelf_w: float = 380.0
+		draw_rect(Rect2(shelf_x, 150, shelf_w, 330), Color("#2B1F16"), true)
+		draw_rect(Rect2(shelf_x, 150, shelf_w, 330), ThemeScript.BRASS_SHADOW, false, 2.0)
+		for sy in [255.0, 365.0, 470.0]:
+			draw_rect(Rect2(shelf_x - 8, sy, shelf_w + 16, 14), Color("#4A3526"), true)
+		for ti in range(3):
+			var tx: float = shelf_x + 42.0 + float(ti) * 110.0
+			draw_rect(Rect2(tx, 197, 68, 58), Color("#B8B2A4"), true)
+			draw_rect(Rect2(tx, 191, 68, 10), Color("#7D786E"), true)
+			draw_rect(Rect2(tx, 197, 68, 58), Color("#2E2620"), false, 2.0)
+			draw_rect(Rect2(tx + 12, 215, 44, 22), Color("#EDE2CC"), true)
+		for ji in range(4):
+			var jx: float = shelf_x + 28.0 + float(ji) * 86.0
+			draw_rect(Rect2(jx, 315, 56, 50), Color("#8B6D4B"), true)
+			draw_rect(Rect2(jx, 315, 56, 50), Color("#2E2620"), false, 2.0)
+		draw_rect(Rect2(138, 126, 318, 438), Color(0.08, 0.08, 0.10, 0.56), true)
+		draw_rect(Rect2(142, 130, 310, 430), Color("#1E1A18"), false, 6.0)
 
 	func _draw_becker_cafe(w: float, h: float) -> void:
 		draw_rect(Rect2(0, 0, w, h), Color("#1E2026"), true)

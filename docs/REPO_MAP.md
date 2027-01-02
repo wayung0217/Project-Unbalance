@@ -52,6 +52,12 @@
 - `godot/data/narrative/q6/05_phone_dialogues.json`
 - `godot/data/narrative/q6/06_berlin_night.json`
 - `godot/data/narrative/q6/07_office_items_and_resume.json`
+- `godot/data/narrative/q7/02_morning_paper.json`
+- `godot/data/narrative/q7/03_budget_hints.json`
+- `godot/data/narrative/q7/04_dossiers_and_archives.json`
+- `godot/data/narrative/q7/05_phone_dialogues.json`
+- `godot/data/narrative/q7/06_berlin_night.json`
+- `godot/data/narrative/q7/07_office_items_and_resume.json`
 - `godot/data/narrative/STYLE_SHEET.md`
 - `godot/data/q1_data.json`
 - `godot/data/q2_data.json`
@@ -59,6 +65,7 @@
 - `godot/data/q4_data.json`
 - `godot/data/q5_data.json`
 - `godot/data/q6_data.json`
+- `godot/data/q7_data.json`
 - `godot/data/sim_constants.gd`：`class_name SimConstants`；函式：`get_quarter_data_path`, `has_next_quarter`
 
 ### `godot/sim/` — 純模擬狀態機、白箱公式、工時與結算（嚴禁引用 UI／場景）

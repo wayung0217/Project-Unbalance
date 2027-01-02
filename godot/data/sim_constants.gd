@@ -82,6 +82,14 @@ const Q6_IND_SUBSIDY_CUT_IND_W_DELTA: float = 0.25
 const Q6_DIETRICH_WALKTHROUGH_DESK_EXPOSURE_DELTA: float = 12.0
 const Q6_LEHMANN_SILENT_AID_COST_RM: float = 80.0
 const Q6_LINDNER_CLUB_TRUCE_W_REDUCTION: float = 0.2
+const Q7_WAR_REDUCE_W_DELTA: float = 0.8
+const Q7_WAR_REJECT_W_DELTA: float = 1.2
+const Q7_IND_CUT_W_DELTA: float = 0.6
+const Q7_AUDIT_CRACK_DELTA: float = 1.0
+const Q7_WAR_GREY_PEN_ALLOC_B: float = 45.0
+const Q7_IND_GREY_PEN_ALLOC_B: float = 13.5
+const ACT1_OVERTIME_COLD_THRESHOLD: int = 3
+const KRAUSE_RESENTMENT_LATE_THRESHOLD: int = 3
 const KICKBACK_EXPOSED_AUDITOR_S_DELTA: float = 0.4
 const KICKBACK_EXPOSED_IND_W_DELTA: float = 0.5
 const PROSECUTE_FORFEITURE_BONUS_B: float = 1.5
@@ -231,6 +239,7 @@ const Q3_DATA_PATH: String = "res://data/q3_data.json"
 const Q4_DATA_PATH: String = "res://data/q4_data.json"
 const Q5_DATA_PATH: String = "res://data/q5_data.json"
 const Q6_DATA_PATH: String = "res://data/q6_data.json"
+const Q7_DATA_PATH: String = "res://data/q7_data.json"
 const QUARTER_DATA_PATHS: Dictionary = {
 	1: Q1_DATA_PATH,
 	2: Q2_DATA_PATH,
@@ -238,6 +247,7 @@ const QUARTER_DATA_PATHS: Dictionary = {
 	4: Q4_DATA_PATH,
 	5: Q5_DATA_PATH,
 	6: Q6_DATA_PATH,
+	7: Q7_DATA_PATH,
 }
 
 
@@ -333,4 +343,12 @@ const METADATA: Dictionary = {
 	"Q6_DIETRICH_WALKTHROUGH_DESK_EXPOSURE_DELTA": {"purpose": "Q6 迪特里希巡桌查見案頭未收之雪茄木盒曝險增量", "unit": "曝險點", "source": "已定（Stage 8）"},
 	"Q6_LEHMANN_SILENT_AID_COST_RM": {"purpose": "Q6 市立醫院夜訪處方箋下匿名捐助現金", "unit": "RM", "source": "已定（Stage 8）"},
 	"Q6_LINDNER_CLUB_TRUCE_W_REDUCTION": {"purpose": "Q6 普魯士俱樂部緩和重工配額之林德納戒心減量", "unit": "戒心點", "source": "已定（Stage 8）"},
+	"Q7_WAR_REDUCE_W_DELTA": {"purpose": "Q7 核減特別動員令二線後備建制之陸軍敵對增量", "unit": "戒心點", "source": "已定（Stage 9）"},
+	"Q7_WAR_REJECT_W_DELTA": {"purpose": "Q7 駁回特別動員令之陸軍敵對增量", "unit": "戒心點", "source": "已定（Stage 9）"},
+	"Q7_IND_CUT_W_DELTA": {"purpose": "Q7 分流 B 核減或駁回五金廠整併之林德納敵對增量", "unit": "戒心點", "source": "已定（Stage 9）"},
+	"Q7_AUDIT_CRACK_DELTA": {"purpose": "Q7 特別動員令與五金廠整併灰筆或無證移送審計裂痕增量", "unit": "裂痕點", "source": "已定（Stage 9）"},
+	"Q7_WAR_GREY_PEN_ALLOC_B": {"purpose": "Q7 特別動員令灰筆轉列在途暫付款後當季實撥額", "unit": "億 RM", "source": "已定（Stage 9）"},
+	"Q7_IND_GREY_PEN_ALLOC_B": {"purpose": "Q7 五金廠整併灰筆改列防空保留廠後當季實撥額", "unit": "億 RM", "source": "已定（Stage 9）"},
+	"ACT1_OVERTIME_COLD_THRESHOLD": {"purpose": "第一幕累計加班觸發克拉拉冷淡分流門檻", "unit": "次", "source": "已定（Stage 9）"},
+	"KRAUSE_RESENTMENT_LATE_THRESHOLD": {"purpose": "累計超時外勤觸發馬丁怨懟旗標門檻", "unit": "次", "source": "已定（Stage 9）"},
 }
