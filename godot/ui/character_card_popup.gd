@@ -155,7 +155,7 @@ func _init() -> void:
 func _build_ui() -> void:
 	_scrim = ColorRect.new()
 	_scrim.name = "CharacterCardScrim"
-	_scrim.color = Color(0.11, 0.08, 0.06, 0.42)
+	_scrim.color = Color(0.06, 0.05, 0.04, 0.45)
 	_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_scrim.gui_input.connect(_on_scrim_gui_input)
@@ -288,6 +288,16 @@ func _build_ui() -> void:
 	_narrative_status_lbl.custom_minimum_size = Vector2(516.0, 0.0)
 	ThemeScript.apply_label_style(_narrative_status_lbl, ThemeScript.FONT_BODY_MIN, STATUS_RED, false, true)
 	status_col.add_child(_narrative_status_lbl)
+
+	var dismiss_hint_row := HBoxContainer.new()
+	dismiss_hint_row.alignment = BoxContainer.ALIGNMENT_END
+	root_v.add_child(dismiss_hint_row)
+
+	var narrative_dismiss_hint := Label.new()
+	narrative_dismiss_hint.name = "narrative_char_dismiss_hint"
+	narrative_dismiss_hint.text = "點擊空白處收起"
+	ThemeScript.apply_label_style(narrative_dismiss_hint, ThemeScript.FONT_META, ThemeScript.INK_MUTED)
+	dismiss_hint_row.add_child(narrative_dismiss_hint)
 
 
 func show_character(char_id: String, quarter_index: int, flags: Dictionary = {}) -> bool:

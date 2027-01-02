@@ -2644,7 +2644,7 @@ func _build_incoming_call_overlay() -> void:
 
 	var defer_btn := Button.new()
 	defer_btn.name = "DeferIncomingCallBtn"
-	defer_btn.text = "暫不接聽"
+	defer_btn.text = "先擱著"
 	ThemeScript.apply_button_style(
 		defer_btn,
 		ThemeScript.BG_WALNUT_DARK,
@@ -2748,7 +2748,7 @@ func open_incoming_call() -> void:
 	for ch in _incoming_choices_box.get_children():
 		ch.queue_free()
 
-	_append_rich_dialogue_line(_incoming_dialogue_box, speaker_name, str(active.get("opening", "")), ThemeScript.INK_PRIMARY)
+	_append_rich_dialogue_line(_incoming_dialogue_box, "", str(active.get("opening", "")), ThemeScript.INK_PRIMARY)
 
 	for raw_c in active.get("choices", []):
 		if not (raw_c is Dictionary):
@@ -2776,7 +2776,7 @@ func _on_incoming_choice_pressed(choice_id: String, chosen_label: String, speake
 		return
 	_incoming_call_answered = true
 	_append_rich_dialogue_line(_incoming_dialogue_box, "韋伯", chosen_label, ThemeScript.STAMP_REDUCE)
-	_append_rich_dialogue_line(_incoming_dialogue_box, speaker_name, str(res.get("reply_followup", "")), ThemeScript.INK_PRIMARY)
+	_append_rich_dialogue_line(_incoming_dialogue_box, "", str(res.get("reply_followup", "")), ThemeScript.INK_PRIMARY)
 	for ch in _incoming_choices_box.get_children():
 		ch.queue_free()
 	var hang_btn := Button.new()
@@ -2814,7 +2814,7 @@ func _append_rich_dialogue_line(parent_box: VBoxContainer, speaker: String, body
 		return
 	var holder := MarginContainer.new()
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var full_txt: String = "%s：%s" % [speaker, body]
+	var full_txt: String = ("%s：%s" % [speaker, body]) if not speaker.is_empty() else body
 	var dialogue_lbl := Label.new()
 	dialogue_lbl.text = full_txt
 	dialogue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2833,7 +2833,8 @@ func _append_rich_dialogue_line(parent_box: VBoxContainer, speaker: String, body
 	r_lbl.add_theme_font_size_override("normal_font_size", ThemeScript.FONT_BODY)
 	r_lbl.add_theme_color_override("default_color", col)
 	var q_idx: int = session.get_state().quarter_index if session != null else 1
-	r_lbl.text = "%s：%s" % [speaker, CharPopupScript.format_bbcode_with_names(body, q_idx, false)]
+	var linked_body: String = CharPopupScript.format_bbcode_with_names(body, q_idx, false)
+	r_lbl.text = ("%s：%s" % [speaker, linked_body]) if not speaker.is_empty() else linked_body
 	r_lbl.meta_clicked.connect(func(meta: Variant) -> void: open_character_card(str(meta)))
 	holder.add_child(r_lbl)
 	parent_box.add_child(holder)

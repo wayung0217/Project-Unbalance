@@ -314,11 +314,30 @@ class DualColFieldButton extends Button:
 		val_holder.add_child(_val_rich)
 
 		if not _personal_note.is_empty():
-			var note_div := ColorRect.new()
-			note_div.color = Color("#CFC2AA")
-			note_div.custom_minimum_size = Vector2(0.0, 1.0)
-			note_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			val_stack.add_child(note_div)
+			var note_panel := PanelContainer.new()
+			note_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+			note_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#EFE2D6"), Color("#7A2E22"), 0, 0, 0))
+			val_stack.add_child(note_panel)
+
+			var note_row := HBoxContainer.new()
+			note_row.mouse_filter = Control.MOUSE_FILTER_PASS
+			note_row.add_theme_constant_override("separation", 0)
+			note_panel.add_child(note_row)
+
+			var note_bar := ColorRect.new()
+			note_bar.color = Color("#7A2E22")
+			note_bar.custom_minimum_size = Vector2(3.0, 0.0)
+			note_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			note_row.add_child(note_bar)
+
+			var note_pad := MarginContainer.new()
+			note_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			note_pad.mouse_filter = Control.MOUSE_FILTER_PASS
+			note_pad.add_theme_constant_override("margin_left", 8)
+			note_pad.add_theme_constant_override("margin_right", 8)
+			note_pad.add_theme_constant_override("margin_top", 4)
+			note_pad.add_theme_constant_override("margin_bottom", 4)
+			note_row.add_child(note_pad)
 
 			var close_i: String = "[" + String.chr(47) + "i]"
 			var note_linked: String = CharPopupScript.format_bbcode_with_names(_personal_note, _quarter_index, false)
@@ -334,13 +353,13 @@ class DualColFieldButton extends Button:
 			_note_rich.add_theme_font_override("italics_font", ThemeScript.get_serif_font())
 			_note_rich.add_theme_font_size_override("normal_font_size", ThemeScript.FONT_META)
 			_note_rich.add_theme_font_size_override("italics_font_size", ThemeScript.FONT_META)
-			_note_rich.add_theme_color_override("default_color", Color("#5C5349"))
-			_note_rich.text = "[i]✎ %s%s" % [note_linked, close_i]
+			_note_rich.add_theme_color_override("default_color", Color("#7A2E22"))
+			_note_rich.text = "[i]✎ 韋伯自註：%s%s" % [note_linked, close_i]
 			_note_rich.meta_clicked.connect(func(meta: Variant) -> void:
 				if not _red_active:
 					char_link_clicked.emit(str(meta))
 			)
-			val_stack.add_child(_note_rich)
+			note_pad.add_child(_note_rich)
 
 		_hover_fx = HoverFrameFx.new()
 		add_child(_hover_fx)
@@ -380,7 +399,7 @@ class DualColFieldButton extends Button:
 		var note_h: float = 0.0
 		if not _personal_note.is_empty():
 			var note_font: Font = ThemeScript.get_serif_font()
-			note_h = note_font.get_multiline_string_size("✎ " + _personal_note, HORIZONTAL_ALIGNMENT_LEFT, val_w, ThemeScript.FONT_META).y + 12.0
+			note_h = note_font.get_multiline_string_size("✎ 韋伯自註：" + _personal_note, HORIZONTAL_ALIGNMENT_LEFT, val_w - 20.0, ThemeScript.FONT_META).y + 18.0
 		var total_h: float = max(key_h, val_h + note_h) + _pad_v * 2.0 + 10.0
 		return Vector2(_min_width, max(42.0, ceil(total_h)))
 
