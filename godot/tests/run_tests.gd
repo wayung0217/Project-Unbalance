@@ -3923,5 +3923,38 @@ func _test_stage8_4_copy_polish_and_ui_sweep() -> void:
 	_assert_false(q1_dos_txt.contains("02 v1.5"), "q1 dossiers omit internal 02 v1.5 note")
 	_assert_false(q1_dos_txt.contains("待定佔位"), "q1 dossiers omit internal 待定佔位 note")
 
+	var s_b := SessionScript.new(SimConst.Q1_DATA_PATH)
+	instance.set("session", s_b)
+	instance.call("_refresh_quarter_ui")
+	(instance.find_child("BudgetSlider_WAR", true, false) as HSlider).value = 30.0
+	(instance.find_child("BudgetSlider_IND", true, false) as HSlider).value = 25.0
+	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 10.0
+	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 25.0
+	(instance.find_child("BudgetSlider_BER", true, false) as HSlider).value = 10.0
+	instance.call("_update_budget_readout")
+	var eff_labels: Dictionary = instance.get("_budget_effect_labels") as Dictionary
+	_assert_eq((eff_labels["RAL"] as Label).text, "常規基建與市政", "RAL right column at 20% sum")
+	_assert_eq((eff_labels["BER"] as Label).text, "常規基建與市政", "BER right column at 20% sum")
+	var civ_conseq: String = (instance.find_child("ledger_budget_conseq_CIV", true, false) as Label).text
+	_assert_true(civ_conseq.contains("馬克，季薪"), "CIV conseq includes 馬克 unit on estimated family expense")
+	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 15.0
+	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 20.0
+	instance.call("_update_budget_readout")
+	_assert_eq((eff_labels["RAL"] as Label).text, "超額併入機動儲備", "RAL right column above 20% sum")
+	_assert_eq((eff_labels["BER"] as Label).text, "超額併入機動儲備", "BER right column above 20% sum")
+
+	var card_script = load("res://ui/paper_card.gd")
+	var arch_old = card_script.new()
+	arch_old.call("setup_archive_document", {"doc_id": "RFM-1937-IND-001", "title": "1937 年度工業基準表"})
+	root.add_child(arch_old)
+	_assert_eq((arch_old.find_child("ArchiveTagLabel_RFM-1937-IND-001", true, false) as Label).text, "歷史舊檔・僅供比對", "historical archive card tag")
+	arch_old.queue_free()
+
+	var arch_copy = card_script.new()
+	arch_copy.call("setup_archive_document", {"doc_id": "RFM-1938-RAL-011-A", "title": "鐵路局機務處內部抄件"})
+	root.add_child(arch_copy)
+	_assert_eq((arch_copy.find_child("ArchiveTagLabel_RFM-1938-RAL-011-A", true, false) as Label).text, "當季密查・馬丁抄件", "Martin audit copy card tag")
+	arch_copy.queue_free()
+
 	root.remove_child(instance)
 	instance.free()

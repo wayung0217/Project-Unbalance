@@ -4014,6 +4014,10 @@ func _update_budget_readout() -> void:
 	var est_ration: float = EconomyScript.calc_ration_rate(est_civil_alloc, st.civil_need_base, st.season_key)
 	var est_fam_exp: float = EconomyScript.calc_family_expense_rm(st.family_size_coeff, st.season_key, est_ration, st.last_inflation_index)
 
+	var res_baseline_pct: float = SimConst.BUDGET_RESERVE_BASELINE_RATIO * 100.0
+	var res_v: float = ral_v + ber_v
+	var res_eff_txt: String = "超額併入機動儲備" if res_v > res_baseline_pct else "常規基建與市政"
+
 	if _budget_effect_labels.has("WAR"):
 		var war_eff_lbl: Label = _budget_effect_labels["WAR"]
 		if war_v < SimConst.BUDGET_WAR_REDLINE_RATIO * 100.0:
@@ -4025,11 +4029,11 @@ func _update_budget_readout() -> void:
 	if _budget_effect_labels.has("IND"):
 		(_budget_effect_labels["IND"] as Label).text = "本季重工產能 %.0f 萬噸" % est_ind_tons
 	if _budget_effect_labels.has("RAL"):
-		(_budget_effect_labels["RAL"] as Label).text = "併入機動儲備"
+		(_budget_effect_labels["RAL"] as Label).text = res_eff_txt
 	if _budget_effect_labels.has("CIV"):
 		(_budget_effect_labels["CIV"] as Label).text = "配給 %.0f%%　季家計 %.0f 馬克" % [est_ration * 100.0, est_fam_exp]
 	if _budget_effect_labels.has("BER"):
-		(_budget_effect_labels["BER"] as Label).text = "併入機動儲備"
+		(_budget_effect_labels["BER"] as Label).text = res_eff_txt
 
 	if _budget_conseq_labels.has("WAR"):
 		var ledger_war_lbl: Label = _budget_conseq_labels["WAR"]
@@ -4056,17 +4060,15 @@ func _update_budget_readout() -> void:
 			ThemeScript.apply_label_style(ledger_ind_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
 	if _budget_conseq_labels.has("CIV"):
 		var ledger_civ_lbl: Label = _budget_conseq_labels["CIV"]
-		var civ_txt: String = "市面官價配給 %.0f%%，自家預估開銷 %.0f，季薪 %.0f 馬克" % [est_ration * 100.0, est_fam_exp, SimConst.QUARTERLY_SALARY_RM]
+		var civ_txt: String = "市面官價配給 %.0f%%，自家預估開銷 %.0f 馬克，季薪 %.0f 馬克" % [est_ration * 100.0, est_fam_exp, SimConst.QUARTERLY_SALARY_RM]
 		if est_fam_exp > SimConst.QUARTERLY_SALARY_RM:
 			ledger_civ_lbl.text = civ_txt + "，將動用家底"
 			ThemeScript.apply_label_style(ledger_civ_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
 		else:
 			ledger_civ_lbl.text = civ_txt
 			ThemeScript.apply_label_style(ledger_civ_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
-	var res_baseline_pct: float = SimConst.BUDGET_RESERVE_BASELINE_RATIO * 100.0
 	if _budget_conseq_labels.has("RESERVE"):
 		var ledger_res_lbl: Label = _budget_conseq_labels["RESERVE"]
-		var res_v: float = ral_v + ber_v
 		if res_v > res_baseline_pct:
 			var res_cash_b: float = clamp(round(((res_v - res_baseline_pct) / 5.0) * SimConst.BUDGET_RESERVE_CASH_PER_5PCT_B * 10.0) / 10.0, 0.0, SimConst.BUDGET_RESERVE_CASH_CAP_B)
 			ledger_res_lbl.text = "鐵路＋內政合計 %.0f%%（逾兩成基準）：本季機動儲備調撥 +%.1f 億馬克" % [res_v, res_cash_b]

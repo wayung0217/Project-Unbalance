@@ -653,7 +653,15 @@ func _build_archive_body(arch_data: Dictionary) -> void:
 	tag_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 	tag_pill.add_theme_stylebox_override("panel", ThemeScript.make_box(ARCHIVE_BORDER, ThemeScript.INK_PRIMARY, 1, 10, 2))
 	var doc_tag := Label.new()
-	doc_tag.text = "歷史舊檔・僅供比對"
+	doc_tag.name = "ArchiveTagLabel_" + doc_id
+	var arch_title: String = str(arch_data.get("title", ""))
+	var is_martin_copy: bool = (
+		doc_id.ends_with("-A")
+		or str(arch_data.get("doc_kind", "")) == "DEPUTY_AUDIT_COPY"
+		or arch_title.contains("馬丁")
+		or arch_title.contains("抄件")
+	)
+	doc_tag.text = "當季密查・馬丁抄件" if is_martin_copy else "歷史舊檔・僅供比對"
 	ThemeScript.apply_label_style(doc_tag, ThemeScript.FONT_META, ThemeScript.INK_ON_DARK)
 	tag_pill.add_child(doc_tag)
 	top_row.add_child(tag_pill)
