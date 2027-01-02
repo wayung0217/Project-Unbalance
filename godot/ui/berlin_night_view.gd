@@ -6,11 +6,13 @@ signal night_option_selected(choice_id: String, option_id: String)
 signal open_save_requested()
 signal restart_requested()
 signal advance_quarter_requested()
+signal character_link_clicked(char_id: String)
 
 const SimConst = preload("res://data/sim_constants.gd")
 const SessionScript = preload("res://sim/game_session.gd")
 const ThemeScript = preload("res://ui/office_theme.gd")
 const PropsScript = preload("res://ui/office_props.gd")
+const CharPopupScript = preload("res://ui/character_card_popup.gd")
 
 const NIGHT_FRAME_BG := Color("#E7DABF")
 const NIGHT_PAPER_BG := Color("#EFE5CE")
@@ -68,7 +70,10 @@ var _nameplate_panel: PanelContainer
 var _dialogue_speaker_lbl: Label
 var _dialogue_role_lbl: Label
 var _dialogue_text_lbl: Label
+var _dialogue_rich_lbl: RichTextLabel
 var _continue_indicator: Label
+var _suppress_advance_frame: int = -1
+var _popup_open_guard: Callable = Callable()
 
 var _fade_tween: Tween
 var _portrait_tween: Tween
@@ -211,8 +216,26 @@ func _build_rpg_stage() -> void:
 	_dialogue_text_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_dialogue_text_lbl.add_theme_constant_override("line_spacing", 10)
 	_dialogue_text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ThemeScript.apply_label_style(_dialogue_text_lbl, 24, ThemeScript.INK_ON_DARK)
+	ThemeScript.apply_label_style(_dialogue_text_lbl, 24, Color(ThemeScript.INK_ON_DARK.r, ThemeScript.INK_ON_DARK.g, ThemeScript.INK_ON_DARK.b, 0.0))
 	dlg_inner.add_child(_dialogue_text_lbl)
+
+	_dialogue_rich_lbl = RichTextLabel.new()
+	_dialogue_rich_lbl.name = "dialogue_text_rich"
+	_dialogue_rich_lbl.bbcode_enabled = true
+	_dialogue_rich_lbl.scroll_active = false
+	_dialogue_rich_lbl.position = Vector2(0.0, 18.0)
+	_dialogue_rich_lbl.size = Vector2(1596.0, 162.0)
+	_dialogue_rich_lbl.meta_underlined = false
+	_dialogue_rich_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
+	_dialogue_rich_lbl.add_theme_constant_override("line_separation", 10)
+	_dialogue_rich_lbl.add_theme_font_override("normal_font", ThemeScript.get_serif_font())
+	_dialogue_rich_lbl.add_theme_font_size_override("normal_font_size", 24)
+	_dialogue_rich_lbl.add_theme_color_override("default_color", ThemeScript.INK_ON_DARK)
+	_dialogue_rich_lbl.meta_clicked.connect(func(meta: Variant) -> void:
+		_suppress_advance_frame = Engine.get_process_frames()
+		character_link_clicked.emit(str(meta))
+	)
+	dlg_inner.add_child(_dialogue_rich_lbl)
 
 	_continue_indicator = Label.new()
 	_continue_indicator.name = "dialogue_continue_tri"
@@ -457,6 +480,8 @@ func _process(delta: float) -> void:
 			_finish_current_line()
 		else:
 			_dialogue_text_lbl.visible_characters = shown
+			if _dialogue_rich_lbl != null:
+				_dialogue_rich_lbl.visible_characters = shown
 			_continue_indicator.visible = false
 	elif _beat_stage == BeatStage.ROUND1_LINES or _beat_stage == BeatStage.ROUND3_LINES:
 		_blink_time += delta * CONTINUE_BLINK_SPEED
@@ -466,8 +491,16 @@ func _process(delta: float) -> void:
 		_continue_indicator.visible = false
 
 
+func set_popup_open_guard(guard: Callable) -> void:
+	_popup_open_guard = guard
+
+
+func _is_popup_blocking() -> bool:
+	return _popup_open_guard.is_valid() and bool(_popup_open_guard.call())
+
+
 func _input(event: InputEvent) -> void:
-	if not visible or not _showing_dialogue:
+	if not visible or not _showing_dialogue or _is_popup_blocking():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
@@ -478,9 +511,15 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_dialogue_box_gui_input(event: InputEvent) -> void:
+	if _is_popup_blocking():
+		_dialogue_box.accept_event()
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			if Engine.get_process_frames() == _suppress_advance_frame:
+				_dialogue_box.accept_event()
+				return
 			if _beat_stage == BeatStage.ROUND1_LINES or _beat_stage == BeatStage.ROUND3_LINES:
 				advance_dialogue()
 				_dialogue_box.accept_event()
@@ -560,6 +599,10 @@ func _apply_speaker_line(entry: Dictionary, animate_swap: bool = true) -> void:
 	_active_full_text = str(entry.get("text", ""))
 	_dialogue_text_lbl.text = _active_full_text
 	_dialogue_text_lbl.visible_characters = 0
+	if _dialogue_rich_lbl != null:
+		var q_idx: int = _cached_session.get_state().quarter_index if _cached_session != null else 1
+		_dialogue_rich_lbl.text = CharPopupScript.format_bbcode_with_names(_active_full_text, q_idx, true)
+		_dialogue_rich_lbl.visible_characters = 0
 	_type_progress = 0.0
 	_is_typing = true
 	_continue_indicator.visible = false
@@ -569,6 +612,8 @@ func _finish_current_line() -> void:
 	_is_typing = false
 	_type_progress = float(_active_full_text.length())
 	_dialogue_text_lbl.visible_characters = -1
+	if _dialogue_rich_lbl != null:
+		_dialogue_rich_lbl.visible_characters = -1
 	_blink_time = 0.0
 	if _beat_stage == BeatStage.ROUND1_LINES or _beat_stage == BeatStage.ROUND3_LINES:
 		_continue_indicator.visible = true
@@ -829,6 +874,8 @@ func show_night_dialogue(session: SessionScript, choice_data: Dictionary) -> voi
 	_dialogue_speaker_lbl.text = ""
 	_dialogue_role_lbl.text = ""
 	_dialogue_text_lbl.text = ""
+	if _dialogue_rich_lbl != null:
+		_dialogue_rich_lbl.text = ""
 	_active_full_text = ""
 	_current_portrait_variant = ""
 	_script_index = 0

@@ -200,7 +200,8 @@
         "hospital_repair_amount": {
           "label": "主項單價",
           "value": 32,
-          "value_text": "市立醫院內科大樓修繕 32 萬馬克"
+          "value_text": "市立醫院內科大樓修繕 32 萬馬克",
+          "weber_personal_note": "盧卡斯上個月發燒，就是在這間市立醫院看的病。"
         },
         "procurement_scale": {
           "label": "採購規模",

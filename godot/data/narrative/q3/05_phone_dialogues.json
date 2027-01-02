@@ -92,5 +92,57 @@
         }
       ]
     }
+  },
+  "incoming_call": {
+    "call_id": "Q3_INCOMING_LINDNER",
+    "trigger": "on_open_RFM-1938-IND-019",
+    "banner_label": "外線急電・林德納（四年計畫署）",
+    "speaker_name": "林德納",
+    "role_title": "重工擴產處長",
+    "portrait_art_id": "PORTRAIT-LINDNER",
+    "branches": {
+      "branch_hostile": {
+        "opening": "韋伯，西線築城這張 28 億的單子，次長已經親筆簽了急辦。全國型鋼都得先緊著前線，至於大柏林街上那些小五金作坊，國家大事面前本來就得讓路。",
+        "choices": [
+          {
+            "choice_id": "Q3_INC_LINDNER_CIVIL_PUSH",
+            "label": "次長的批註我看到了，但一口氣抽乾民用型鋼，柏林的小廠子全得斷炊。",
+            "reply_followup": "斷炊就斷炊，前線要塞沒水泥才叫出大事。別忘了，總理府也在盯這份進度表。",
+            "flags": ["flag_q3_incoming_lindner_pushed"],
+            "faction_w_deltas": {"LINDNER": 0.1},
+            "memo": "林德納來電催簽 28 億西線築城案，明言柏林小五金作坊得讓路。"
+          },
+          {
+            "choice_id": "Q3_INC_LINDNER_DEFER",
+            "label": "我先核過這季國庫現金，六點前給你答覆。",
+            "reply_followup": "行，我等你的章。六點前別讓前線工地空等。",
+            "flags": ["flag_q3_incoming_lindner_deferred"],
+            "faction_w_deltas": {},
+            "memo": "林德納來電催辦 28 億西線築城案，我先壓住說六點前答覆。"
+          }
+        ]
+      },
+      "branch_friendly": {
+        "opening": "韋伯，西線築城這張 28 億的單子，次長已經親筆簽了急辦。前線工地等著水泥跟型鋼開工，你今天早點幫我落章吧。",
+        "choices": [
+          {
+            "choice_id": "Q3_INC_LINDNER_CIVIL_PUSH",
+            "label": "次長的批註我看到了，但一口氣抽乾民用型鋼，柏林的小廠子全得斷炊。",
+            "reply_followup": "斷炊就斷炊，前線要塞沒水泥才叫出大事。別忘了，總理府也在盯這份進度表。",
+            "flags": ["flag_q3_incoming_lindner_pushed"],
+            "faction_w_deltas": {"LINDNER": 0.1},
+            "memo": "林德納來電催簽 28 億西線築城案，完全不顧民用小廠斷料。"
+          },
+          {
+            "choice_id": "Q3_INC_LINDNER_DEFER",
+            "label": "我先核過這季國庫現金，六點前給你答覆。",
+            "reply_followup": "行，我等你的章。六點前別讓前線工地空等。",
+            "flags": ["flag_q3_incoming_lindner_deferred"],
+            "faction_w_deltas": {},
+            "memo": "林德納來電催辦 28 億西線築城案，我先壓住說六點前答覆。"
+          }
+        ]
+      }
+    }
   }
 }

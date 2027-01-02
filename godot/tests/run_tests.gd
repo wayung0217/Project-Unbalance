@@ -94,6 +94,7 @@ func _initialize() -> void:
 	_run_test("stage8_4_copy_polish_and_ui_sweep", _test_stage8_4_copy_polish_and_ui_sweep)
 	_run_test("stage9_q7_act1_finale", _test_stage9_q7_act1_finale)
 	await _run_test_async("stage9_playtest_bugfixes_regression", _test_stage9_playtest_bugfixes_regression)
+	await _run_test_async("stage10a_immersion_and_q1_q4", _test_stage10a_immersion_and_q1_q4)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -4230,3 +4231,161 @@ func _test_stage9_playtest_bugfixes_regression() -> void:
 	restored_q3.load_state_dict(JSON.parse_string(saved_q3) as Dictionary)
 	_assert_true(not restored_q3.get_archive_doc_data("RFM-1938-PRC-Q1").is_empty(), "Q1 ref archive survives Q3 save/load")
 	_assert_true(not restored_q3.get_archive_doc_data("RFM-1938-PRC-Q2").is_empty(), "Q2 ref archive survives Q3 save/load")
+
+
+func _test_stage10a_immersion_and_q1_q4() -> void:
+	var char_popup_script = load("res://ui/character_card_popup.gd")
+	var all_chars: Array = char_popup_script.call("get_all_characters")
+	_assert_eq(all_chars.size(), 13, "character_cards.json loads all 13 characters")
+
+	var stern_q1: Dictionary = char_popup_script.call("get_character_data", "CHAR_STERN", 1, {})
+	var stern_q2: Dictionary = char_popup_script.call("get_character_data", "CHAR_STERN", 2, {})
+	var stern_q3: Dictionary = char_popup_script.call("get_character_data", "CHAR_STERN", 3, {})
+	var stern_q4: Dictionary = char_popup_script.call("get_character_data", "CHAR_STERN", 4, {})
+	_assert_eq(str(stern_q1.get("role_title", "")), "市立醫院內科主任", "Stern Q1 shows original role title")
+	_assert_eq(str(stern_q2.get("role_title", "")), "市立醫院內科主任", "Stern Q2 shows original role title")
+	_assert_eq(str(stern_q1.get("dynamic_status", "")), "", "Stern Q1 has no spoiler status")
+	_assert_eq(str(stern_q3.get("role_title", "")), "前內科主任", "Stern Q3 switches to former chief")
+	_assert_eq(str(stern_q3.get("relation_tag", "")), "熟識醫師・原柏林市立醫院內科", "Stern Q3 switches relation tag")
+	_assert_true(str(stern_q3.get("dynamic_status", "")).contains("註銷行醫執照"), "Stern Q3 status shows license revocation")
+	_assert_true(str(stern_q4.get("dynamic_status", "")).contains("特別財產贖罪金"), "Stern Q4 status shows levy list")
+
+	var bb_q2: String = str(char_popup_script.call("format_bbcode_with_names", "萊曼醫師來信談及雅各布・斯特恩醫師。", 2, false))
+	_assert_true(not bb_q2.contains("CHAR_DOC_LEHMANN"), "Lehmann is not auto-linked before Q3")
+	_assert_true(bb_q2.contains("[url=CHAR_STERN]"), "Stern full alias is auto-linked")
+	var bb_q3: String = str(char_popup_script.call("format_bbcode_with_names", "萊曼醫師來信談及雅各布・斯特恩醫師。", 3, false))
+	_assert_true(bb_q3.contains("[url=CHAR_DOC_LEHMANN]"), "Lehmann is auto-linked starting Q3")
+	_assert_eq(bb_q3.count("[url="), 2, "longest alias match prevents duplicate nested links")
+
+	var lindner_cut: Dictionary = char_popup_script.call("get_character_data", "CHAR_FAC_LINDNER", 2, {"flag_q1_lindner_cut_or_rejected": true})
+	var lindner_ok: Dictionary = char_popup_script.call("get_character_data", "CHAR_FAC_LINDNER", 2, {"flag_q1_lindner_approved": true})
+	_assert_true(str(lindner_cut.get("dynamic_status", "")).contains("懷恨在心"), "Lindner cut status updates")
+	_assert_true(str(lindner_ok.get("dynamic_status", "")).contains("同路人"), "Lindner approved status updates")
+
+	var s_q1 := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(s_q1)
+	_assert_false(s_q1.has_active_incoming_call(), "Q1 incoming call inactive before stamp")
+	var stamp_res: Dictionary = s_q1.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	_assert_true(bool(stamp_res.get("incoming_call_triggered", false)), "Q1 stamping IND-004 triggers Lindner incoming call")
+	_assert_true(bool(s_q1.get_state().flags.get("flag_q1_lindner_cut_or_rejected", false)), "Q1 reduce sets flag_q1_lindner_cut_or_rejected")
+	_assert_true(s_q1.has_active_incoming_call(), "Q1 incoming call is active")
+	var inc_q1: Dictionary = s_q1.get_active_incoming_call()
+	_assert_eq(str(inc_q1.get("branch_key", "")), "branch_a", "Q1 reduce routes to branch_a")
+	var clock_before: int = s_q1.get_state().clock_minutes
+	var w_before: float = float(s_q1.get_state().faction_w.get("LINDNER", 0.0))
+	var res_q1_inc: Dictionary = s_q1.resolve_incoming_call("Q1_INC_LINDNER_FIRM")
+	_assert_true(bool(res_q1_inc.get("ok", false)), "Q1 incoming call choice resolves")
+	_assert_eq(int(res_q1_inc.get("time_spent_min", -1)), 0, "Q1 incoming call spends 0 minutes")
+	_assert_eq(s_q1.get_state().clock_minutes, clock_before, "Q1 clock unchanged after incoming call")
+	_assert_true(bool(s_q1.get_state().flags.get("flag_q1_incoming_lindner_firm", false)), "Q1 incoming call writes choice flag")
+	_assert_approx(float(s_q1.get_state().faction_w.get("LINDNER", 0.0)), w_before + 0.15, 0.001, "Q1 firm reply adds Lindner hostility")
+	_assert_false(s_q1.has_active_incoming_call(), "Q1 incoming call resolved only once")
+	_assert_false(bool(s_q1.resolve_incoming_call("Q1_INC_LINDNER_SOFT").get("ok", false)), "Q1 incoming call cannot be resolved twice")
+
+	var s_q1_ok := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(s_q1_ok)
+	var m_res: Dictionary = s_q1_ok.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	_assert_true(bool(m_res.get("ok", false)), "Q1 Martin audit succeeds")
+	_assert_true(bool(s_q1_ok.get_state().flags.get("flag_q1_martin_audit_done", false)), "Martin audit sets flag_q1_martin_audit_done")
+	s_q1_ok.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	_assert_true(bool(s_q1_ok.get_state().flags.get("flag_q1_lindner_approved", false)), "Q1 approve sets flag_q1_lindner_approved")
+	_assert_eq(str(s_q1_ok.get_active_incoming_call().get("branch_key", "")), "branch_b", "Q1 approve routes to branch_b")
+	var clock_before_dismiss: int = s_q1_ok.get_state().clock_minutes
+	var dis_res: Dictionary = s_q1_ok.dismiss_incoming_call()
+	_assert_true(bool(dis_res.get("ok", false)), "Q1 incoming call can be dismissed")
+	_assert_eq(s_q1_ok.get_state().clock_minutes, clock_before_dismiss, "Dismissing incoming call spends 0 minutes")
+	_assert_false(s_q1_ok.has_active_incoming_call(), "Dismissed incoming call hides banner")
+	_assert_true(bool(s_q1_ok.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {}).get("ok", false)), "Dismissing incoming call does not block stamping")
+
+	var s_unprov := SessionScript.new(SimConst.Q1_DATA_PATH)
+	_enter_q1_desk_review(s_unprov)
+	s_unprov.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_PROSECUTE, {})
+	_assert_true(bool(s_unprov.get_state().flags.get("flag_unproven_prosecute_ever", false)), "Unproven prosecute writes flag_unproven_prosecute_ever")
+
+	var s_q3 := SessionScript.new(SimConst.Q3_DATA_PATH)
+	s_q3.get_state().flags["flag_q1_lindner_cut_or_rejected"] = true
+	s_q3.complete_morning_paper()
+	s_q3.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 16, "BER": 10})
+	s_q3.complete_morning_filing()
+	var q3_read: Dictionary = s_q3.read_document("RFM-1938-IND-019")
+	_assert_true(bool(q3_read.get("incoming_call_triggered", false)), "Opening Q3 IND-019 triggers Lindner incoming call")
+	_assert_eq(str(s_q3.get_active_incoming_call().get("branch_key", "")), "branch_hostile", "Q3 routes to hostile branch when Q1 cut")
+	_assert_false(bool(s_q3.read_document("RFM-1938-IND-019").get("incoming_call_triggered", false)), "Q3 incoming call triggers at most once")
+	var q3_clk: int = s_q3.get_state().clock_minutes
+	_assert_true(bool(s_q3.resolve_incoming_call("Q3_INC_LINDNER_DEFER").get("ok", false)), "Q3 incoming call resolves")
+	_assert_eq(s_q3.get_state().clock_minutes, q3_clk, "Q3 incoming call spends 0 minutes")
+	s_q3.apply_stamp("RFM-1938-BER-014", SimConst.STAMP_APPROVE, {})
+	_assert_true(bool(s_q3.get_state().flags.get("flag_q3_coal_approved", false)), "Q3 BER-014 approve sets flag_q3_coal_approved")
+
+	var s_q4 := SessionScript.new(SimConst.Q4_DATA_PATH)
+	s_q4.complete_morning_paper()
+	s_q4.submit_five_dept_budget({"WAR": 36, "IND": 24, "RAL": 12, "CIV": 16, "BER": 12})
+	s_q4.complete_morning_filing()
+	var q4_read: Dictionary = s_q4.read_document("RFM-1938-BER-023")
+	_assert_true(bool(q4_read.get("incoming_call_triggered", false)), "Opening Q4 BER-023 triggers Winkler incoming call")
+	_assert_eq(str(s_q4.get_active_incoming_call().get("speaker_name", "")), "溫克勒", "Q4 incoming caller is Winkler")
+	var q4_clk: int = s_q4.get_state().clock_minutes
+	_assert_true(bool(s_q4.resolve_incoming_call("Q4_INC_WINKLER_VERIFY").get("ok", false)), "Q4 incoming call resolves")
+	_assert_eq(s_q4.get_state().clock_minutes, q4_clk, "Q4 incoming call spends 0 minutes")
+	_assert_true(bool(s_q4.get_state().flags.get("flag_q4_incoming_winkler_coal_hint", false)), "Q4 incoming call writes coal hint flag")
+
+	for q_num in [1, 2, 3, 4]:
+		var s_check := SessionScript.new(SimConst.get_quarter_data_path(q_num))
+		_assert_true(not s_check.get_weber_paper_margin_note().is_empty(), "Q%d has weber_paper_margin_note" % q_num)
+		_assert_eq(s_check.get_martin_sticky_notes().size(), 2, "Q%d has 2 martin_sticky_notes" % q_num)
+
+	var ber_q1_fields: Dictionary = s_q1.get_doc_data("RFM-1938-BER-002").get("fields", {})
+	_assert_true(str((ber_q1_fields.get("hospital_repair_amount", {}) as Dictionary).get("weber_personal_note", "")).contains("盧卡斯"), "Q1 BER-002 has Weber personal note mentioning Lukas")
+	var ind_q3_fields: Dictionary = s_q3.get_doc_data("RFM-1938-IND-019").get("fields", {})
+	_assert_true(str((ind_q3_fields.get("civil_impact_note", {}) as Dictionary).get("weber_personal_note", "")).contains("格奧爾格"), "Q3 IND-019 has Weber personal note mentioning Georg")
+	var ber_q3_fields: Dictionary = s_q3.get_doc_data("RFM-1938-BER-014").get("fields", {})
+	_assert_true(str((ber_q3_fields.get("berlin_annex", {}) as Dictionary).get("weber_personal_note", "")).contains("兒科病房"), "Q3 BER-014 has Weber personal note")
+	var ber_q4_fields: Dictionary = s_q4.get_doc_data("RFM-1938-BER-023").get("fields", {})
+	_assert_true(str((ber_q4_fields.get("berlin_annex_detail", {}) as Dictionary).get("weber_personal_note", "")).contains("鍋爐的煤"), "Q4 BER-023 has Weber personal note")
+
+	var main_scene: PackedScene = load("res://scenes/main_office.tscn")
+	var instance: Control = main_scene.instantiate() as Control
+	root.add_child(instance)
+	await process_frame
+
+	var night_view: Control = instance.find_child("BerlinNightOverlay", true, false) as Control
+	var s_night: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(s_night)
+	s_night.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_APPROVE, {})
+	s_night.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	s_night.stop_at_1800()
+	s_night.apply_settlement_poison(max(0.0, -s_night.get_state().cash_rm), 0.0, 0.0)
+	s_night.finalize_ledger_settlement()
+	var home_data: Dictionary = s_night.get_night_choice_data("HOME_DINNER")
+	night_view.call("show_night_dialogue", s_night, home_data)
+	night_view.call("snap_opaque")
+	var line_before: String = str(night_view.call("get_current_line_text"))
+
+	_assert_true(bool(instance.call("open_character_card", "CHAR_WIFE_KLARA")), "CharacterCardPopup opens")
+	_assert_true(bool(instance.call("is_character_card_open")), "popup reports open")
+	var popup: Control = instance.find_child("CharacterCardPopup", true, false) as Control
+	var scrim: ColorRect = popup.find_child("CharacterCardScrim", true, false) as ColorRect
+	var click_ev := InputEventMouseButton.new()
+	click_ev.button_index = MOUSE_BUTTON_LEFT
+	click_ev.pressed = true
+	click_ev.position = Vector2(24, 24)
+	click_ev.global_position = Vector2(24, 24)
+	scrim.emit_signal("gui_input", click_ev)
+	await process_frame
+	_assert_false(bool(instance.call("is_character_card_open")), "clicking scrim closes popup")
+	_assert_eq(str(night_view.call("get_current_line_text")), line_before, "clicking popup scrim does not advance dialogue")
+
+	var test_card = load("res://ui/paper_card.gd").new()
+	test_card.setup_desk_document(s_q1.get_doc_data("RFM-1938-BER-002"), 1)
+	root.add_child(test_card)
+	await process_frame
+	var note_rich: RichTextLabel = test_card.find_child("narrative_weber_note_hospital_repair_amount", true, false) as RichTextLabel
+	_assert_true(note_rich != null, "Weber personal note RichTextLabel rendered")
+	_assert_eq(note_rich.mouse_filter, Control.MOUSE_FILTER_PASS, "link label passes clicks when red pencil inactive")
+	test_card.set_red_pencil_mode(true)
+	_assert_eq(note_rich.mouse_filter, Control.MOUSE_FILTER_IGNORE, "link label ignores clicks in red pencil mode")
+	root.remove_child(test_card)
+	test_card.free()
+
+	root.remove_child(instance)
+	instance.free()

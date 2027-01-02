@@ -268,6 +268,10 @@
 - `66_q7_war029_and_ind031_desk.png`：Q7 案頭雙公文（`RFM-1939-WAR-029` 55 億與 `RFM-1939-IND-031` 16 億）與右側國庫速算單
 - `67_q7_berlin_night_erich_cafe.png`：Q7《柏林之夜》貝克爾咖啡館與埃里希（預備役少尉軍服炭筆立繪）踐行
 - `68_q7_berlin_night_klara_home.png`：Q7《柏林之夜》回家儲藏室夜景（層架鐵罐與遮光窗簾）與克拉拉對話
+- `69_stage10a_character_card_popup.png`：Stage 10A 點擊人名底線彈出人事小卡（象牙索引卡、動態近況紅框與攔截遮罩）
+- `70_stage10a_q4_winkler_incoming_call.png`：Stage 10A Q4 溫克勒主動來電接聽畫面（不扣鐘點、含「暫不接聽」關閉鈕）
+- `71_stage10a_q3_desk_sticky_and_weber_note.png`：Stage 10A Q3 案頭右側馬丁便利貼＋公文內韋伯鉛筆心聲＋頂欄來電閃爍鈕
+- `72_stage10a_q3_morning_paper_margin_note.png`：Stage 10A Q3 展開晨報與頁尾主角紅筆圈註
 
 ---
 
@@ -276,4 +280,4 @@
 每次推送到 `main` 或 `stage-**` 分支時，雲端機器會自動依序執行：
 
 1. **紅線靜態掃描**（上述第 一 大項全部規則）。
-2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 80 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。
+2. **下載 Godot 4.8 並執行全部無頭測試**（上述第 二 大項全部 82 組測試，只要出現任何腳本錯誤或失敗就會亮紅燈擋下）。

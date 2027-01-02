@@ -73,6 +73,10 @@ EXPECTED_CAPTURES = [
     "66_q7_war029_and_ind031_desk.png",
     "67_q7_berlin_night_erich_cafe.png",
     "68_q7_berlin_night_klara_home.png",
+    "69_stage10a_character_card_popup.png",
+    "70_stage10a_q4_winkler_incoming_call.png",
+    "71_stage10a_q3_desk_sticky_and_weber_note.png",
+    "72_stage10a_q3_morning_paper_margin_note.png",
 ]
 
 

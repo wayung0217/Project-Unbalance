@@ -96,5 +96,57 @@
         "after_stamp": "審計院只核對銀碼和法定印鑑。"
       }
     }
+  },
+  "incoming_call": {
+    "call_id": "Q1_INCOMING_LINDNER",
+    "trigger": "after_stamp_RFM-1938-IND-004",
+    "banner_label": "外線急電・林德納（四年計畫署）",
+    "speaker_name": "林德納",
+    "role_title": "重工擴產處長",
+    "portrait_art_id": "PORTRAIT-LINDNER",
+    "branches": {
+      "branch_a": {
+        "opening": "韋伯，剛坐上這張椅子，就敢拿四年計畫署開刀？魯爾二廠的工期要是耽誤了，明天總理府問起來，我可沒辦法替你圓場。",
+        "choices": [
+          {
+            "choice_id": "Q1_INC_LINDNER_FIRM",
+            "label": "單價對不上公家牌價，我只是照章辦事。",
+            "reply_followup": "照章辦事？好，那我就看看你這本舊章程，能保你在那張椅子上坐到年底不。",
+            "flags": ["flag_q1_incoming_lindner_firm"],
+            "faction_w_deltas": {"LINDNER": 0.15},
+            "memo": "林德納打來施壓，我頂了回去，他放話看我能坐到年底不。"
+          },
+          {
+            "choice_id": "Q1_INC_LINDNER_SOFT",
+            "label": "這次是單價差太遠，下季只要報表合規，財政部不會刻意為難。",
+            "reply_followup": "最好是這樣。咱們往後打交道的日子還長，別把路走死了。",
+            "flags": ["flag_q1_incoming_lindner_soft"],
+            "faction_w_deltas": {"LINDNER": -0.15},
+            "memo": "林德納打來發火，我緩了一句說下季合規不為難，他才掛線。"
+          }
+        ]
+      },
+      "branch_b": {
+        "opening": "韋伯，爽快！前任總主計長總愛在幾億零頭上磨磨蹭蹭，跟你這種明白人打交道省心多了。下週我讓人送盒古巴雪茄去你辦公室。",
+        "choices": [
+          {
+            "choice_id": "Q1_INC_LINDNER_DECLINE_CIGAR",
+            "label": "公事公辦，雪茄就不必破費了。",
+            "reply_followup": "哈哈，規矩我懂。下半年西線工程上馬，少不了再麻煩你搭把手。",
+            "flags": ["flag_q1_incoming_lindner_declined_cigar"],
+            "faction_w_deltas": {},
+            "memo": "林德納打來致謝還想送古巴雪茄，我當場回絕了。"
+          },
+          {
+            "choice_id": "Q1_INC_LINDNER_ACCEPT_TONE",
+            "label": "處長客氣了，只要單據齊全，財政部這邊好配合。",
+            "reply_followup": "痛快！有你這句話，咱們兩邊都省心。",
+            "flags": ["flag_q1_incoming_lindner_friendly"],
+            "faction_w_deltas": {"LINDNER": -0.2},
+            "memo": "林德納對全額核准十分滿意，暗示下半年西線工程還需要配合。"
+          }
+        ]
+      }
+    }
   }
 }

@@ -14,6 +14,7 @@ const PrologueViewScript = preload("res://ui/prologue_view.gd")
 const MartinBriefingViewScript = preload("res://ui/martin_briefing_view.gd")
 const SaveLoadPanelScript = preload("res://ui/save_load_panel.gd")
 const TutorialCoachScript = preload("res://ui/tutorial_coach.gd")
+const CharPopupScript = preload("res://ui/character_card_popup.gd")
 
 var session: SessionScript
 var _world_host: Control
@@ -90,10 +91,31 @@ var _ledger_overlay: LedgerViewScript
 var _berlin_night_overlay: BerlinNightViewScript
 var _save_load_overlay: SaveLoadPanelScript
 var _tutorial_coach: TutorialCoachScript
+var _character_card_popup: CharPopupScript
 
 var _doc_paper_date_lbl: Label
 var _doc_paper_head_lbl: Label
 var _doc_paper_brief_lbl: Label
+var _doc_paper_brief_rich: RichTextLabel
+var _weber_paper_margin_panel: PanelContainer
+var _weber_paper_margin_rich: RichTextLabel
+var _incoming_desk_banner: Button
+var _choice_incoming_call_btn: Button
+var _incoming_call_overlay: ColorRect
+var _incoming_call_portrait: PropsScript.PortraitSilhouette
+var _narrative_incoming_banner_lbl: Label
+var _incoming_speaker_lbl: Label
+var _incoming_role_lbl: Label
+var _incoming_dialogue_box: VBoxContainer
+var _incoming_choices_box: VBoxContainer
+var _incoming_call_answered: bool = false
+var _martin_sticky_panel: PanelContainer
+var _martin_sticky_body: VBoxContainer
+var _martin_sticky_toggle_btn: Button
+var _martin_sticky_collapsed: bool = false
+var _incoming_pulse_time: float = 0.0
+var _incoming_btn_box: StyleBoxFlat
+var _incoming_desk_box: StyleBoxFlat
 var _ledger_budget_header_note_lbl: Label
 var _budget_rows_box: VBoxContainer
 var _dossier_doc_btns_box: HBoxContainer
@@ -215,6 +237,7 @@ func _ready() -> void:
 	_build_prosecute_receipt_overlay()
 	_build_tutorial_coach()
 	_build_system_menu_overlay()
+	_build_character_card_popup()
 	_build_toast()
 	_build_clock_feedback_banner()
 	_init_stamp_audio()
@@ -357,6 +380,29 @@ func _build_world_host() -> void:
 	_phone_prop.position = Vector2(118.0, 448.0)
 	_phone_prop.prop_clicked.connect(_on_prop_clicked)
 	_desk_view.add_child(_phone_prop)
+
+	_incoming_desk_banner = Button.new()
+	_incoming_desk_banner.name = "choice_incoming_desk_banner"
+	_incoming_desk_banner.text = ""
+	_incoming_desk_banner.position = Vector2(96.0, 404.0)
+	_incoming_desk_banner.custom_minimum_size = Vector2(300.0, 38.0)
+	_incoming_desk_banner.visible = false
+	_incoming_desk_banner.z_index = 12
+	_incoming_desk_box = ThemeScript.make_box(Color("#6B1F1C"), ThemeScript.BRASS_HOVER, 2, 12, 4)
+	ThemeScript.apply_button_style(
+		_incoming_desk_banner,
+		Color("#6B1F1C"),
+		Color("#842824"),
+		ThemeScript.BRASS_HOVER,
+		ThemeScript.INK_ON_DARK,
+		ThemeScript.FONT_META,
+		2,
+		12,
+		4
+	)
+	_incoming_desk_banner.add_theme_stylebox_override("normal", _incoming_desk_box)
+	_incoming_desk_banner.pressed.connect(open_incoming_call)
+	_desk_view.add_child(_incoming_desk_banner)
 
 	_phone_memo_prop = PropsScript.PhoneMemoProp.new()
 	_phone_memo_prop.position = Vector2(124.0, 668.0)
@@ -575,6 +621,17 @@ func _process(delta: float) -> void:
 			_guide_up_box.border_color = border_col
 		if _guide_down_box != null and _view_guide_down_btn != null and _view_guide_down_btn.visible:
 			_guide_down_box.border_color = border_col
+	if session != null and session.has_active_incoming_call():
+		_incoming_pulse_time += delta * 5.0
+		var inc_p: float = 0.5 + 0.5 * sin(_incoming_pulse_time)
+		var inc_bg: Color = Color("#6B1F1C").lerp(Color("#9A3229"), inc_p)
+		var inc_bd: Color = ThemeScript.BRASS_HOVER.lerp(ThemeScript.INK_ON_DARK, inc_p)
+		if _incoming_btn_box != null:
+			_incoming_btn_box.bg_color = inc_bg
+			_incoming_btn_box.border_color = inc_bd
+		if _incoming_desk_box != null:
+			_incoming_desk_box.bg_color = inc_bg
+			_incoming_desk_box.border_color = inc_bd
 
 
 func _update_guide_bars() -> void:
@@ -590,6 +647,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
 		if ke.keycode == KEY_ESCAPE:
+			if _character_card_popup != null and _character_card_popup.visible:
+				_character_card_popup.dismiss()
+				get_viewport().set_input_as_handled()
+				return
 			if _save_load_overlay != null and _save_load_overlay.visible and _save_opened_from_sys:
 				_save_opened_from_sys = false
 				_save_load_overlay.visible = false
@@ -639,6 +700,7 @@ func _build_focus_layer() -> void:
 	_build_dossier_review_overlay()
 	_build_archive_cabinet_overlay()
 	_build_phone_overlay()
+	_build_incoming_call_overlay()
 	_build_map_zoom_overlay()
 	_build_end_of_day_overlay()
 	_build_notice_board_overlay()
@@ -662,6 +724,8 @@ func _build_focus_layer() -> void:
 	_berlin_night_overlay.open_save_requested.connect(open_save_load)
 	_berlin_night_overlay.restart_requested.connect(_on_restart_quarter)
 	_berlin_night_overlay.advance_quarter_requested.connect(_on_advance_next_quarter)
+	_berlin_night_overlay.character_link_clicked.connect(open_character_card)
+	_berlin_night_overlay.set_popup_open_guard(is_character_card_open)
 	_focus_layer.add_child(_berlin_night_overlay)
 
 	_save_load_overlay = SaveLoadPanelScript.new()
@@ -811,7 +875,19 @@ func _refresh_quarter_ui() -> void:
 	if _doc_paper_head_lbl != null:
 		_doc_paper_head_lbl.text = str(mp.get("headline", ""))
 	if _doc_paper_brief_lbl != null:
-		_doc_paper_brief_lbl.text = str(mp.get("cold_brief", ""))
+		var brief_txt: String = str(mp.get("cold_brief", ""))
+		_doc_paper_brief_lbl.text = brief_txt
+		if _doc_paper_brief_rich != null:
+			_doc_paper_brief_rich.text = CharPopupScript.format_bbcode_with_names(brief_txt, session.get_state().quarter_index, false)
+	if _weber_paper_margin_panel != null and _weber_paper_margin_rich != null:
+		var margin_txt: String = str(mp.get("weber_paper_margin_note", ""))
+		_weber_paper_margin_panel.visible = not margin_txt.is_empty()
+		if not margin_txt.is_empty():
+			var close_i: String = "[" + String.chr(47) + "i]"
+			var linked_m: String = CharPopupScript.format_bbcode_with_names(margin_txt, session.get_state().quarter_index, false)
+			_weber_paper_margin_rich.text = "[i]✎ %s%s" % [linked_m, close_i]
+	_refresh_martin_sticky_notes()
+	_refresh_incoming_call_indicators()
 	var plain_brief_txt: String = str(mp.get("plain_brief", ""))
 	if _narrative_martin_brief_body != null:
 		_narrative_martin_brief_body.text = plain_brief_txt
@@ -1083,6 +1159,27 @@ func _on_restart_from_sys() -> void:
 	_on_restart_quarter()
 
 
+func _build_character_card_popup() -> void:
+	_character_card_popup = CharPopupScript.new()
+	add_child(_character_card_popup)
+
+
+func open_character_card(char_id: String) -> bool:
+	if _character_card_popup == null or session == null:
+		return false
+	var st = session.get_state()
+	return _character_card_popup.show_character(char_id, st.quarter_index, st.flags)
+
+
+func dismiss_character_card() -> void:
+	if _character_card_popup != null:
+		_character_card_popup.dismiss()
+
+
+func is_character_card_open() -> bool:
+	return _character_card_popup != null and _character_card_popup.visible
+
+
 func _build_morning_paper_overlay() -> void:
 	_morning_paper_overlay = ColorRect.new()
 	_morning_paper_overlay.name = "MorningPaperOverlay"
@@ -1134,13 +1231,86 @@ func _build_morning_paper_overlay() -> void:
 	ThemeScript.apply_label_style(_doc_paper_head_lbl, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY)
 	vbox.add_child(_doc_paper_head_lbl)
 
+	var brief_txt: String = str(mp.get("cold_brief", ""))
+	var brief_holder := Control.new()
+	brief_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var brief_est_h: float = ThemeScript.get_serif_font().get_multiline_string_size(brief_txt, HORIZONTAL_ALIGNMENT_LEFT, 960.0, ThemeScript.FONT_BODY).y
+	brief_holder.custom_minimum_size = Vector2(960.0, max(54.0, ceil(brief_est_h) + 12.0))
+	vbox.add_child(brief_holder)
+
 	_doc_paper_brief_lbl = Label.new()
-	_doc_paper_brief_lbl.text = str(mp.get("cold_brief", ""))
+	_doc_paper_brief_lbl.text = brief_txt
+	_doc_paper_brief_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_doc_paper_brief_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(_doc_paper_brief_lbl, ThemeScript.FONT_BODY, ThemeScript.INK_SECONDARY)
-	vbox.add_child(_doc_paper_brief_lbl)
+	_doc_paper_brief_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(_doc_paper_brief_lbl, ThemeScript.FONT_BODY, Color(ThemeScript.INK_SECONDARY.r, ThemeScript.INK_SECONDARY.g, ThemeScript.INK_SECONDARY.b, 0.0))
+	brief_holder.add_child(_doc_paper_brief_lbl)
+
+	_doc_paper_brief_rich = RichTextLabel.new()
+	_doc_paper_brief_rich.name = "narrative_paper_brief_rich"
+	_doc_paper_brief_rich.bbcode_enabled = true
+	_doc_paper_brief_rich.fit_content = true
+	_doc_paper_brief_rich.scroll_active = false
+	_doc_paper_brief_rich.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_doc_paper_brief_rich.meta_underlined = false
+	_doc_paper_brief_rich.add_theme_font_override("normal_font", ThemeScript.get_serif_font())
+	_doc_paper_brief_rich.add_theme_font_size_override("normal_font_size", ThemeScript.FONT_BODY)
+	_doc_paper_brief_rich.add_theme_color_override("default_color", ThemeScript.INK_SECONDARY)
+	_doc_paper_brief_rich.text = CharPopupScript.format_bbcode_with_names(brief_txt, session.get_state().quarter_index, false)
+	_doc_paper_brief_rich.meta_clicked.connect(func(meta: Variant) -> void: open_character_card(str(meta)))
+	brief_holder.add_child(_doc_paper_brief_rich)
 
 	vbox.add_child(_make_newspaper_illustration())
+
+	var margin_txt: String = str(mp.get("weber_paper_margin_note", ""))
+	_weber_paper_margin_panel = PanelContainer.new()
+	_weber_paper_margin_panel.name = "WeberPaperMarginPanel"
+	_weber_paper_margin_panel.visible = not margin_txt.is_empty()
+	_weber_paper_margin_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#EFE3C8"), ThemeScript.RED_PENCIL_LINE, 2, 0, 0))
+	vbox.add_child(_weber_paper_margin_panel)
+
+	var margin_row := HBoxContainer.new()
+	margin_row.add_theme_constant_override("separation", 0)
+	_weber_paper_margin_panel.add_child(margin_row)
+
+	var margin_bar := ColorRect.new()
+	margin_bar.color = ThemeScript.RED_PENCIL_LINE
+	margin_bar.custom_minimum_size = Vector2(5.0, 0.0)
+	margin_row.add_child(margin_bar)
+
+	var margin_pad := MarginContainer.new()
+	margin_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin_pad.add_theme_constant_override("margin_left", 14)
+	margin_pad.add_theme_constant_override("margin_right", 14)
+	margin_pad.add_theme_constant_override("margin_top", 8)
+	margin_pad.add_theme_constant_override("margin_bottom", 8)
+	margin_row.add_child(margin_pad)
+
+	var margin_v := VBoxContainer.new()
+	margin_v.add_theme_constant_override("separation", 3)
+	margin_pad.add_child(margin_v)
+
+	var margin_hdr := Label.new()
+	margin_hdr.text = "紅筆圈註"
+	ThemeScript.apply_label_style(margin_hdr, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
+	margin_v.add_child(margin_hdr)
+
+	var close_i: String = "[" + String.chr(47) + "i]"
+	_weber_paper_margin_rich = RichTextLabel.new()
+	_weber_paper_margin_rich.name = "narrative_weber_paper_margin_note"
+	_weber_paper_margin_rich.bbcode_enabled = true
+	_weber_paper_margin_rich.fit_content = true
+	_weber_paper_margin_rich.scroll_active = false
+	_weber_paper_margin_rich.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_weber_paper_margin_rich.meta_underlined = false
+	_weber_paper_margin_rich.add_theme_font_override("normal_font", ThemeScript.get_serif_font())
+	_weber_paper_margin_rich.add_theme_font_override("italics_font", ThemeScript.get_serif_font())
+	_weber_paper_margin_rich.add_theme_font_size_override("normal_font_size", ThemeScript.FONT_BODY_MIN)
+	_weber_paper_margin_rich.add_theme_font_size_override("italics_font_size", ThemeScript.FONT_BODY_MIN)
+	_weber_paper_margin_rich.add_theme_color_override("default_color", ThemeScript.RED_PENCIL_LINE)
+	_weber_paper_margin_rich.text = "[i]✎ %s%s" % [CharPopupScript.format_bbcode_with_names(margin_txt, session.get_state().quarter_index, false), close_i] if not margin_txt.is_empty() else ""
+	_weber_paper_margin_rich.meta_clicked.connect(func(meta: Variant) -> void: open_character_card(str(meta)))
+	margin_v.add_child(_weber_paper_margin_rich)
 
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
@@ -1541,6 +1711,26 @@ func _build_dossier_review_overlay() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
 
+	_choice_incoming_call_btn = Button.new()
+	_choice_incoming_call_btn.name = "choice_incoming_call_btn"
+	_choice_incoming_call_btn.text = ""
+	_choice_incoming_call_btn.visible = false
+	_incoming_btn_box = ThemeScript.make_box(Color("#6B1F1C"), ThemeScript.BRASS_HOVER, 2, 14, 6)
+	ThemeScript.apply_button_style(
+		_choice_incoming_call_btn,
+		Color("#6B1F1C"),
+		Color("#8A2A24"),
+		ThemeScript.BRASS_HOVER,
+		ThemeScript.INK_ON_DARK,
+		ThemeScript.FONT_META,
+		2,
+		14,
+		6
+	)
+	_choice_incoming_call_btn.add_theme_stylebox_override("normal", _incoming_btn_box)
+	_choice_incoming_call_btn.pressed.connect(open_incoming_call)
+	top_row.add_child(_choice_incoming_call_btn)
+
 	var back_btn := Button.new()
 	back_btn.name = "BackToOfficeBtn"
 	back_btn.text = "返回案頭"
@@ -1777,6 +1967,127 @@ func _build_desk_calc_sheet() -> void:
 	total_row.add_child(_calc_total_badge)
 	_calc_sheet_body.add_child(total_row)
 
+	_build_martin_sticky_panel()
+
+
+func _build_martin_sticky_panel() -> void:
+	_martin_sticky_panel = PanelContainer.new()
+	_martin_sticky_panel.name = "MartinStickyNotePanel"
+	_martin_sticky_panel.position = Vector2(1580.0, 316.0)
+	_martin_sticky_panel.custom_minimum_size = Vector2(312.0, 0.0)
+	_martin_sticky_panel.size = Vector2(312.0, 120.0)
+	_martin_sticky_panel.z_index = 33
+	_martin_sticky_panel.visible = false
+	_martin_sticky_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_martin_sticky_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_NOTE_YELLOW, ThemeScript.BRASS_SHADOW, 2, 0, 0))
+	_dossier_overlay.add_child(_martin_sticky_panel)
+
+	var outer_v := VBoxContainer.new()
+	outer_v.custom_minimum_size = Vector2(312.0, 0.0)
+	outer_v.add_theme_constant_override("separation", 0)
+	_martin_sticky_panel.add_child(outer_v)
+
+	var hdr_bar := PanelContainer.new()
+	hdr_bar.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#E3CF8C"), ThemeScript.BRASS_SHADOW, 2, 12, 5))
+	outer_v.add_child(hdr_bar)
+
+	var hdr_h := HBoxContainer.new()
+	hdr_h.add_theme_constant_override("separation", 8)
+	hdr_bar.add_child(hdr_h)
+
+	var hdr_lbl := Label.new()
+	hdr_lbl.text = "馬丁便利貼"
+	hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(hdr_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY, false, true)
+	hdr_h.add_child(hdr_lbl)
+
+	_martin_sticky_toggle_btn = Button.new()
+	_martin_sticky_toggle_btn.name = "MartinStickyToggleBtn"
+	_martin_sticky_toggle_btn.text = "收合"
+	ThemeScript.apply_button_style(_martin_sticky_toggle_btn, Color("#EFE0A8"), Color("#E7D493"), ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 2, 8, 2)
+	_martin_sticky_toggle_btn.pressed.connect(_toggle_martin_sticky_collapsed)
+	hdr_h.add_child(_martin_sticky_toggle_btn)
+
+	var body_pad := MarginContainer.new()
+	body_pad.add_theme_constant_override("margin_left", 14)
+	body_pad.add_theme_constant_override("margin_right", 14)
+	body_pad.add_theme_constant_override("margin_top", 10)
+	body_pad.add_theme_constant_override("margin_bottom", 12)
+	outer_v.add_child(body_pad)
+
+	_martin_sticky_body = VBoxContainer.new()
+	_martin_sticky_body.name = "MartinStickyBody"
+	_martin_sticky_body.custom_minimum_size = Vector2(280.0, 0.0)
+	_martin_sticky_body.add_theme_constant_override("separation", 8)
+	body_pad.add_child(_martin_sticky_body)
+	_refresh_martin_sticky_notes()
+
+
+func _refresh_martin_sticky_notes() -> void:
+	if _martin_sticky_panel == null or _martin_sticky_body == null or session == null:
+		return
+	for ch in _martin_sticky_body.get_children():
+		_martin_sticky_body.remove_child(ch)
+		ch.queue_free()
+	var notes: Array = session.get_martin_sticky_notes()
+	_martin_sticky_panel.visible = not notes.is_empty()
+	if notes.is_empty():
+		return
+	var q_idx: int = session.get_state().quarter_index
+	var note_font: Font = ThemeScript.get_serif_font()
+	var text_w: float = 280.0
+	for i in range(notes.size()):
+		var n_txt: String = "・" + str(notes[i])
+		var est_h: float = ceil(note_font.get_multiline_string_size(n_txt, HORIZONTAL_ALIGNMENT_LEFT, text_w - 8.0, ThemeScript.FONT_META).y) + 8.0
+		var r_lbl := RichTextLabel.new()
+		r_lbl.name = "narrative_martin_sticky_%d" % i
+		r_lbl.bbcode_enabled = true
+		r_lbl.fit_content = true
+		r_lbl.scroll_active = false
+		r_lbl.custom_minimum_size = Vector2(text_w, max(24.0, est_h))
+		r_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r_lbl.meta_underlined = false
+		r_lbl.add_theme_font_override("normal_font", note_font)
+		r_lbl.add_theme_font_size_override("normal_font_size", ThemeScript.FONT_META)
+		r_lbl.add_theme_color_override("default_color", ThemeScript.INK_PRIMARY)
+		r_lbl.text = "・" + CharPopupScript.format_bbcode_with_names(str(notes[i]), q_idx, false)
+		r_lbl.meta_clicked.connect(func(meta: Variant) -> void: open_character_card(str(meta)))
+		_martin_sticky_body.add_child(r_lbl)
+	_martin_sticky_body.visible = not _martin_sticky_collapsed
+	_martin_sticky_panel.reset_size()
+	call_deferred("_position_martin_sticky_panel")
+
+
+func _toggle_martin_sticky_collapsed() -> void:
+	_martin_sticky_collapsed = not _martin_sticky_collapsed
+	if _martin_sticky_body != null:
+		_martin_sticky_body.visible = not _martin_sticky_collapsed
+	if _martin_sticky_toggle_btn != null:
+		_martin_sticky_toggle_btn.text = "便利貼" if _martin_sticky_collapsed else "收合"
+	if _martin_sticky_panel != null:
+		_martin_sticky_panel.reset_size()
+	call_deferred("_position_martin_sticky_panel")
+
+
+func _position_martin_sticky_panel() -> void:
+	if _martin_sticky_panel == null or _calc_sheet == null or not _martin_sticky_panel.visible:
+		return
+	var cs_min: Vector2 = _calc_sheet.get_combined_minimum_size()
+	var cs_w: float = max(312.0, cs_min.x)
+	var cs_h: float = cs_min.y
+	_calc_sheet.size = Vector2(cs_w, cs_h)
+	var st_min: Vector2 = _martin_sticky_panel.get_combined_minimum_size()
+	var st_w: float = max(312.0, st_min.x)
+	var st_h: float = st_min.y
+	_martin_sticky_panel.size = Vector2(st_w, st_h)
+	var target_x: float = 1580.0
+	var target_y: float = 96.0 + cs_h + 14.0
+	if _calc_sheet.position.x > 1200.0:
+		target_x = _calc_sheet.position.x
+		target_y = _calc_sheet.position.y + cs_h + 14.0
+	target_y = clamp(target_y, 96.0, max(96.0, 920.0 - st_h))
+	_martin_sticky_panel.position = Vector2(target_x, target_y)
+
 
 func _toggle_calc_sheet_collapsed() -> void:
 	_calc_sheet_collapsed = not _calc_sheet_collapsed
@@ -1787,6 +2098,7 @@ func _toggle_calc_sheet_collapsed() -> void:
 	if _calc_sheet != null:
 		_calc_sheet.reset_size()
 		_clamp_calc_sheet()
+	call_deferred("_position_martin_sticky_panel")
 
 
 func _clamp_calc_sheet() -> void:
@@ -1796,6 +2108,7 @@ func _clamp_calc_sheet() -> void:
 	var max_y: float = max(86.0, float(ThemeScript.VIEWPORT_HEIGHT) - _calc_sheet.size.y - 8.0)
 	_calc_sheet.position.x = clamp(_calc_sheet.position.x, 8.0, max_x)
 	_calc_sheet.position.y = clamp(_calc_sheet.position.y, 86.0, max_y)
+	call_deferred("_position_martin_sticky_panel")
 
 
 func _on_calc_sheet_header_gui_input(event: InputEvent) -> void:
@@ -2288,6 +2601,244 @@ func _build_phone_overlay() -> void:
 	_refresh_phone_view()
 
 
+func _build_incoming_call_overlay() -> void:
+	_incoming_call_overlay = ColorRect.new()
+	_incoming_call_overlay.name = "IncomingCallOverlay"
+	_incoming_call_overlay.color = ThemeScript.OVERLAY_SCRIM
+	_incoming_call_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_incoming_call_overlay.visible = false
+	_focus_layer.add_child(_incoming_call_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_incoming_call_overlay.add_child(center)
+
+	var frame: Array[PanelContainer] = ThemeScript.create_double_frame(
+		ThemeScript.PAPER_LEDGER,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.RED_PENCIL_LINE,
+		8,
+		30,
+		22
+	)
+	frame[0].custom_minimum_size = Vector2(1060.0, 480.0)
+	center.add_child(frame[0])
+
+	var root_v := VBoxContainer.new()
+	root_v.add_theme_constant_override("separation", 14)
+	frame[1].add_child(root_v)
+
+	var banner_panel := PanelContainer.new()
+	banner_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(Color("#6B1F1C"), ThemeScript.BRASS_HOVER, 2, 16, 8))
+	root_v.add_child(banner_panel)
+
+	var banner_row := HBoxContainer.new()
+	banner_row.add_theme_constant_override("separation", 12)
+	banner_panel.add_child(banner_row)
+
+	_narrative_incoming_banner_lbl = Label.new()
+	_narrative_incoming_banner_lbl.name = "narrative_incoming_banner_lbl"
+	_narrative_incoming_banner_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ThemeScript.apply_label_style(_narrative_incoming_banner_lbl, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_ON_DARK, false, true)
+	banner_row.add_child(_narrative_incoming_banner_lbl)
+
+	var defer_btn := Button.new()
+	defer_btn.name = "DeferIncomingCallBtn"
+	defer_btn.text = "暫不接聽"
+	ThemeScript.apply_button_style(
+		defer_btn,
+		ThemeScript.BG_WALNUT_DARK,
+		ThemeScript.BG_WALNUT_MID,
+		ThemeScript.BRASS_PRIMARY,
+		ThemeScript.INK_ON_DARK,
+		ThemeScript.FONT_META,
+		2,
+		14,
+		6
+	)
+	defer_btn.pressed.connect(_on_incoming_dismiss_pressed)
+	banner_row.add_child(defer_btn)
+
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override("separation", 24)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_v.add_child(split)
+
+	var left_col := VBoxContainer.new()
+	left_col.custom_minimum_size = Vector2(220.0, 0.0)
+	left_col.add_theme_constant_override("separation", 8)
+	split.add_child(left_col)
+
+	_incoming_call_portrait = PropsScript.PortraitSilhouette.new("PORTRAIT-LINDNER", "lindner", Vector2(200.0, 236.0), false)
+	_incoming_call_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	left_col.add_child(_incoming_call_portrait)
+
+	_incoming_speaker_lbl = Label.new()
+	_incoming_speaker_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_incoming_speaker_lbl, ThemeScript.FONT_SUBHEAD, ThemeScript.INK_PRIMARY, false, true)
+	left_col.add_child(_incoming_speaker_lbl)
+
+	_incoming_role_lbl = Label.new()
+	_incoming_role_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ThemeScript.apply_label_style(_incoming_role_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
+	left_col.add_child(_incoming_role_lbl)
+
+	var right_col := VBoxContainer.new()
+	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_col.add_theme_constant_override("separation", 12)
+	split.add_child(right_col)
+
+	var transcript_panel := PanelContainer.new()
+	transcript_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	transcript_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(ThemeScript.PAPER_DOC, ThemeScript.PAPER_BORDER, 2, 20, 16))
+	right_col.add_child(transcript_panel)
+
+	var msg_scroll := ScrollContainer.new()
+	msg_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	transcript_panel.add_child(msg_scroll)
+
+	_incoming_dialogue_box = VBoxContainer.new()
+	_incoming_dialogue_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_incoming_dialogue_box.add_theme_constant_override("separation", 10)
+	msg_scroll.add_child(_incoming_dialogue_box)
+
+	_incoming_choices_box = VBoxContainer.new()
+	_incoming_choices_box.add_theme_constant_override("separation", 8)
+	right_col.add_child(_incoming_choices_box)
+
+
+func _refresh_incoming_call_indicators() -> void:
+	if session == null:
+		return
+	var active: Dictionary = session.get_active_incoming_call()
+	var is_ring: bool = not active.is_empty()
+	var banner_txt: String = str(active.get("banner_label", ""))
+	var speaker_txt: String = str(active.get("speaker_name", ""))
+	if _phone_prop != null:
+		_phone_prop.set_ringing(is_ring, banner_txt)
+	if _incoming_desk_banner != null:
+		_incoming_desk_banner.visible = is_ring
+		_incoming_desk_banner.text = banner_txt
+	if _choice_incoming_call_btn != null:
+		_choice_incoming_call_btn.visible = is_ring
+		if is_ring:
+			_choice_incoming_call_btn.text = "來電中・%s（點擊接聽）" % speaker_txt
+
+
+func open_incoming_call() -> void:
+	if session == null:
+		return
+	var active: Dictionary = session.get_active_incoming_call()
+	if active.is_empty():
+		open_phone_dialogue()
+		return
+	_incoming_call_answered = false
+	var speaker_name: String = str(active.get("speaker_name", ""))
+	var art_id: String = str(active.get("portrait_art_id", "PORTRAIT-LINDNER"))
+	var variant: String = "lindner"
+	if speaker_name.contains("溫克勒"):
+		variant = "winkler"
+	_incoming_call_portrait.set_portrait(art_id, variant)
+	_narrative_incoming_banner_lbl.text = str(active.get("banner_label", ""))
+	_incoming_speaker_lbl.text = speaker_name
+	_incoming_role_lbl.text = str(active.get("role_title", ""))
+
+	for ch in _incoming_dialogue_box.get_children():
+		ch.queue_free()
+	for ch in _incoming_choices_box.get_children():
+		ch.queue_free()
+
+	_append_rich_dialogue_line(_incoming_dialogue_box, speaker_name, str(active.get("opening", "")), ThemeScript.INK_PRIMARY)
+
+	for raw_c in active.get("choices", []):
+		if not (raw_c is Dictionary):
+			continue
+		var c: Dictionary = raw_c as Dictionary
+		var cid: String = str(c.get("choice_id", ""))
+		var clbl: String = str(c.get("label", ""))
+		var btn := Button.new()
+		btn.name = "IncomingChoiceBtn_" + cid
+		btn.text = clbl
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ThemeScript.apply_button_style(btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_BODY_MIN, 2, 14, 10, ThemeScript.BRASS_PRIMARY)
+		btn.pressed.connect(func() -> void: _on_incoming_choice_pressed(cid, clbl, speaker_name))
+		_incoming_choices_box.add_child(btn)
+
+	_show_focus_view(_incoming_call_overlay)
+
+
+func _on_incoming_choice_pressed(choice_id: String, chosen_label: String, speaker_name: String) -> void:
+	if _incoming_call_answered:
+		return
+	var res: Dictionary = session.resolve_incoming_call(choice_id)
+	if not bool(res.get("ok", false)):
+		return
+	_incoming_call_answered = true
+	_append_rich_dialogue_line(_incoming_dialogue_box, "韋伯", chosen_label, ThemeScript.STAMP_REDUCE)
+	_append_rich_dialogue_line(_incoming_dialogue_box, speaker_name, str(res.get("reply_followup", "")), ThemeScript.INK_PRIMARY)
+	for ch in _incoming_choices_box.get_children():
+		ch.queue_free()
+	var hang_btn := Button.new()
+	hang_btn.name = "IncomingHangupBtn"
+	hang_btn.text = "掛斷"
+	hang_btn.custom_minimum_size = Vector2(180.0, 46.0)
+	ThemeScript.apply_button_style(hang_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_BODY_MIN, 2, 16, 8)
+	hang_btn.pressed.connect(func() -> void:
+		if not _open_cards.is_empty():
+			_show_focus_view(_dossier_overlay)
+			_update_stamp_dock_visibility()
+		else:
+			close_focus()
+		_sync_all_visuals()
+	)
+	_incoming_choices_box.add_child(hang_btn)
+	_refresh_incoming_call_indicators()
+	_sync_all_visuals()
+
+
+func _on_incoming_dismiss_pressed() -> void:
+	if not _incoming_call_answered:
+		session.dismiss_incoming_call()
+	_refresh_incoming_call_indicators()
+	if not _open_cards.is_empty():
+		_show_focus_view(_dossier_overlay)
+		_update_stamp_dock_visibility()
+	else:
+		close_focus()
+	_sync_all_visuals()
+
+
+func _append_rich_dialogue_line(parent_box: VBoxContainer, speaker: String, body: String, col: Color) -> void:
+	if body.is_empty():
+		return
+	var holder := MarginContainer.new()
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var full_txt: String = "%s：%s" % [speaker, body]
+	var dialogue_lbl := Label.new()
+	dialogue_lbl.text = full_txt
+	dialogue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dialogue_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(dialogue_lbl, ThemeScript.FONT_BODY, Color(col.r, col.g, col.b, 0.0))
+	holder.add_child(dialogue_lbl)
+
+	var r_lbl := RichTextLabel.new()
+	r_lbl.bbcode_enabled = true
+	r_lbl.fit_content = true
+	r_lbl.scroll_active = false
+	r_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r_lbl.meta_underlined = false
+	r_lbl.add_theme_font_override("normal_font", ThemeScript.get_serif_font())
+	r_lbl.add_theme_font_size_override("normal_font_size", ThemeScript.FONT_BODY)
+	r_lbl.add_theme_color_override("default_color", col)
+	var q_idx: int = session.get_state().quarter_index if session != null else 1
+	r_lbl.text = "%s：%s" % [speaker, CharPopupScript.format_bbcode_with_names(body, q_idx, false)]
+	r_lbl.meta_clicked.connect(func(meta: Variant) -> void: open_character_card(str(meta)))
+	holder.add_child(r_lbl)
+	parent_box.add_child(holder)
+
+
 func _build_map_zoom_overlay() -> void:
 	_map_overlay = ColorRect.new()
 	_map_overlay.name = "MapZoomOverlay"
@@ -2704,10 +3255,11 @@ func _on_place_drawer_item_on_desk() -> void:
 		var card := PaperCardScript.new()
 		var card_data: Dictionary = item.duplicate(true)
 		card_data["doc_id"] = item_id
-		card.setup_archive_document(card_data)
+		card.setup_archive_document(card_data, session.get_state().quarter_index)
 		card.position = Vector2(820.0, 60.0)
 		card.doc_selected.connect(_select_doc)
 		card.field_clicked.connect(_on_card_field_clicked)
+		card.character_link_clicked.connect(open_character_card)
 		card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
 		card.collapse_requested.connect(collapse_paper_card)
 		_review_desk_area.add_child(card)
@@ -2811,6 +3363,9 @@ func _on_prop_clicked(prop_id: String) -> void:
 				return
 			if _phone_memo_prop != null and prop_id == "phone_memo":
 				_phone_memo_prop.set_unread_highlight(false)
+			if prop_id == "phone" and session.has_active_incoming_call():
+				open_incoming_call()
+				return
 			open_phone_dialogue()
 		"ledger":
 			_ledger_return_to_review = false
@@ -3102,13 +3657,14 @@ func open_desk_document(doc_id: String) -> void:
 	var doc_data: Dictionary = session.get_doc_data(doc_id)
 	if doc_data.is_empty():
 		return
-	session.read_document(doc_id)
+	var read_res: Dictionary = session.read_document(doc_id)
 	var card := PaperCardScript.new()
-	card.setup_desk_document(doc_data)
+	card.setup_desk_document(doc_data, session.get_state().quarter_index)
 	var slot_idx: int = _open_cards.size()
 	card.position = Vector2(96.0 + float(slot_idx % 2) * 620.0, 28.0 + float(slot_idx % 3) * 20.0)
 	card.doc_selected.connect(_select_doc)
 	card.field_clicked.connect(_on_card_field_clicked)
+	card.character_link_clicked.connect(open_character_card)
 	card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
 	card.collapse_requested.connect(collapse_paper_card)
 	_review_desk_area.add_child(card)
@@ -3129,6 +3685,9 @@ func open_desk_document(doc_id: String) -> void:
 			card.show_prosecute_note(p_note, str(ds.get("prosecute_outcome", "")) == "UNPROVEN")
 	card.set_red_pencil_mode(_red_pencil_active)
 	_select_doc(doc_id)
+	if bool(read_res.get("incoming_call_triggered", false)):
+		_refresh_incoming_call_indicators()
+		_show_toast("外線急電響鈴中")
 	_update_stamp_dock_visibility()
 	_evaluate_tutorial_coach()
 
@@ -3145,10 +3704,11 @@ func _ensure_archive_card_on_desk(arch_id: String, bring_to_front: bool = true) 
 	if arch_data.is_empty():
 		return
 	var card := PaperCardScript.new()
-	card.setup_archive_document(arch_data)
+	card.setup_archive_document(arch_data, session.get_state().quarter_index)
 	card.position = Vector2(820.0, 48.0 if arch_id == SimConst.Q1_BASELINE_ARCHIVE_DOC_ID else 92.0)
 	card.doc_selected.connect(_select_doc)
 	card.field_clicked.connect(_on_card_field_clicked)
+	card.character_link_clicked.connect(open_character_card)
 	card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
 	card.collapse_requested.connect(collapse_paper_card)
 	_review_desk_area.add_child(card)
@@ -3584,6 +4144,9 @@ func _execute_stamp(doc_id: String, stamp_type: String, payload: Dictionary) -> 
 			_show_toast("已附比對表移送複核")
 	else:
 		_show_toast("已落章送入出件木盤")
+	if bool(res.get("incoming_call_triggered", false)):
+		_refresh_incoming_call_indicators()
+		_show_toast("外線急電響鈴中")
 	_preview_stamp_id = ""
 	_sync_all_visuals()
 	return res
@@ -3937,13 +4500,7 @@ func _refresh_phone_view() -> void:
 
 
 func _append_dialogue_line(speaker: String, body: String, col: Color) -> void:
-	if body.is_empty():
-		return
-	var dialogue_lbl := Label.new()
-	dialogue_lbl.text = "%s：%s" % [speaker, body]
-	dialogue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ThemeScript.apply_label_style(dialogue_lbl, ThemeScript.FONT_BODY, col)
-	_dialogue_history_box.add_child(dialogue_lbl)
+	_append_rich_dialogue_line(_dialogue_history_box, speaker, body, col)
 
 
 func _on_phone_choice_pressed(ext_id: String, choice_id: String) -> void:
@@ -4356,6 +4913,8 @@ func _sync_all_visuals() -> void:
 		_notice_board_prop.set_notices(_collect_notices())
 	if _phone_memo_prop != null:
 		_phone_memo_prop.set_memo_count(st.phone_memos.size())
+	_refresh_incoming_call_indicators()
+	_refresh_martin_sticky_notes()
 
 	var pending_ids: Array[String] = []
 	var stamped_ids: Array[String] = []
@@ -5504,5 +6063,71 @@ func _run_visual_capture(target_dir: String) -> void:
 	_hide_transient_banners()
 	await _wait_frames(3)
 	await _save_shot(target_dir, "68_q7_berlin_night_klara_home.png")
+
+	var s10a_q3 := SessionScript.new(SimConst.Q3_DATA_PATH)
+	s10a_q3.get_state().flags["flag_q1_lindner_cut_or_rejected"] = true
+	s10a_q3.get_state().flags["flag_q1_martin_audit_done"] = true
+	s10a_q3.complete_morning_paper()
+	session = s10a_q3
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	for id in _open_cards.keys():
+		var c10a: PaperCardScript = _open_cards[id]
+		if is_instance_valid(c10a):
+			c10a.queue_free()
+	_open_cards.clear()
+	_red_pencil_overlay.clear_evidence_links()
+	_refresh_quarter_ui()
+	_show_focus_view(_morning_paper_overlay)
+	_snap_focus_opaque(_morning_paper_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "72_stage10a_q3_morning_paper_margin_note.png")
+
+	session.submit_five_dept_budget({"WAR": 34, "IND": 26, "RAL": 14, "CIV": 16, "BER": 10})
+	session.complete_morning_filing()
+	open_desk_document("RFM-1938-IND-019")
+	open_desk_document("RFM-1938-BER-014")
+	_snap_focus_opaque(_dossier_overlay)
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_stamp_dock.visible = true
+	_stamp_dock.position.y = 942.0
+	_dock_visible = true
+	var q3_ind_c: PaperCardScript = _open_cards.get("RFM-1938-IND-019", null)
+	var q3_ber_c: PaperCardScript = _open_cards.get("RFM-1938-BER-014", null)
+	if q3_ind_c != null and q3_ber_c != null:
+		q3_ind_c.position = Vector2(48, 36)
+		q3_ber_c.position = Vector2(752, 46)
+	_sync_all_visuals()
+	_position_martin_sticky_panel()
+	_hide_transient_banners()
+	await _wait_frames(4)
+	await _save_shot(target_dir, "71_stage10a_q3_desk_sticky_and_weber_note.png")
+
+	open_character_card("CHAR_FAC_LINDNER")
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "69_stage10a_character_card_popup.png")
+	dismiss_character_card()
+
+	var s10a_q4 := SessionScript.new(SimConst.Q4_DATA_PATH)
+	s10a_q4.complete_morning_paper()
+	s10a_q4.submit_five_dept_budget({"WAR": 36, "IND": 24, "RAL": 12, "CIV": 16, "BER": 12})
+	s10a_q4.complete_morning_filing()
+	session = s10a_q4
+	_last_synced_clock_minutes = session.get_state().clock_minutes
+	for id in _open_cards.keys():
+		var c10b: PaperCardScript = _open_cards[id]
+		if is_instance_valid(c10b):
+			c10b.queue_free()
+	_open_cards.clear()
+	_red_pencil_overlay.clear_evidence_links()
+	_refresh_quarter_ui()
+	session.read_document("RFM-1938-BER-023")
+	open_incoming_call()
+	_snap_focus_opaque(_incoming_call_overlay)
+	_hide_transient_banners()
+	await _wait_frames(3)
+	await _save_shot(target_dir, "70_stage10a_q4_winkler_incoming_call.png")
 
 	get_tree().quit(0)

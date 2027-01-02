@@ -62,7 +62,8 @@
         "civil_impact_note": {
           "label": "民用影響附註",
           "value": "順延",
-          "value_text": "本案若全額執行，大柏林中小型民用金屬廠配額將順延至次年核補"
+          "value_text": "本案若全額執行，大柏林中小型民用金屬廠配額將順延至次年核補",
+          "weber_personal_note": "威丁區……格奧爾格的五金廠撐得過這季嗎？"
         }
       },
       "audit_evidence_match": {},
@@ -92,7 +93,8 @@
         "berlin_annex": {
           "label": "大柏林直轄附冊",
           "value": "3000",
-          "value_text": "市立醫院冬季鍋爐無煙煤 3000 噸，折合 6.6 萬馬克，另含威丁區民用儲煤場入冬配額"
+          "value_text": "市立醫院冬季鍋爐無煙煤 3000 噸，折合 6.6 萬馬克，另含威丁區民用儲煤場入冬配額",
+          "weber_personal_note": "入冬要是斷了煤，兒科病房那幾排病床第一個受罪。"
         },
         "coal_unit_price": {
           "label": "統購單價",

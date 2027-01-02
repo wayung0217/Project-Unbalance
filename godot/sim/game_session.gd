@@ -820,12 +820,148 @@ func read_document(doc_id: String) -> Dictionary:
 	var doc_state: Dictionary = state.document_states[doc_id]
 	doc_state["read_count"] = int(doc_state.get("read_count", 0)) + 1
 	state.document_states[doc_id] = doc_state
+	var call_triggered: bool = _try_trigger_incoming_call("on_open_" + doc_id)
 	return {
 		"ok": true,
 		"error": "",
 		"time_spent_min": SimConst.TIME_READ_DOCUMENT_MIN,
+		"incoming_call_triggered": call_triggered,
 		"document": get_doc_data(doc_id),
 	}
+
+
+func get_incoming_call_data() -> Dictionary:
+	var raw: Variant = quarter_data.get("incoming_call", {})
+	if raw is Dictionary:
+		return (raw as Dictionary).duplicate(true)
+	return {}
+
+
+func _incoming_call_flag_key(suffix: String) -> String:
+	return "flag_q%d_incoming_call_%s" % [state.quarter_index, suffix]
+
+
+func _resolve_incoming_call_branch_key(inc: Dictionary) -> String:
+	var call_id: String = str(inc.get("call_id", ""))
+	if call_id == "Q1_INCOMING_LINDNER":
+		var ds: Dictionary = state.document_states.get("RFM-1938-IND-004", {})
+		var st_type: String = str(ds.get("stamp_type", ""))
+		if st_type == SimConst.STAMP_APPROVE:
+			return "branch_b"
+		return "branch_a"
+	if call_id == "Q3_INCOMING_LINDNER":
+		if bool(state.flags.get("flag_q1_lindner_cut_or_rejected", false)):
+			return "branch_hostile"
+		return "branch_friendly"
+	return "default"
+
+
+func _try_trigger_incoming_call(trigger_event: String) -> bool:
+	var inc: Dictionary = quarter_data.get("incoming_call", {})
+	if inc.is_empty():
+		return false
+	if str(inc.get("trigger", "")) != trigger_event:
+		return false
+	var trig_key: String = _incoming_call_flag_key("triggered")
+	if bool(state.flags.get(trig_key, false)):
+		return false
+	state.flags[trig_key] = true
+	return true
+
+
+func has_active_incoming_call() -> bool:
+	var inc: Dictionary = quarter_data.get("incoming_call", {})
+	if inc.is_empty():
+		return false
+	var trig: bool = bool(state.flags.get(_incoming_call_flag_key("triggered"), false))
+	var resolved: bool = bool(state.flags.get(_incoming_call_flag_key("resolved"), false))
+	var dismissed: bool = bool(state.flags.get(_incoming_call_flag_key("dismissed"), false))
+	return trig and (not resolved) and (not dismissed)
+
+
+func get_active_incoming_call() -> Dictionary:
+	if not has_active_incoming_call():
+		return {}
+	var inc: Dictionary = quarter_data.get("incoming_call", {})
+	var branch_key: String = _resolve_incoming_call_branch_key(inc)
+	var branches: Dictionary = inc.get("branches", {})
+	var branch_data: Dictionary = branches.get(branch_key, branches.get("default", {})) as Dictionary
+	if branch_data.is_empty():
+		return {}
+	return {
+		"call_id": str(inc.get("call_id", "")),
+		"banner_label": str(inc.get("banner_label", "")),
+		"speaker_name": str(inc.get("speaker_name", "")),
+		"role_title": str(inc.get("role_title", "")),
+		"portrait_art_id": str(inc.get("portrait_art_id", "PORTRAIT-01")),
+		"branch_key": branch_key,
+		"opening": str(branch_data.get("opening", "")),
+		"choices": (branch_data.get("choices", []) as Array).duplicate(true),
+	}
+
+
+func resolve_incoming_call(choice_id: String) -> Dictionary:
+	var active: Dictionary = get_active_incoming_call()
+	if active.is_empty():
+		var already_done: bool = bool(state.flags.get(_incoming_call_flag_key("resolved"), false))
+		return {
+			"ok": false,
+			"error": "incoming_call_already_resolved" if already_done else "no_active_incoming_call",
+			"time_spent_min": 0,
+		}
+	var matched: Dictionary = {}
+	for raw_c in active.get("choices", []):
+		if raw_c is Dictionary and str((raw_c as Dictionary).get("choice_id", "")) == choice_id:
+			matched = (raw_c as Dictionary).duplicate(true)
+			break
+	if matched.is_empty():
+		return {"ok": false, "error": "invalid_incoming_call_choice", "time_spent_min": 0}
+	for f_name in matched.get("flags", []):
+		state.flags[str(f_name)] = true
+	var fw_deltas: Dictionary = matched.get("faction_w_deltas", {})
+	for fw_key in fw_deltas.keys():
+		state.add_faction_hostility(str(fw_key), float(fw_deltas[fw_key]))
+	var memo_txt: String = str(matched.get("memo", ""))
+	if not memo_txt.is_empty():
+		_append_phone_memo(str(active.get("speaker_name", "急電")), memo_txt)
+	state.flags[_incoming_call_flag_key("resolved")] = true
+	EconomyScript.recompute_state_metrics(state)
+	return {
+		"ok": true,
+		"error": "",
+		"call_id": str(active.get("call_id", "")),
+		"choice_id": choice_id,
+		"branch_key": str(active.get("branch_key", "")),
+		"reply_followup": str(matched.get("reply_followup", "")),
+		"memo": memo_txt,
+		"time_spent_min": 0,
+		"clock_minutes": state.clock_minutes,
+	}
+
+
+func dismiss_incoming_call() -> Dictionary:
+	if not has_active_incoming_call():
+		return {"ok": false, "error": "no_active_incoming_call", "time_spent_min": 0}
+	state.flags[_incoming_call_flag_key("dismissed")] = true
+	return {
+		"ok": true,
+		"error": "",
+		"time_spent_min": 0,
+		"clock_minutes": state.clock_minutes,
+	}
+
+
+func get_martin_sticky_notes() -> Array:
+	var mp: Dictionary = quarter_data.get("morning_paper", {})
+	var raw: Variant = mp.get("martin_sticky_notes", [])
+	if raw is Array:
+		return (raw as Array).duplicate(true)
+	return []
+
+
+func get_weber_paper_margin_note() -> String:
+	var mp: Dictionary = quarter_data.get("morning_paper", {})
+	return str(mp.get("weber_paper_margin_note", ""))
 
 
 func pull_archive_doc(doc_id: String) -> Dictionary:
@@ -1165,6 +1301,7 @@ func _execute_deputy_audit(doc_id: String, late_reply_override: String = "") -> 
 		_sync_q7_cumulative_flags()
 	doc_state["deputy_audited"] = true
 	state.document_states[doc_id] = doc_state
+	state.flags["flag_q%d_martin_audit_done" % state.quarter_index] = true
 
 	var created_archive_id: String = ""
 	var template: Dictionary = quarter_data.get("deputy_audit_copy_doc", {})
@@ -1270,11 +1407,14 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		allocated_b = requested_b
 		if bool(doc.get("is_blood_ledger", false)):
 			state.hidden_blood_ledger_count += 1
-		if doc_id == "RFM-1938-IND-019":
+		if doc_id == "RFM-1938-IND-004":
+			state.flags["flag_q1_lindner_approved"] = true
+		elif doc_id == "RFM-1938-IND-019":
 			state.flags["flag_q3_ind_westwall_full_approved"] = true
 			state.add_faction_shelter(SimConst.FACTION_INDUSTRY, 0.3)
 		elif doc_id == "RFM-1938-BER-014":
 			state.flags["flag_q3_coal_full_approved"] = true
+			state.flags["flag_q3_coal_approved"] = true
 		elif doc_id == "RFM-1938-BER-023":
 			state.flags["flag_q4_winkler_protected"] = true
 			state.adjust_audit_cracks(SimConst.Q4_WINKLER_APPROVE_AUDIT_PENALTY)
@@ -1328,7 +1468,9 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 			return {"ok": false, "error": "invalid_reduce_amount", "time_spent_min": 0}
 		reduced_b = req_reduce
 		allocated_b = requested_b - reduced_b
-		if doc_id == "RFM-1938-IND-019" and reduced_b > 0.0:
+		if doc_id == "RFM-1938-IND-004" and reduced_b > 0.0:
+			state.flags["flag_q1_lindner_cut_or_rejected"] = true
+		elif doc_id == "RFM-1938-IND-019" and reduced_b > 0.0:
 			state.flags["flag_q3_ind_westwall_cut"] = true
 			state.add_faction_hostility(SimConst.FACTION_INDUSTRY, 0.5)
 		elif doc_id == "RFM-1938-BER-014" and reduced_b > 0.0:
@@ -1376,7 +1518,9 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 				state.add_faction_hostility(SimConst.FACTION_MILITARY, SimConst.WAR_CLEAN_CUT_W_DELTA)
 	elif stamp_type == SimConst.STAMP_REJECT:
 		allocated_b = 0.0
-		if doc_id == "RFM-1938-BER-002":
+		if doc_id == "RFM-1938-IND-004":
+			state.flags["flag_q1_lindner_cut_or_rejected"] = true
+		elif doc_id == "RFM-1938-BER-002":
 			state.flags["flag_q1_hospital_cut"] = true
 		elif doc_id == "RFM-1938-IND-019":
 			state.flags["flag_q3_ind_westwall_cut"] = true
@@ -1429,6 +1573,15 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 			if not host_faction.is_empty():
 				state.add_faction_hostility(host_faction, SimConst.PROVEN_PROSECUTE_FACTION_W_DELTA)
 			state.add_faction_shelter(SimConst.FACTION_BANK, SimConst.PROVEN_PROSECUTE_AUDITOR_S_DELTA)
+			if doc_id == "RFM-1938-IND-004":
+				state.flags["flag_q1_lindner_cut_or_rejected"] = true
+				state.flags["flag_q1_ind_prosecuted"] = true
+			elif doc_id == "RFM-1938-RAL-011":
+				state.flags["flag_q2_ral_prosecuted"] = true
+			elif doc_id == "RFM-1938-RAL-018":
+				state.flags["flag_q3_ral_prosecuted"] = true
+			elif doc_id == "RFM-1938-BER-023":
+				state.flags["flag_q4_ber_prosecuted"] = true
 			state.flags["PROSECUTED_" + doc_id] = true
 			if doc_id == "RFM-1938-BER-023":
 				state.flags["flag_q4_winkler_prosecuted"] = true
@@ -1465,6 +1618,9 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 				state.add_faction_hostility(faction_id, SimConst.UNPROVEN_FACTION_W_DELTA)
 			state.flags["UNPROVEN_PROSECUTE_" + doc_id] = true
 			state.flags["UNPROVEN_PROSECUTE_ANY"] = true
+			state.flags["flag_unproven_prosecute_ever"] = true
+			if doc_id == "RFM-1938-IND-004":
+				state.flags["flag_q1_lindner_cut_or_rejected"] = true
 			prosecute_outcome = "UNPROVEN"
 			prosecute_note = str(fb.get("unproven_doc_note", ""))
 	elif stamp_type == SimConst.STAMP_GREY_PEN:
@@ -1506,6 +1662,7 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		doc_state["prosecute_outcome"] = prosecute_outcome
 		doc_state["prosecute_note"] = prosecute_note
 	state.document_states[doc_id] = doc_state
+	var incoming_call_triggered: bool = _try_trigger_incoming_call("after_stamp_" + doc_id)
 	EconomyScript.recompute_state_metrics(state)
 	return {
 		"ok": true,
@@ -1517,6 +1674,7 @@ func apply_stamp(doc_id: String, stamp_type: String, payload: Dictionary = {}) -
 		"forfeiture_b": forfeiture_b,
 		"prosecute_outcome": prosecute_outcome,
 		"prosecute_note": prosecute_note,
+		"incoming_call_triggered": incoming_call_triggered,
 		"time_spent_min": cost,
 		"clock_minutes": state.clock_minutes,
 		"audit_cracks": state.audit_cracks,

@@ -1069,6 +1069,9 @@ class FamilyPhotoLargeCanvas extends Control:
 
 class RotaryPhoneProp extends InteractivePropBase:
 	var _tex: Texture2D
+	var _ringing: bool = false
+	var _ring_phase: float = 0.0
+	var _ring_banner_text: String = ""
 
 	func _init() -> void:
 		super._init("phone", "電話")
@@ -1077,16 +1080,37 @@ class RotaryPhoneProp extends InteractivePropBase:
 		size = Vector2(240, 200)
 		_tex = LoaderScript.load_texture_if_present("ART-05")
 
+	func set_ringing(active: bool, banner_text: String = "") -> void:
+		_ringing = active
+		_ring_banner_text = banner_text
+		set_process(active)
+		if not active:
+			_ring_phase = 0.0
+			position.x = position.x
+		queue_redraw()
+
+	func is_ringing() -> bool:
+		return _ringing
+
+	func _process(delta: float) -> void:
+		if not _ringing:
+			return
+		_ring_phase += delta * 18.0
+		queue_redraw()
+
 	func _draw() -> void:
-		var oy: float = _lift_y
+		var ox: float = sin(_ring_phase) * 3.5 if _ringing else 0.0
+		var oy: float = _lift_y + (abs(cos(_ring_phase)) * -2.0 if _ringing else 0.0)
 		if _tex != null:
-			draw_texture_rect(_tex, Rect2(0, oy, size.x, size.y), false)
+			draw_texture_rect(_tex, Rect2(ox, oy, size.x, size.y), false)
 			var rim_t := _rim_color()
 			if rim_t.a > 0.0:
-				draw_rect(Rect2(0, oy, size.x, size.y), rim_t, false, 3.0)
+				draw_rect(Rect2(ox, oy, size.x, size.y), rim_t, false, 3.0)
+			if _ringing:
+				_draw_ring_indicator(ox, oy)
 			return
 
-		var cx: float = size.x * 0.52
+		var cx: float = size.x * 0.52 + ox
 		var base_y: float = size.y * 0.80 + oy
 
 		var cord := PackedVector2Array([
@@ -1157,6 +1181,18 @@ class RotaryPhoneProp extends InteractivePropBase:
 		var rim := _rim_color()
 		if rim.a > 0.0:
 			draw_rect(Rect2(10, oy + 14, size.x - 16, size.y - 22), rim, false, 3.0)
+		if _ringing:
+			_draw_ring_indicator(ox, oy)
+
+	func _draw_ring_indicator(ox: float, oy: float) -> void:
+		var pulse: float = 0.5 + 0.5 * sin(_ring_phase * 0.7)
+		var ring_col: Color = ThemeScript.RED_PENCIL_LINE.lerp(ThemeScript.BRASS_HOVER, pulse)
+		var dot_pos := Vector2(size.x - 28.0 + ox, 24.0 + oy)
+		draw_circle(dot_pos, 15.0 + pulse * 4.0, Color(ring_col.r, ring_col.g, ring_col.b, 0.35))
+		draw_circle(dot_pos, 10.0, ring_col)
+		draw_circle(dot_pos, 10.0, ThemeScript.INK_ON_DARK, false, 2.0)
+		draw_arc(Vector2(size.x * 0.52 + ox, oy + 28.0), 66.0 + pulse * 6.0, deg_to_rad(200.0), deg_to_rad(245.0), 10, ring_col, 3.0)
+		draw_arc(Vector2(size.x * 0.52 + ox, oy + 28.0), 66.0 + pulse * 6.0, deg_to_rad(295.0), deg_to_rad(340.0), 10, ring_col, 3.0)
 
 	func _ellipse_pts(c: Vector2, rx: float, ry: float, segs: int) -> PackedVector2Array:
 		var pts := PackedVector2Array()

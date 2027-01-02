@@ -1,0 +1,195 @@
+{
+  "characters": [
+    {
+      "id": "CHAR_BOSS_BERG",
+      "short_name": "貝爾格",
+      "aliases": ["康拉德・馮・貝爾格", "貝爾格"],
+      "portrait_variant": "berg",
+      "role_title": "財政部次長",
+      "relation_tag": "直屬上司・帝國財政部次長",
+      "base_bio": "把你提拔上總主計長位子的老官僚，專責應付總理府壓力，最擅長把燙手責任往下推。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": [
+        {
+          "min_quarter": 2,
+          "text": "上回封帳前他沒少叮囑：赤字不准過夜，拿誰的錢補都算你的。"
+        }
+      ]
+    },
+    {
+      "id": "CHAR_DEPUTY_KRAUSE",
+      "short_name": "馬丁",
+      "aliases": ["馬丁・克勞澤", "馬丁"],
+      "portrait_variant": "martin",
+      "role_title": "首席副手",
+      "relation_tag": "貼身副手・總主計長室",
+      "base_bio": "跟了你多年的副手，認得各部會收發處的人，你一句話就能讓他悄悄去抄底冊。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": [
+        {
+          "require_any_flag": ["flag_q1_martin_audit_done", "flag_q2_martin_audit_done", "flag_q3_martin_audit_done", "flag_q4_martin_audit_done"],
+          "text": "已替你跑過幾趟跨部會密查，對各部會帳目眉角摸得很熟。"
+        }
+      ]
+    },
+    {
+      "id": "CHAR_AUDITOR_DIETRICH",
+      "short_name": "迪特里希",
+      "aliases": ["海因里希・迪特里希", "迪特里希"],
+      "portrait_variant": "dietrich",
+      "role_title": "審計稽核官",
+      "relation_tag": "外部監督・審計院第二複核庭",
+      "base_bio": "只認法條的鐵面審計官，沒有紅筆實證，在他那兒連卷宗都遞不進去。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": [
+        {
+          "require_any_flag": ["flag_q1_ind_prosecuted", "flag_q2_ral_prosecuted", "flag_q3_ral_prosecuted", "flag_q4_ber_prosecuted"],
+          "text": "上回你移送的實證案在他庭上立了案，他對總主計長室多了幾分客氣。"
+        },
+        {
+          "require_any_flag": ["flag_unproven_prosecute_ever"],
+          "text": "上回那樁無證退件他記了你一筆，如今凡是你遞的單子他都要多翻兩遍。"
+        }
+      ]
+    },
+    {
+      "id": "CHAR_FAC_LINDNER",
+      "short_name": "林德納",
+      "aliases": ["赫爾曼・林德納", "林德納"],
+      "portrait_variant": "lindner",
+      "role_title": "重工擴產處長",
+      "relation_tag": "重工要角・四年計畫署",
+      "base_bio": "專盯四年計畫署的重工預算，遞來的急件總附著上頭簽名，向來不容人砍價。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": [
+        {
+          "require_any_flag": ["flag_q1_lindner_cut_or_rejected"],
+          "text": "第 1 季魯爾鋼管案在你手上栽了跟頭，對總主計長室懷恨在心。"
+        },
+        {
+          "require_any_flag": ["flag_q1_lindner_approved"],
+          "text": "第 1 季魯爾鋼管案順利過關，把你當成好商量的同路人。"
+        }
+      ]
+    },
+    {
+      "id": "CHAR_CLERK_WINKLER",
+      "short_name": "溫克勒",
+      "aliases": ["格哈德・溫克勒", "溫克勒"],
+      "portrait_variant": "winkler",
+      "role_title": "市政財務科員",
+      "relation_tag": "基層老科員・首都圈市政財務科",
+      "base_bio": "在柏林市政科幹了二十一年的老文官，經手市立醫院與民用儲煤撥款。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": [
+        {
+          "require_any_flag": ["flag_q4_winkler_prosecuted"],
+          "text": "因挪用道路結餘買醫院煤炭，已被審計院帶走查辦。"
+        },
+        {
+          "require_any_flag": ["flag_q3_coal_approved"],
+          "text": "第 3 季替市立醫院與威丁區搶下入冬無煙煤配額。"
+        }
+      ]
+    },
+    {
+      "id": "CHAR_FAC_WALTER",
+      "short_name": "瓦爾特將軍",
+      "aliases": ["弗里德里希・馮・瓦爾特將軍", "弗里德里希・馮・瓦爾特", "瓦爾特將軍", "瓦爾特"],
+      "portrait_variant": "walter",
+      "role_title": "軍需總監",
+      "relation_tag": "軍方代表・陸軍總司令部",
+      "base_bio": "掌管陸軍後勤與戰備撥款的職業軍人，帳目通常合規，但開口就是幾十億。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": []
+    },
+    {
+      "id": "CHAR_WIFE_KLARA",
+      "short_name": "克拉拉",
+      "aliases": ["克拉拉"],
+      "portrait_variant": "klara",
+      "role_title": "鋼琴教師",
+      "relation_tag": "妻子・鋼琴教師",
+      "base_bio": "在家裡教學生彈鋼琴貼補家用，客廳抽屜總收著一本記滿煤價跟肉價的小帳本。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": []
+    },
+    {
+      "id": "CHAR_SON_LUKAS",
+      "short_name": "盧卡斯",
+      "aliases": ["盧卡斯"],
+      "portrait_variant": "lukas",
+      "role_title": "中學生",
+      "relation_tag": "獨子・柏林中學生",
+      "base_bio": "唸中學的兒子，入冬容易咳嗽發燒，上個月才去市立醫院兒科拿過藥。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": []
+    },
+    {
+      "id": "CHAR_KIN_GEORG",
+      "short_name": "格奧爾格",
+      "aliases": ["格奧爾格・溫特", "格奧爾格"],
+      "portrait_variant": "georg",
+      "role_title": "五金廠主",
+      "relation_tag": "大舅子・威丁區溫特暖爐五金廠",
+      "base_bio": "克拉拉的哥哥，在威丁區守著一間小五金廠，全靠民用型鋼與生鐵配額過活。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": []
+    },
+    {
+      "id": "CHAR_FRIEND_ERICH",
+      "short_name": "埃里希",
+      "aliases": ["埃里希・鮑曼", "埃里希"],
+      "portrait_variant": "erich",
+      "role_title": "建築師",
+      "relation_tag": "大學摯友・建築師",
+      "base_bio": "從大學一路交好的老朋友，常約在貝克爾咖啡館喝真咖啡、聊柏林時局。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": []
+    },
+    {
+      "id": "CHAR_STERN",
+      "short_name": "斯特恩醫師",
+      "aliases": ["雅各布・斯特恩醫師", "雅各布・斯特恩", "斯特恩醫師", "斯特恩"],
+      "portrait_variant": "stern",
+      "role_title": "市立醫院內科主任",
+      "role_title_q3_plus": "前內科主任",
+      "relation_tag": "熟識醫師・市立醫院內科主任",
+      "relation_tag_q3_plus": "熟識醫師・原柏林市立醫院內科",
+      "base_bio": "替盧卡斯看過病的猶太裔老醫師，醫術極好，行事低調。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": [
+        {
+          "min_quarter": 4,
+          "text": "名字出現在 11 月特別財產贖罪金徵收清冊上。"
+        },
+        {
+          "min_quarter": 3,
+          "text": "1938 年 9 月底遭註銷行醫執照，已離開市立醫院。"
+        }
+      ]
+    },
+    {
+      "id": "CHAR_DOC_LEHMANN",
+      "short_name": "萊曼醫師",
+      "aliases": ["卡爾・萊曼", "萊曼醫師", "萊曼"],
+      "portrait_variant": "lehmann",
+      "role_title": "內科主任",
+      "relation_tag": "市立醫院內科主任",
+      "base_bio": "接下市立醫院內科病房的醫師，常為院裡冬季缺煤缺藥四處寫報告。",
+      "unlock_quarter": 3,
+      "dynamic_status_rules": []
+    },
+    {
+      "id": "CHAR_CAFE_HANNA",
+      "short_name": "漢娜",
+      "aliases": ["漢娜・貝克爾", "漢娜"],
+      "portrait_variant": "hannah",
+      "role_title": "咖啡館店主",
+      "relation_tag": "熟識店主・貝克爾咖啡館",
+      "base_bio": "街角咖啡館老闆娘，總替你跟埃里希留著靠窗那張桌子。",
+      "unlock_quarter": 1,
+      "dynamic_status_rules": []
+    }
+  ]
+}

@@ -5,9 +5,11 @@ signal doc_selected(doc_id: String)
 signal field_clicked(doc_id: String, field_key: String, global_rect: Rect2)
 signal moved(doc_id: String)
 signal collapse_requested(doc_id: String)
+signal character_link_clicked(char_id: String)
 
 const ThemeScript = preload("res://ui/office_theme.gd")
 const SimConst = preload("res://data/sim_constants.gd")
+const CharPopupScript = preload("res://ui/character_card_popup.gd")
 
 const DESK_CARD_SIZE := Vector2(672.0, 680.0)
 const ARCHIVE_CARD_SIZE := Vector2(510.0, 540.0)
@@ -23,10 +25,12 @@ const GAZETTE_HEADER_BG := Color("#B8C3CD")
 const DRAG_THRESHOLD_PX := 6.0
 
 var doc_id: String = ""
+var quarter_index: int = 1
 var is_archive: bool = false
 var is_active_selection: bool = false
 var is_drop_hover: bool = false
 var _red_pencil_mode: bool = false
+var _link_labels: Array[RichTextLabel] = []
 var _dragging: bool = false
 var _drag_offset: Vector2 = Vector2.ZERO
 var _field_press_active: bool = false
@@ -119,9 +123,11 @@ class StampImprintView extends Control:
 		draw_string(sub_font, Vector2((size.x - w_sub) * 0.5, r.position.y + 66), sub_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.darkened(0.18))
 
 
-func setup_desk_document(doc_data: Dictionary) -> void:
+func setup_desk_document(doc_data: Dictionary, p_quarter_index: int = 1) -> void:
 	doc_id = str(doc_data.get("doc_id", ""))
+	quarter_index = p_quarter_index
 	is_archive = false
+	_link_labels.clear()
 	name = "Paper_" + doc_id
 	custom_minimum_size = DESK_CARD_SIZE
 	size = DESK_CARD_SIZE
@@ -143,9 +149,11 @@ func _enforce_card_size() -> void:
 		_frame_fx.queue_redraw()
 
 
-func setup_archive_document(arch_data: Dictionary) -> void:
+func setup_archive_document(arch_data: Dictionary, p_quarter_index: int = 1) -> void:
 	doc_id = str(arch_data.get("doc_id", ""))
+	quarter_index = p_quarter_index
 	is_archive = true
+	_link_labels.clear()
 	name = "Archive_" + doc_id
 	custom_minimum_size = ARCHIVE_CARD_SIZE
 	size = ARCHIVE_CARD_SIZE
@@ -182,10 +190,14 @@ class HoverFrameFx extends Control:
 
 
 class DualColFieldButton extends Button:
+	signal char_link_clicked(char_id: String)
+
 	var _content: HBoxContainer
 	var _key_bg: ColorRect
 	var _key_lbl: Label
 	var _val_lbl: Label
+	var _val_rich: RichTextLabel
+	var _note_rich: RichTextLabel
 	var _hover_fx: HoverFrameFx
 	var _red_active: bool = false
 	var _hovered_row: bool = false
@@ -195,16 +207,20 @@ class DualColFieldButton extends Button:
 	var _pad_v: float = 6.0
 	var _label_text: String = ""
 	var _value_text: String = ""
+	var _personal_note: String = ""
+	var _quarter_index: int = 1
 
-	func setup_dual_column(field_key: String, label_text: String, value_text: String, min_width: float = 626.0) -> void:
+	func setup_dual_column(field_key: String, label_text: String, value_text: String, min_width: float = 626.0, personal_note: String = "", p_quarter_index: int = 1) -> void:
 		_min_width = min_width
 		_label_text = label_text
 		_value_text = value_text
+		_personal_note = personal_note
+		_quarter_index = p_quarter_index
 		text = ""
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		clip_contents = true
 		_content = HBoxContainer.new()
-		_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_content.mouse_filter = Control.MOUSE_FILTER_PASS
 		_content.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_content.add_theme_constant_override("separation", 0)
 		add_child(_content)
@@ -245,22 +261,86 @@ class DualColFieldButton extends Button:
 		var val_pad := MarginContainer.new()
 		val_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		val_pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		val_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		val_pad.mouse_filter = Control.MOUSE_FILTER_PASS
 		val_pad.add_theme_constant_override("margin_left", int(_pad_h))
 		val_pad.add_theme_constant_override("margin_right", int(_pad_h))
 		val_pad.add_theme_constant_override("margin_top", int(_pad_v))
 		val_pad.add_theme_constant_override("margin_bottom", int(_pad_v))
 		_content.add_child(val_pad)
 
+		var val_stack := VBoxContainer.new()
+		val_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		val_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		val_stack.mouse_filter = Control.MOUSE_FILTER_PASS
+		val_stack.add_theme_constant_override("separation", 4)
+		val_pad.add_child(val_stack)
+
+		var val_holder := Control.new()
+		val_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		val_holder.mouse_filter = Control.MOUSE_FILTER_PASS
+		var avail_w: float = max(_min_width, size.x)
+		var val_w: float = max(140.0, avail_w - _key_width - 1.0 - _pad_h * 2.0)
+		var val_h_est: float = ThemeScript.get_serif_bold_font().get_multiline_string_size(value_text, HORIZONTAL_ALIGNMENT_LEFT, val_w, ThemeScript.FONT_BODY_MIN).y
+		val_holder.custom_minimum_size = Vector2(0.0, max(24.0, ceil(val_h_est)))
+		val_stack.add_child(val_holder)
+
 		_val_lbl = Label.new()
 		_val_lbl.name = "narrative_field_val_" + field_key
 		_val_lbl.text = value_text
-		_val_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_val_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_val_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_val_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_val_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ThemeScript.apply_label_style(_val_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY, false, true)
-		val_pad.add_child(_val_lbl)
+		ThemeScript.apply_label_style(_val_lbl, ThemeScript.FONT_BODY_MIN, Color(ThemeScript.INK_PRIMARY.r, ThemeScript.INK_PRIMARY.g, ThemeScript.INK_PRIMARY.b, 0.0), false, true)
+		val_holder.add_child(_val_lbl)
+
+		var val_bb: String = CharPopupScript.format_bbcode_with_names(value_text, _quarter_index, false)
+		_val_rich = RichTextLabel.new()
+		_val_rich.name = "narrative_field_rich_" + field_key
+		_val_rich.bbcode_enabled = true
+		_val_rich.fit_content = true
+		_val_rich.scroll_active = false
+		_val_rich.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_val_rich.mouse_filter = Control.MOUSE_FILTER_PASS
+		_val_rich.meta_underlined = false
+		_val_rich.add_theme_font_override("normal_font", ThemeScript.get_serif_bold_font())
+		_val_rich.add_theme_font_size_override("normal_font_size", ThemeScript.FONT_BODY_MIN)
+		_val_rich.add_theme_color_override("default_color", ThemeScript.INK_PRIMARY)
+		_val_rich.text = val_bb
+		_val_rich.meta_clicked.connect(func(meta: Variant) -> void:
+			if not _red_active:
+				char_link_clicked.emit(str(meta))
+		)
+		val_holder.add_child(_val_rich)
+
+		if not _personal_note.is_empty():
+			var note_div := ColorRect.new()
+			note_div.color = Color("#CFC2AA")
+			note_div.custom_minimum_size = Vector2(0.0, 1.0)
+			note_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			val_stack.add_child(note_div)
+
+			var close_i: String = "[" + String.chr(47) + "i]"
+			var note_linked: String = CharPopupScript.format_bbcode_with_names(_personal_note, _quarter_index, false)
+			_note_rich = RichTextLabel.new()
+			_note_rich.name = "narrative_weber_note_" + field_key
+			_note_rich.bbcode_enabled = true
+			_note_rich.fit_content = true
+			_note_rich.scroll_active = false
+			_note_rich.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_note_rich.mouse_filter = Control.MOUSE_FILTER_PASS
+			_note_rich.meta_underlined = false
+			_note_rich.add_theme_font_override("normal_font", ThemeScript.get_serif_font())
+			_note_rich.add_theme_font_override("italics_font", ThemeScript.get_serif_font())
+			_note_rich.add_theme_font_size_override("normal_font_size", ThemeScript.FONT_META)
+			_note_rich.add_theme_font_size_override("italics_font_size", ThemeScript.FONT_META)
+			_note_rich.add_theme_color_override("default_color", Color("#5C5349"))
+			_note_rich.text = "[i]✎ %s%s" % [note_linked, close_i]
+			_note_rich.meta_clicked.connect(func(meta: Variant) -> void:
+				if not _red_active:
+					char_link_clicked.emit(str(meta))
+			)
+			val_stack.add_child(_note_rich)
 
 		_hover_fx = HoverFrameFx.new()
 		add_child(_hover_fx)
@@ -271,6 +351,11 @@ class DualColFieldButton extends Button:
 
 	func set_red_hover_active(active: bool) -> void:
 		_red_active = active
+		var mf: Control.MouseFilter = Control.MOUSE_FILTER_IGNORE if active else Control.MOUSE_FILTER_PASS
+		if _val_rich != null:
+			_val_rich.mouse_filter = mf
+		if _note_rich != null:
+			_note_rich.mouse_filter = mf
 		_sync_hover_fx()
 
 	func _on_row_hover(entered: bool) -> void:
@@ -292,7 +377,11 @@ class DualColFieldButton extends Button:
 		var val_font: Font = ThemeScript.get_serif_bold_font()
 		var key_h: float = key_font.get_multiline_string_size(_label_text, HORIZONTAL_ALIGNMENT_CENTER, _key_width - 16.0, ThemeScript.FONT_META).y
 		var val_h: float = val_font.get_multiline_string_size(_value_text, HORIZONTAL_ALIGNMENT_LEFT, val_w, ThemeScript.FONT_BODY_MIN).y
-		var total_h: float = max(key_h, val_h) + _pad_v * 2.0 + 8.0
+		var note_h: float = 0.0
+		if not _personal_note.is_empty():
+			var note_font: Font = ThemeScript.get_serif_font()
+			note_h = note_font.get_multiline_string_size("✎ " + _personal_note, HORIZONTAL_ALIGNMENT_LEFT, val_w, ThemeScript.FONT_META).y + 12.0
+		var total_h: float = max(key_h, val_h + note_h) + _pad_v * 2.0 + 10.0
 		return Vector2(_min_width, max(42.0, ceil(total_h)))
 
 	func _get_minimum_size() -> Vector2:
@@ -484,13 +573,38 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 
 	var short_pres_txt: String = str(doc_data.get("short_presenter", ""))
 	var display_presenter: String = short_pres_txt if not short_pres_txt.is_empty() else str(doc_data.get("presenter_name", ""))
+	var pres_holder := Control.new()
+	pres_holder.custom_minimum_size = Vector2(360.0, 26.0)
+	pres_holder.mouse_filter = Control.MOUSE_FILTER_PASS
+	title_col.add_child(pres_holder)
+
 	var doc_presenter := Label.new()
 	doc_presenter.name = "narrative_doc_presenter"
 	doc_presenter.text = display_presenter
+	doc_presenter.set_anchors_preset(Control.PRESET_FULL_RECT)
 	doc_presenter.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	doc_presenter.custom_minimum_size = Vector2(360.0, 0.0)
-	ThemeScript.apply_label_style(doc_presenter, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
-	title_col.add_child(doc_presenter)
+	doc_presenter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ThemeScript.apply_label_style(doc_presenter, ThemeScript.FONT_META, Color(ThemeScript.INK_SECONDARY.r, ThemeScript.INK_SECONDARY.g, ThemeScript.INK_SECONDARY.b, 0.0))
+	pres_holder.add_child(doc_presenter)
+
+	var pres_rich := RichTextLabel.new()
+	pres_rich.name = "narrative_doc_presenter_rich"
+	pres_rich.bbcode_enabled = true
+	pres_rich.fit_content = true
+	pres_rich.scroll_active = false
+	pres_rich.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pres_rich.mouse_filter = Control.MOUSE_FILTER_PASS
+	pres_rich.meta_underlined = false
+	pres_rich.add_theme_font_override("normal_font", ThemeScript.get_serif_font())
+	pres_rich.add_theme_font_size_override("normal_font_size", ThemeScript.FONT_META)
+	pres_rich.add_theme_color_override("default_color", ThemeScript.INK_SECONDARY)
+	pres_rich.text = CharPopupScript.format_bbcode_with_names(display_presenter, quarter_index, false)
+	pres_rich.meta_clicked.connect(func(meta: Variant) -> void:
+		if not _red_pencil_mode:
+			character_link_clicked.emit(str(meta))
+	)
+	pres_holder.add_child(pres_rich)
+	_link_labels.append(pres_rich)
 
 	var req_amt: float = float(doc_data.get("requested_amount_b", 0.0))
 	var amount_btn := Button.new()
@@ -587,7 +701,14 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 			row_div.custom_minimum_size = Vector2(0, 1)
 			row_div.mouse_filter = Control.MOUSE_FILTER_PASS
 			table_vbox.add_child(row_div)
-		_add_inspect_field(table_vbox, key, str(fdata.get("label", "")), str(fdata.get("value_text", "")), bg)
+		_add_inspect_field(
+			table_vbox,
+			key,
+			str(fdata.get("label", "")),
+			str(fdata.get("value_text", "")),
+			bg,
+			str(fdata.get("weber_personal_note", ""))
+		)
 
 	_doc_clean_panel = PanelContainer.new()
 	_doc_clean_panel.name = "VerifiedCleanStrip"
@@ -911,7 +1032,7 @@ func _apply_table_row_button_style(btn: Button, normal_bg: Color, hover_bg: Colo
 		(btn as PriceGazetteRowButton).set_red_hover_active(red_active)
 
 
-func _add_inspect_field(parent: VBoxContainer, field_key: String, label_text: String, value_text: String, bg: Color) -> void:
+func _add_inspect_field(parent: VBoxContainer, field_key: String, label_text: String, value_text: String, bg: Color, personal_note: String = "") -> void:
 	if is_archive:
 		var arch_btn := Button.new()
 		arch_btn.name = "Field_" + field_key
@@ -942,7 +1063,11 @@ func _add_inspect_field(parent: VBoxContainer, field_key: String, label_text: St
 
 	var field_btn := DualColFieldButton.new()
 	field_btn.name = "Field_" + field_key
-	field_btn.setup_dual_column(field_key, label_text, value_text, 626.0)
+	field_btn.setup_dual_column(field_key, label_text, value_text, 626.0, personal_note, quarter_index)
+	field_btn.char_link_clicked.connect(func(cid: String) -> void:
+		if not _red_pencil_mode:
+			character_link_clicked.emit(cid)
+	)
 	_apply_table_row_button_style(field_btn, bg, bg.darkened(0.05), false)
 	field_btn.pressed.connect(_on_field_pressed.bind(field_key, field_btn))
 	field_btn.gui_input.connect(_on_field_gui_input.bind(field_key, field_btn))
@@ -1016,6 +1141,9 @@ func set_drop_hover(active: bool) -> void:
 
 func set_red_pencil_mode(active: bool) -> void:
 	_red_pencil_mode = active
+	for rl in _link_labels:
+		if is_instance_valid(rl):
+			rl.mouse_filter = Control.MOUSE_FILTER_IGNORE if active else Control.MOUSE_FILTER_PASS
 	var bg: Color = ARCHIVE_BG if is_archive else ThemeScript.PAPER_DOC
 	var hover_border: Color = ThemeScript.RED_PENCIL_LINE if active else ThemeScript.INK_SECONDARY
 	for key in _field_buttons.keys():

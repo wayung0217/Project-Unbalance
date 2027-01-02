@@ -92,5 +92,36 @@
         }
       ]
     }
+  },
+  "incoming_call": {
+    "call_id": "Q4_INCOMING_WINKLER",
+    "trigger": "on_open_RFM-1938-BER-023",
+    "banner_label": "內線急電・溫克勒（市政財務科）",
+    "speaker_name": "溫克勒",
+    "role_title": "市政財務科員",
+    "portrait_art_id": "PORTRAIT-WINKLER",
+    "branches": {
+      "default": {
+        "opening": "總主計長，我沒敢驚動次長室，只好直撥您桌上。那筆 1.2 億道路結餘是我擅自挪的，但一分錢沒進私囊，全按官價買成無煙煤送進醫院跟孤兒院了。",
+        "choices": [
+          {
+            "choice_id": "Q4_INC_WINKLER_RISK",
+            "label": "你私自改列科目，審計院一查，連我都得跟著背處分。",
+            "reply_followup": "您要照規矩送我進審計院，我認了。只求您別追那筆煤款——外頭大雪還在下，兒科鍋爐今晚停了，孩子撐不到天亮。",
+            "flags": ["flag_q4_incoming_winkler_plea"],
+            "faction_w_deltas": {},
+            "memo": "溫克勒私下打來求情：寧願自己進審計院，只求別追回醫院兒科鍋爐煤款。"
+          },
+          {
+            "choice_id": "Q4_INC_WINKLER_VERIFY",
+            "label": "這筆煤真的全進醫院跟孤兒院了？沒人從中抽水？",
+            "reply_followup": "過磅單全在東區煤棧記著，您派副手去一查便知。我幹了二十一年科員，頭一回破例，實在是看著病房結霜撐不住了。",
+            "flags": ["flag_q4_incoming_winkler_coal_hint"],
+            "faction_w_deltas": {},
+            "memo": "溫克勒稱東區煤棧留有全部過磅單，派馬丁一查便知有無抽水。"
+          }
+        ]
+      }
+    }
   }
 }
