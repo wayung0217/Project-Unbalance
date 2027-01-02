@@ -1505,9 +1505,16 @@ class StampToolButton extends Button:
 	var seal_word: String = ""
 	var is_grey_pen: bool = false
 	var _hovered_tool: bool = false
+	var is_previewed: bool = false
 	var _press_active: bool = false
 	var _is_dragging: bool = false
 	var _press_global_pos: Vector2 = Vector2.ZERO
+
+	func set_previewed(active: bool) -> void:
+		if is_previewed == active:
+			return
+		is_previewed = active
+		queue_redraw()
 
 	func _init(
 		s_id: String = "",
@@ -1565,9 +1572,12 @@ class StampToolButton extends Button:
 		if _press_active and not _is_dragging:
 			lift = 2.0
 
+		var is_hi: bool = _hovered_tool or is_previewed
 		var tray_r := Rect2(2, 6, w - 4, h - 8)
-		draw_rect(tray_r, ThemeScript.BG_WALNUT_DARK, true)
-		draw_rect(tray_r, ThemeScript.BRASS_HOVER if _hovered_tool else ThemeScript.BRASS_SHADOW, false, 2.0)
+		draw_rect(tray_r, ThemeScript.BG_WALNUT_MID.lightened(0.08) if is_hi else ThemeScript.BG_WALNUT_DARK, true)
+		draw_rect(tray_r, ThemeScript.BRASS_PRIMARY if is_hi else ThemeScript.BRASS_SHADOW, false, 3.5 if is_hi else 2.0)
+		if is_hi:
+			draw_rect(tray_r.grow(-3.0), ThemeScript.BRASS_HOVER, false, 1.5)
 
 		var cx: float = w * 0.5
 		var font: Font = ThemeScript.get_serif_bold_font()
@@ -1690,8 +1700,10 @@ class RedPencilButton extends Button:
 		var h: float = size.y
 		var lift: float = -4.0 if (_hovered_tool or active_mode) else 0.0
 		var tray_r := Rect2(2, 6, w - 4, h - 8)
-		draw_rect(tray_r, Color("#401B18") if active_mode else ThemeScript.BG_WALNUT_DARK, true)
-		draw_rect(tray_r, ThemeScript.RED_PENCIL_LINE if active_mode else (ThemeScript.BRASS_HOVER if _hovered_tool else ThemeScript.BRASS_SHADOW), false, 2.5 if active_mode else 2.0)
+		draw_rect(tray_r, Color("#401B18") if active_mode else (ThemeScript.BG_WALNUT_MID.lightened(0.08) if _hovered_tool else ThemeScript.BG_WALNUT_DARK), true)
+		draw_rect(tray_r, ThemeScript.RED_PENCIL_LINE if active_mode else (ThemeScript.BRASS_PRIMARY if _hovered_tool else ThemeScript.BRASS_SHADOW), false, 3.5 if (_hovered_tool or active_mode) else 2.0)
+		if _hovered_tool and not active_mode:
+			draw_rect(tray_r.grow(-3.0), ThemeScript.BRASS_HOVER, false, 1.5)
 
 		var cx: float = w * 0.5
 		var body := PackedVector2Array([

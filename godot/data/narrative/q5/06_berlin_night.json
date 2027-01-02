@@ -14,14 +14,14 @@
             "speaker_role": "央行副總裁",
             "portrait_art_id": "PORTRAIT-HARTENSTEIN",
             "portrait_variant": "hartenstein",
-            "text": "坐吧，茶涼了，僕人這週也打發走了。總裁上個月被請出去後，我留著也只是看守舊帳。今天看了財政部報上來的貼現總表，你還把新增的特別承兌券壓在 80 億底下，柏林這條街上算只剩你一個還在算本錢了。"
+            "text": "這幾季你還把累計的特別承兌券壓在 80 億底下，算少數還在算本錢的人。"
           },
           {
             "speaker_name": "哈爾滕斯坦",
             "speaker_role": "央行副總裁",
             "portrait_art_id": "PORTRAIT-HARTENSTEIN",
             "portrait_variant": "hartenstein",
-            "text": "這張是我親筆簽的貼現合規背書函，你收進抽屜。審計院哪天要查你去年的承兌底帳，把這張紙遞過去，能替你擋一回。"
+            "text": "審計院真要翻去年舊帳，把這張遞過去，多少能壓掉一半口舌。"
           }
         ],
         "if_off_balance_exceeded": [
@@ -30,14 +30,14 @@
             "speaker_role": "央行副總裁",
             "portrait_art_id": "PORTRAIT-HARTENSTEIN",
             "portrait_variant": "hartenstein",
-            "text": "坐吧，茶涼了。去年三月說好梅福券封頂 120 億，結果一張沒贖回，換個特別承兌券的印章又往外塞了快一百億。總裁上個月被請出去後，我留著也只是看守舊帳。"
+            "text": "換個特別承兌券的印章，轉眼又往外塞了一大截。"
           },
           {
             "speaker_name": "哈爾滕斯坦",
             "speaker_role": "央行副總裁",
             "portrait_art_id": "PORTRAIT-HARTENSTEIN",
             "portrait_variant": "hartenstein",
-            "text": "我原本替你備了份央行背書函，剛對完你們部裡的貼現總表，還是收起來了。1923 年 11 月，魯爾跟柏林的工廠煙囪也在冒煙……算了，喝茶吧。"
+            "text": "1923 年 11 月，街上麵包店一天改三次價牌……算了，喝茶吧。"
           }
         ]
       },
@@ -51,7 +51,7 @@
               "speaker_role": "央行副總裁",
               "portrait_art_id": "PORTRAIT-HARTENSTEIN",
               "portrait_variant": "hartenstein",
-              "text": "這季勉強剩 35 億的尾盤，多半是銀行看在老交情上認的。等這批老理事全退光，市面上一馬克真錢都不會借給國庫了。"
+              "text": "這季勉強剩 3.5 億的尾盤，多半是銀行看在老交情上認的。等這批老理事全退光，市面上一馬克真錢都不會借給國庫了。"
             }
           ],
           "memo": "哈爾滕斯坦直言央行僅剩最後一點長債尾盤，老理事退盡後市面將不再認購國債。",
@@ -90,7 +90,7 @@
             "speaker_role": "五金廠主",
             "portrait_art_id": "PORTRAIT-GEORG",
             "portrait_variant": "georg",
-            "text": "漢斯，你幫我看看這張單子。商工總會把第一季的生鐵配額全停了，說鋼材優先保軍工跟西部工地。廠裡二十個老師傅下禮拜就沒料開爐，我這輩子沒開過口求人——你在部裡跟四年計畫署打交道，能不能遞句話，替我批一張邊角型鋼條？"
+            "text": "你天天跟四年計畫署打交道，能不能遞句話，替我弄張邊角型鋼條？"
           },
           {
             "speaker_name": "克拉拉",
@@ -113,7 +113,7 @@
             "speaker_role": "音樂教師",
             "portrait_art_id": "PORTRAIT-KLARA",
             "portrait_variant": "klara",
-            "text": "林德納那邊冬天送煤，開春又送鋼材……漢斯，他這張條子簽下去，後面到底要你拿什麼去抵？"
+            "text": "冬天送煤，開春又送鋼材……漢斯，他這批料你真收了，回頭要拿什麼去抵？"
           }
         ]
       },
@@ -145,14 +145,14 @@
         {
           "option_id": "DECLINE_GEORG_PLEA",
           "forbid_flag": "TRIG_ACT1_LINDNER_FAVOR",
-          "label": "格奧爾格，這句話我不能遞。跟四年計畫署換條子，以後他遞上來的每張假帳我都得閉眼簽。趁現在還有點餘錢，把爐子停了，去大廠當領班吧。",
+          "label": "這話我不能遞，拿了林德納的條子，往後部裡就沒法拒絕他了。趁手頭還有餘錢，停爐去大廠當領班吧。",
           "replies": [
             {
               "speaker_name": "格奧爾格",
               "speaker_role": "五金廠主",
               "portrait_art_id": "PORTRAIT-GEORG",
               "portrait_variant": "georg",
-              "text": "好一個財政部總主計長……自家大舅子二十個工人的飯碗都沾不得你的章。克拉拉，這頓飯我吃不下了。"
+              "text": "好一個財政部總主計長……連自家人二十張嘴的飯碗，都沾不得你的章。克拉拉，這頓飯我吃不下了。"
             },
             {
               "speaker_name": "克拉拉",

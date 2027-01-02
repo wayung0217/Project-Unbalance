@@ -24,7 +24,7 @@
               "speaker_role": "審計稽核官",
               "portrait_art_id": "PORTRAIT-03",
               "portrait_variant": "dietrich",
-              "text": "法令寫得明白，表外承兌有總理府背書，我們院裡動不了。可跨期遞延不一樣——兩季後帳上回沖對不上，那就是白紙黑字的洞。"
+              "text": "表外承兌有總理府背書，院裡動不了。跨期遞延？兩季後對不上帳，那可是白紙黑字的洞。"
             }
           ],
           "memo": "迪特里希點破表外承兌與跨期遞延的界線：兩季後帳上回沖對不上，就是白紙黑字的洞。",
@@ -40,7 +40,7 @@
               "speaker_role": "審計稽核官",
               "portrait_art_id": "PORTRAIT-03",
               "portrait_variant": "dietrich",
-              "text": "算平就好。我們這代辦案的人，最後能護著自己的，也就桌上那幾本對得上號的底冊。該你走了。"
+              "text": "算平就好。到頭來能保命的，也就桌上那幾本對得上號的底冊。該你了。"
             }
           ],
           "memo": "迪特里希落下一枚兵：最後能護著辦案人的，也就桌上那幾本對得上號的底冊。",
@@ -62,14 +62,14 @@
           "speaker_role": "首席副手",
           "portrait_art_id": "PORTRAIT-02",
           "portrait_variant": "martin",
-          "text": "長官，難得下班不聊公文。我剛經過夏洛滕堡那家布店，想入冬前替我女兒裁件厚羊毛衫，結果布料牌價比春天漲了兩成。"
+          "text": "難得下班不聊公文。剛去夏洛滕堡布店，想替女兒裁件厚羊毛衫，牌價比春天貴了一截，我都沒敢下手。"
         },
         "if_strained": {
           "speaker_name": "馬丁",
           "speaker_role": "首席副手",
           "portrait_art_id": "PORTRAIT-02",
           "portrait_variant": "martin",
-          "text": "長官。上回趕外勤把家裡晚飯放涼了，今天本來想趁早去夏洛滕堡替女兒看件羊毛衫，結果一忙又錯過布店打烊。"
+          "text": "長官。上回趕外勤，家裡晚飯都涼了。今天本想早點替女兒看件羊毛衫，趕到布店人家早關門了。"
         }
       },
       "round2_options": [
@@ -158,7 +158,7 @@
                 "speaker_role": "檔案管理員",
                 "portrait_art_id": "PORTRAIT-SCHMIDT",
                 "portrait_variant": "schmidt",
-                "text": "早替你抄好一份了。這張硬卡上記著 1936 年鐵路、燃煤跟五金的乾淨底價，塞進抽屜，以後比對單據省得滿樓跑。"
+                "text": "早替你抄好了。1936 年鐵路、燃煤跟五金的底價都在這張硬卡上。拿著吧，省得你滿樓找舊冊。"
               }
             ],
             "if_falsified": [
@@ -206,7 +206,7 @@
           },
           "memo_by_branch": {
             "if_clean": "施密特將《1936 帝國基準物價手抄索引卡》交給你，囑咐別讓單據上的數字自己長腳。",
-            "if_falsified": "施密特嘆了口氣，說規矩早在 1923 年跟著馬克一起貶沒了。"
+            "if_falsified": "施密特把酒杯推遠了些，說規矩早在 1923 年跟著馬克一起貶沒了。"
           },
           "flags": [],
           "flags_if_clean": ["flag_has_price_index_1936"],

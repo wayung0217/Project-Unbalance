@@ -124,7 +124,7 @@
         "procurement_scale": {
           "label": "採購規模",
           "value": 420,
-          "value_text": "南向幹線緊急採購 420 輛"
+          "value_text": "南向幹線緊急採購 420 輛機車頭約 0.78 億馬克，餘項為全線電氣號誌、複線與橋隧併軌工程 15.72 億馬克"
         },
         "special_cars_misc": {
           "label": "附加雜項",
@@ -142,13 +142,13 @@
           "field_a": "locomotive_unit_price",
           "ref_id": "RFM-1938-PRC-Q2",
           "field_b": "locomotive_unit_price",
-          "summary": "機車頭每輛 18.5 萬馬克與官價相符；若疑有他項混報，請另查附加雜項。"
+          "summary": "機車頭每輛 18.5 萬馬克，與本季官價相符，本項未見單價浮報。"
         },
         {
           "field_a": "locomotive_unit_price",
           "ref_id": "RFM-1937-RAL-002",
           "field_b": "locomotive_unit_price",
-          "summary": "機車頭每輛 18.5 萬馬克與去年基準相符；若疑有他項混報，請另查附加雜項。"
+          "summary": "機車頭每輛 18.5 萬馬克，與去年核價基準相符，本項未見單價浮報。"
         }
       ],
       "audit_evidence_match": {

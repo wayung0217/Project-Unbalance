@@ -91,6 +91,7 @@ func _initialize() -> void:
 	_run_test("stage8_3_5_martin_brief_note_and_clean_morning_paper", _test_stage8_3_5_martin_brief_note_and_clean_morning_paper)
 	_run_test("stage8_3_5_desk_calc_sheet_breakdown_and_preview", _test_stage8_3_5_desk_calc_sheet_breakdown_and_preview)
 	_run_test("stage8_3_5_budget_four_pillar_feedback", _test_stage8_3_5_budget_four_pillar_feedback)
+	_run_test("stage8_4_copy_polish_and_ui_sweep", _test_stage8_4_copy_polish_and_ui_sweep)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -1866,7 +1867,7 @@ func _test_stage5_q2_berlin_night_schmidt_and_lehmann() -> void:
 	var r_sch_d: Dictionary = s_dirty.commit_night_dialogue_choice("TAVERN_SCHMIDT", "ASK_1923_INFLATION")
 	_assert_false(s_dirty.get_state().drawer_items.has("ITEM_PRICE_INDEX_1936"), "falsified Schmidt does NOT unlock price index card")
 	_assert_false(bool(s_dirty.get_state().flags.get("flag_has_price_index_1936", false)), "flag_has_price_index_1936 stays false")
-	_assert_true(str((r_sch_d.get("resolved_replies", [])[1] as Dictionary).get("text", "")).contains("洗乾淨"), "falsified Schmidt reply refuses card")
+	_assert_true(str((r_sch_d.get("resolved_replies", [])[1] as Dictionary).get("text", "")).contains("不動那支灰筆"), "falsified Schmidt reply refuses card")
 
 	var s_leh := _complete_q1_for_q2(true, false)
 	s_leh.advance_to_next_quarter()
@@ -3520,7 +3521,7 @@ func _test_stage8_3_morning_plain_brief_and_dedup_martin_strip() -> void:
 	_assert_true(brief_ov != null and brief_lbl != null, "MartinBriefOverlay and body exist")
 	_assert_eq(
 		brief_lbl.text,
-		"長官，今早收發處送進兩份急件，合計 40 億；本季稅收與公債進帳只得 16 億。四年計畫署的催辦條已經壓在最上面，市立醫院那份也等著開春動工。",
+		"長官，收發處剛送來兩份急件，共 40 億馬克；這季能動用的稅債只有 16 億。四年計畫署催得最急，市立醫院那張也等著開春動工。",
 		"Q1 morning plain_brief verbatim in MartinBriefOverlay"
 	)
 
@@ -3559,14 +3560,14 @@ func _test_stage8_3_morning_plain_brief_and_dedup_martin_strip() -> void:
 	_assert_true(note_prop.visible, "Q2 DeskMartinBriefNote visible")
 	_assert_eq(
 		brief_lbl.text,
-		"長官，維也納的帳剛併進總冊，本季進帳增至 24 億。可鐵路併軌與第三軍區演訓兩份急單合起來仍是 40 億；城裡煤肉的市面實價，也比開春又漲了一截。",
+		"長官，維也納的帳剛併進來，這季進帳多了些，有 24 億馬克。不過鐵路併軌跟第三軍區演訓兩張單子就要 40 億；外頭煤和肉的價錢，比開春又貴了一截。",
 		"Q2 morning plain_brief verbatim in MartinBriefOverlay"
 	)
 
 	var s_q3 := SessionScript.new(SimConst.Q3_DATA_PATH)
 	instance.set("session", s_q3)
 	instance.call("_refresh_quarter_ui")
-	_assert_false(note_prop.visible, "Q3 DeskMartinBriefNote safely hidden")
+	_assert_true(note_prop.visible, "Q3 DeskMartinBriefNote visible with Stage 8.4 plain_brief")
 
 	root.remove_child(instance)
 	instance.free()
@@ -3689,9 +3690,9 @@ func _test_stage8_3_5_martin_brief_note_and_clean_morning_paper() -> void:
 	instance.set("session", q3_sess)
 	instance.set("_martin_brief_auto_shown_quarter", -1)
 	instance.call("_refresh_quarter_ui")
-	_assert_false(note_prop.visible, "Q3 hides DeskMartinBriefNote")
+	_assert_true(note_prop.visible, "Q3 shows DeskMartinBriefNote")
 	instance.call("_on_morning_paper_closed")
-	_assert_false(brief_ov.visible, "Q3 does not auto-open MartinBriefOverlay")
+	_assert_true(brief_ov.visible, "Q3 auto-opens MartinBriefOverlay")
 
 	root.remove_child(instance)
 	instance.free()
@@ -3735,7 +3736,7 @@ func _test_stage8_3_5_desk_calc_sheet_breakdown_and_preview() -> void:
 	_assert_eq(prev_key.text, "此案停撥，查封罰沒", "proven prosecute preview key")
 	_assert_eq(prev_val.text, "+1.5 億", "proven prosecute preview value")
 	_assert_eq(total_val.text, "+20.5 億", "proven prosecute total adds forfeiture")
-	_assert_eq((instance.find_child("narrative_stamp_hover_hint", true, false) as Label).text, "本案已附鐵證：停撥並移送審計院，立案後查封罰沒並獲審計院追認免責", "proven prosecute tooltip")
+	_assert_eq((instance.find_child("narrative_stamp_hover_hint", true, false) as Label).text, "本案已附鐵證：停撥並移送審計院，立案後查封罰沒，本官免責", "proven prosecute tooltip")
 
 	var q2_sess := SessionScript.new(SimConst.Q2_DATA_PATH)
 	_assert_eq(str(q2_sess.get_doc_data("RFM-1938-RAL-011").get("plain_consequence", "")), "", "Q2 RAL-011 has no static plain_consequence")
@@ -3838,6 +3839,89 @@ func _test_stage8_3_5_budget_four_pillar_feedback() -> void:
 	instance.call("_update_budget_readout")
 	var res_base_txt: String = (instance.find_child("ledger_budget_conseq_RESERVE", true, false) as Label).text
 	_assert_true(res_base_txt.contains("未逾兩成基準") and res_base_txt.contains("無額外機動儲備調撥"), "RESERVE live conseq text at 20% baseline")
+
+	root.remove_child(instance)
+	instance.free()
+
+
+func _test_stage8_4_copy_polish_and_ui_sweep() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+
+	var budget_ov: Control = instance.find_child("BudgetAllocOverlay", true, false) as Control
+	var found_budget_title: bool = false
+	for raw_l in budget_ov.find_children("*", "Label", true, false):
+		if (raw_l as Label).text == "季度預算配置":
+			found_budget_title = true
+	_assert_true(found_budget_title, "budget overlay title is 季度預算配置")
+	var submit_btn: Button = instance.find_child("SubmitBudgetBtn", true, false) as Button
+	var fill_btn: Button = instance.find_child("FillRemainBudgetBtn", true, false) as Button
+	_assert_eq(submit_btn.text, "簽發分配令", "budget submit button is 簽發分配令")
+	_assert_true(fill_btn.disabled, "FillRemainBudgetBtn disabled when sum is 100%")
+	(instance.find_child("BudgetSlider_WAR", true, false) as HSlider).value = 25.0
+	instance.call("_update_budget_readout")
+	_assert_false(fill_btn.disabled, "FillRemainBudgetBtn enabled when sum != 100%")
+	(instance.find_child("BudgetSlider_WAR", true, false) as HSlider).value = 30.0
+	instance.call("_update_budget_readout")
+	_assert_true(fill_btn.disabled, "FillRemainBudgetBtn disabled again at 100%")
+
+	var calc_toggle: Button = instance.find_child("CalcSheetToggleBtn", true, false) as Button
+	_assert_eq(calc_toggle.text, "收合", "CalcSheetToggleBtn expanded text is 收合")
+	instance.call("_toggle_calc_sheet_collapsed")
+	_assert_eq(calc_toggle.text, "速算單", "CalcSheetToggleBtn collapsed text is 速算單")
+	instance.call("_toggle_calc_sheet_collapsed")
+	_assert_eq(calc_toggle.text, "收合", "CalcSheetToggleBtn restores 收合")
+
+	var pin_node: Node = instance.find_child("MartinBriefPin", true, false)
+	_assert_true(pin_node != null and not (pin_node is ColorRect), "MartinBriefPin is custom-drawn Control, not ColorRect")
+
+	var sess: SessionScript = instance.get("session") as SessionScript
+	_enter_q1_desk_review(sess)
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var conseq_strip: Control = ind_card.find_child("ConsequenceStrip", true, false) as Control
+	_assert_true(conseq_strip != null and conseq_strip.visible, "ConsequenceStrip visible before evidence")
+	sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
+	instance.call("_sync_all_visuals")
+	_assert_false(conseq_strip.visible, "ConsequenceStrip hides once evidence_found is true")
+
+	instance.call("_set_preview_stamp", SimConst.STAMP_PROSECUTE)
+	var pros_btn: Node = instance.find_child("StampBtn_" + SimConst.STAMP_PROSECUTE, true, false)
+	_assert_true(pros_btn != null and bool(pros_btn.get("is_previewed")), "previewed stamp button highlighted")
+	instance.call("_clear_preview_stamp")
+	_assert_false(bool(pros_btn.get("is_previewed")), "preview highlight cleared")
+
+	var brief_ov: Control = instance.find_child("MartinBriefOverlay", true, false) as Control
+	var note_prop: Control = instance.find_child("DeskMartinBriefNote", true, false) as Control
+	var brief_lbl: Label = instance.find_child("narrative_martin_brief_body", true, false) as Label
+	var q_paths: Array[String] = [
+		SimConst.Q3_DATA_PATH,
+		SimConst.Q4_DATA_PATH,
+		SimConst.Q5_DATA_PATH,
+		SimConst.Q6_DATA_PATH,
+	]
+	for qp in q_paths:
+		var qs := SessionScript.new(qp)
+		instance.set("session", qs)
+		instance.set("_martin_brief_auto_shown_quarter", -1)
+		instance.call("_refresh_quarter_ui")
+		var pb: String = str((qs.get_quarter_data().get("morning_paper", {}) as Dictionary).get("plain_brief", ""))
+		_assert_true(not pb.is_empty(), "non-empty plain_brief in " + qp)
+		_assert_true(note_prop.visible, "DeskMartinBriefNote visible for " + qp)
+		_assert_eq(brief_lbl.text, pb, "MartinBriefOverlay body synced for " + qp)
+		instance.call("_on_morning_paper_closed")
+		_assert_true(brief_ov.visible, "MartinBriefOverlay auto-opens for " + qp)
+		_assert_eq(qs.get_state().clock_minutes, 0, "auto-opening brief costs 0 minutes for " + qp)
+		brief_ov.visible = false
+
+	var q5_night_txt: String = FileAccess.get_file_as_string("res://data/narrative/q5/06_berlin_night.json")
+	_assert_true(q5_night_txt.contains("3.5 億"), "q5 night script uses 3.5 億")
+	_assert_false(q5_night_txt.contains("35 億"), "q5 night script removes 35 億 typo")
+
+	var q1_dos_txt: String = FileAccess.get_file_as_string("res://data/narrative/q1/04_dossiers_and_archives.json")
+	_assert_false(q1_dos_txt.contains("02 v1.5"), "q1 dossiers omit internal 02 v1.5 note")
+	_assert_false(q1_dos_txt.contains("待定佔位"), "q1 dossiers omit internal 待定佔位 note")
 
 	root.remove_child(instance)
 	instance.free()

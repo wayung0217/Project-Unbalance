@@ -82,7 +82,7 @@
       "doc_kind": "DEPT_BASELINE",
       "title": "1937 年度工業暨能源部採購核價基準表",
       "category_label": "工業暨能源部年度採購基準",
-      "note": "基準單價 1000 馬克為待定佔位，供對照魯爾區每噸浮報 180 馬克。",
+      "note": "",
       "fields": {
         "cracking_pipe_unit_price": {
           "label": "高壓裂解鋼管基準單價",
@@ -120,7 +120,7 @@
       "has_seal_exemption": false,
       "default_on_1800": "DEPUTY_APPROVE_WITH_FAKE",
       "heavy_ind_bonus": 10.0,
-      "note": "heavy_ind_bonus 與基準單價 1000 為待定佔位；浮報 180、單廠 375 萬、160 份、合計 6 億與核減後 28 億為 02 v1.5 已定。",
+      "note": "",
       "fields": {
         "budget_category": {
           "label": "預算科目",
@@ -190,7 +190,7 @@
       "has_seal_exemption": false,
       "default_on_1800": "RETURN_DEFERRED",
       "heavy_ind_bonus": 0.0,
-      "note": "完全合規零瑕疵統籌單；附冊保留雅各布・斯特恩醫師簽名欄位。",
+      "note": "",
       "fields": {
         "budget_category": {
           "label": "預算科目",

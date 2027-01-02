@@ -146,6 +146,7 @@ var _budget_conseq_labels: Dictionary = {}
 var _ledger_budget_conseq_reserve_lbl: Label
 var _budget_dept_baselines: Dictionary = {}
 var _budget_hint_lbl: Label
+var _budget_fill_btn: Button
 var _budget_submit_btn: Button
 
 var _archive_drawer_box: VBoxContainer
@@ -1163,9 +1164,18 @@ func _build_martin_brief_overlay() -> void:
 	var pin_bar := HBoxContainer.new()
 	pin_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	vbox.add_child(pin_bar)
-	var pin_dot := ColorRect.new()
-	pin_dot.color = ThemeScript.RED_PENCIL_LINE
-	pin_dot.custom_minimum_size = Vector2(18, 18)
+	var pin_dot := Control.new()
+	pin_dot.name = "MartinBriefPin"
+	pin_dot.custom_minimum_size = Vector2(24, 24)
+	pin_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pin_dot.draw.connect(func() -> void:
+		var c: Vector2 = pin_dot.size * 0.5
+		pin_dot.draw_circle(c + Vector2(1.8, 2.6), 8.5, ThemeScript.SHADOW_DEEP)
+		pin_dot.draw_circle(c, 8.5, ThemeScript.RED_PENCIL_LINE.darkened(0.32))
+		pin_dot.draw_circle(c, 6.8, ThemeScript.RED_PENCIL_LINE)
+		pin_dot.draw_circle(c, 8.5, ThemeScript.BRASS_PRIMARY, false, 1.5)
+		pin_dot.draw_circle(c + Vector2(-2.3, -2.3), 2.4, Color("#F0D9C8"))
+	)
 	pin_bar.add_child(pin_dot)
 
 	var narrative_hdr := Label.new()
@@ -1268,7 +1278,7 @@ func _build_budget_overlay() -> void:
 	frame[1].add_child(vbox)
 
 	var title := Label.new()
-	title.text = "年度資源分配指令"
+	title.text = "季度預算配置"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ThemeScript.apply_label_style(title, ThemeScript.FONT_HEADER, ThemeScript.INK_PRIMARY)
 	vbox.add_child(title)
@@ -1307,9 +1317,11 @@ func _build_budget_overlay() -> void:
 	var fill_btn := Button.new()
 	fill_btn.name = "FillRemainBudgetBtn"
 	fill_btn.text = "補齊剩餘"
-	ThemeScript.apply_button_style(fill_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 14, 6)
+	ThemeScript.apply_button_style(fill_btn, ThemeScript.PAPER_DOC, ThemeScript.PAPER_NEWSPAPER, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 2, 14, 6)
+	fill_btn.add_theme_stylebox_override("disabled", ThemeScript.make_box(Color("#DDD6C8"), ThemeScript.INK_MUTED, 2, 14, 6))
 	fill_btn.pressed.connect(_on_budget_fill_remaining)
 	helper_row.add_child(fill_btn)
+	_budget_fill_btn = fill_btn
 
 	var reset_btn := Button.new()
 	reset_btn.name = "ResetBudgetBtn"
@@ -1326,7 +1338,7 @@ func _build_budget_overlay() -> void:
 
 	_budget_submit_btn = Button.new()
 	_budget_submit_btn.name = "SubmitBudgetBtn"
-	_budget_submit_btn.text = "簽發切餅令"
+	_budget_submit_btn.text = "簽發分配令"
 	_budget_submit_btn.custom_minimum_size = Vector2(0, 52)
 	ThemeScript.apply_button_style(_budget_submit_btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_PRIMARY, ThemeScript.INK_ON_DARK, ThemeScript.FONT_SUBHEAD, 2, 18, 10)
 	_budget_submit_btn.pressed.connect(_on_budget_submitted)
@@ -1655,7 +1667,7 @@ func _build_desk_calc_sheet() -> void:
 
 	_calc_sheet_toggle_btn = Button.new()
 	_calc_sheet_toggle_btn.name = "CalcSheetToggleBtn"
-	_calc_sheet_toggle_btn.text = "收起"
+	_calc_sheet_toggle_btn.text = "收合"
 	ThemeScript.apply_button_style(_calc_sheet_toggle_btn, Color("#EFE4C6"), Color("#E6D7B0"), Color("#6E5A35"), ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 2, 8, 2)
 	_calc_sheet_toggle_btn.pressed.connect(_toggle_calc_sheet_collapsed)
 	header_h.add_child(_calc_sheet_toggle_btn)
@@ -1756,7 +1768,7 @@ func _toggle_calc_sheet_collapsed() -> void:
 	if _calc_sheet_body != null:
 		_calc_sheet_body.visible = not _calc_sheet_collapsed
 	if _calc_sheet_toggle_btn != null:
-		_calc_sheet_toggle_btn.text = "速算單" if _calc_sheet_collapsed else "收起"
+		_calc_sheet_toggle_btn.text = "速算單" if _calc_sheet_collapsed else "收合"
 	if _calc_sheet != null:
 		_calc_sheet.reset_size()
 		_clamp_calc_sheet()
@@ -4005,19 +4017,19 @@ func _update_budget_readout() -> void:
 	if _budget_effect_labels.has("WAR"):
 		var war_eff_lbl: Label = _budget_effect_labels["WAR"]
 		if war_v < SimConst.BUDGET_WAR_REDLINE_RATIO * 100.0:
-			war_eff_lbl.text = "低於底線 30%"
+			war_eff_lbl.text = "未達底線 30%"
 		elif war_v >= SimConst.BUDGET_WAR_HIGH_RATIO * 100.0:
 			war_eff_lbl.text = "達背書線 40%"
 		else:
 			war_eff_lbl.text = "符合底線"
 	if _budget_effect_labels.has("IND"):
-		(_budget_effect_labels["IND"] as Label).text = "產能 %.0f 萬噸" % est_ind_tons
+		(_budget_effect_labels["IND"] as Label).text = "本季重工產能 %.0f 萬噸" % est_ind_tons
 	if _budget_effect_labels.has("RAL"):
-		(_budget_effect_labels["RAL"] as Label).text = "併入機動儲備，合計 %.0f%%" % (ral_v + ber_v)
+		(_budget_effect_labels["RAL"] as Label).text = "併入機動儲備"
 	if _budget_effect_labels.has("CIV"):
-		(_budget_effect_labels["CIV"] as Label).text = "配給 %.0f%% 家計 %.0f" % [est_ration * 100.0, est_fam_exp]
+		(_budget_effect_labels["CIV"] as Label).text = "配給 %.0f%%　季家計 %.0f 馬克" % [est_ration * 100.0, est_fam_exp]
 	if _budget_effect_labels.has("BER"):
-		(_budget_effect_labels["BER"] as Label).text = "併入機動儲備，合計 %.0f%%" % (ral_v + ber_v)
+		(_budget_effect_labels["BER"] as Label).text = "併入機動儲備"
 
 	if _budget_conseq_labels.has("WAR"):
 		var ledger_war_lbl: Label = _budget_conseq_labels["WAR"]
@@ -4072,6 +4084,8 @@ func _update_budget_readout() -> void:
 			var diff: float = 100.0 - total
 			_budget_hint_lbl.text = "合計 %.0f%%　尚差 %+.0f%%" % [total, diff]
 			ThemeScript.apply_label_style(_budget_hint_lbl, ThemeScript.FONT_MONO, ThemeScript.RED_PENCIL_LINE, true)
+	if _budget_fill_btn != null:
+		_budget_fill_btn.disabled = balanced
 	if _budget_submit_btn != null:
 		_budget_submit_btn.disabled = not balanced
 
@@ -4378,13 +4392,22 @@ func _get_stamp_preview_prefix(stamp_type: String) -> String:
 	return "落章後"
 
 
+func _sync_stamp_preview_highlight() -> void:
+	for s_id in _stamp_buttons.keys():
+		var btn: PropsScript.StampToolButton = _stamp_buttons[s_id]
+		if is_instance_valid(btn):
+			btn.set_previewed(str(s_id) == _preview_stamp_id)
+
+
 func _set_preview_stamp(stamp_id: String) -> void:
 	_preview_stamp_id = stamp_id
+	_sync_stamp_preview_highlight()
 	_refresh_desk_treasury_strip()
 
 
 func _clear_preview_stamp() -> void:
 	_preview_stamp_id = ""
+	_sync_stamp_preview_highlight()
 	_refresh_desk_treasury_strip()
 
 
@@ -4487,7 +4510,7 @@ func _refresh_desk_treasury_strip() -> void:
 		if _preview_stamp_id == SimConst.STAMP_PROSECUTE:
 			var target_ds: Dictionary = session.get_state().document_states.get(target_doc, {}) if not target_doc.is_empty() else {}
 			if bool(target_ds.get("evidence_found", false)):
-				_narrative_stamp_hint_lbl.text = "本案已附鐵證：停撥並移送審計院，立案後查封罰沒並獲審計院追認免責"
+				_narrative_stamp_hint_lbl.text = "本案已附鐵證：停撥並移送審計院，立案後查封罰沒，本官免責"
 			else:
 				_narrative_stamp_hint_lbl.text = "本案尚無鐵證：停撥並移送審計院將遭退件並記失職，建議先查證"
 			_stamp_hover_hint_panel.visible = true

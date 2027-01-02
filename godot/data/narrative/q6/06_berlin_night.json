@@ -76,7 +76,7 @@
         },
         {
           "option_id": "LEAVE_DONATION_UNDER_SLIP",
-          "label": "把八十馬克壓在處方箋底下，低聲說替沒家屬探視的病房多買兩箱退燒藥。",
+          "label": "替沒家屬探視的病房多買兩箱退燒藥，這八十馬克先壓在處方箋底下。",
           "replies": [
             {
               "speaker_name": "萊曼醫師",
@@ -146,7 +146,7 @@
             "speaker_role": "重工擴產處長",
             "portrait_art_id": "PORTRAIT-LINDNER",
             "portrait_variant": "lindner",
-            "text": "對了，你大舅子在威丁區那間五金廠，商工總會本來要把他的生鐵牌照收回去，我順手讓工業處補了張邊角鋼材條，先替他把爐子保到秋天。"
+            "text": "你大舅子威丁區那間廠子，開春那批邊角料夠他撐到夏天吧？等商工總會秋天清冊下來，有需要再跟我說。"
           }
         ],
         "if_ind_approved_georg_closed": [
@@ -194,7 +194,7 @@
               "speaker_role": "重工擴產處長",
               "portrait_art_id": "PORTRAIT-LINDNER",
               "portrait_variant": "lindner",
-              "text": "行，漢斯・韋伯果然硬氣。那我就不多管閒事了，等秋天商工總會清冊送進門，可別怪我沒提前打招呼。"
+              "text": "行，算你硬氣。"
             }
           ],
           "memo": "在私宴上推回林德納的邊角鋼材條，沒讓格奧爾格的小廠沾上四年計畫署的人情。",

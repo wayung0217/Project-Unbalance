@@ -47,6 +47,7 @@ var _doc_clean_panel: PanelContainer
 var _doc_clean_lbl: Label
 var _deputy_audit_panel: PanelContainer
 var _narrative_deputy_audit_lbl: Label
+var _conseq_panel: PanelContainer
 var _prosecute_note_lbl: Label
 var _clip_badge: PanelContainer
 var _clip_lbl: Label
@@ -580,14 +581,14 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 
 	var plain_conseq: String = str(doc_data.get("plain_consequence", ""))
 	if not plain_conseq.is_empty():
-		var conseq_panel := PanelContainer.new()
-		conseq_panel.name = "ConsequenceStrip"
-		conseq_panel.mouse_filter = Control.MOUSE_FILTER_PASS
-		conseq_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(CONSEQUENCE_BG, ThemeScript.BRASS_SHADOW, 2, 0, 0))
+		_conseq_panel = PanelContainer.new()
+		_conseq_panel.name = "ConsequenceStrip"
+		_conseq_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+		_conseq_panel.add_theme_stylebox_override("panel", ThemeScript.make_box(CONSEQUENCE_BG, ThemeScript.BRASS_SHADOW, 2, 0, 0))
 		var conseq_row := HBoxContainer.new()
 		conseq_row.mouse_filter = Control.MOUSE_FILTER_PASS
 		conseq_row.add_theme_constant_override("separation", 0)
-		conseq_panel.add_child(conseq_row)
+		_conseq_panel.add_child(conseq_row)
 
 		var accent_bar := ColorRect.new()
 		accent_bar.color = ThemeScript.RED_PENCIL_LINE
@@ -611,7 +612,7 @@ func _build_body(doc_data: Dictionary, bg: Color, _tag_text: String) -> void:
 		conseq_lbl.custom_minimum_size = Vector2(510.0, 0.0)
 		ThemeScript.apply_label_style(conseq_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
 		conseq_pad.add_child(conseq_lbl)
-		vbox.add_child(conseq_panel)
+		vbox.add_child(_conseq_panel)
 
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -982,6 +983,8 @@ func get_field_global_rect(field_key: String) -> Rect2:
 
 
 func show_evidence_summary(summary: String) -> void:
+	if _conseq_panel != null:
+		_conseq_panel.visible = false
 	if _doc_evidence_lbl == null:
 		return
 	if _deputy_audit_panel != null and _deputy_audit_panel.visible:
@@ -1009,6 +1012,8 @@ func show_deputy_audit_conclusion(conclusion_text: String) -> void:
 	_narrative_deputy_audit_lbl.text = conclusion_text
 	_narrative_deputy_audit_lbl.visible = true
 	_deputy_audit_panel.visible = true
+	if _conseq_panel != null:
+		_conseq_panel.visible = false
 	if _doc_evidence_lbl != null:
 		_doc_evidence_lbl.visible = false
 	call_deferred("_enforce_card_size")
