@@ -717,8 +717,8 @@ func _evaluate_tutorial_coach() -> void:
 	var ber_stamped: bool = str(ber_ds.get("status", "PENDING")) == "STAMPED"
 	var ind_evidence: bool = bool(ind_ds.get("evidence_found", false))
 	var ind_opened: bool = _open_cards.has("RFM-1938-IND-004")
-	var base_pulled: bool = st.pulled_archive_docs.has(SimConst.Q1_BASELINE_ARCHIVE_DOC_ID)
-	var base_opened: bool = _open_cards.has(SimConst.Q1_BASELINE_ARCHIVE_DOC_ID)
+	var base_pulled: bool = st.pulled_archive_docs.has(SimConst.Q1_BASELINE_ARCHIVE_DOC_ID) or st.pulled_archive_docs.has("RFM-1938-PRC-Q1")
+	var base_opened: bool = _open_cards.has(SimConst.Q1_BASELINE_ARCHIVE_DOC_ID) or _open_cards.has("RFM-1938-PRC-Q1")
 	var call_102_key: String = "%d_%s_102" % [st.quarter_index, st.phase]
 	var called_102: bool = st.phone_call_log.has(call_102_key)
 
@@ -731,7 +731,24 @@ func _evaluate_tutorial_coach() -> void:
 	var use_compact: bool = true
 
 	if not ind_stamped:
-		if not base_pulled and not ind_opened:
+		if ind_evidence:
+			if not called_102:
+				step_id = "CALL_MARTIN_102"
+				if _phone_overlay.visible:
+					var ext_btn_ev := _phone_overlay.find_child("ExtBtn_102", true, false) as Control
+					hl_rect = ext_btn_ev.get_global_rect() if ext_btn_ev != null else Rect2()
+				elif not _focus_open and not _is_head_up:
+					hl_rect = _phone_prop.get_global_rect() if _phone_prop != null else Rect2()
+				elif _dossier_overlay.visible:
+					var back_btn_ev := _dossier_overlay.find_child("BackToOfficeBtn", true, false) as Control
+					hl_rect = back_btn_ev.get_global_rect() if back_btn_ev != null else Rect2()
+				else:
+					_tutorial_coach.hide_coach()
+					return
+			else:
+				step_id = "STAMP_FIRST_DOC"
+				hl_rect = _stamp_dock.get_global_rect() if _stamp_dock.visible else Rect2()
+		elif not base_pulled and not ind_opened:
 			step_id = "OPEN_FIRST_DOC"
 			if _dossier_overlay.visible:
 				var btn1 := _dossier_doc_btns_box.find_child("OpenDocBtn_RFM-1938-IND-004", true, false) as Control
@@ -743,7 +760,9 @@ func _evaluate_tutorial_coach() -> void:
 		elif not base_pulled and ind_opened:
 			step_id = "PULL_ARCHIVE"
 			if _archive_overlay.visible:
-				var pull_btn := _archive_list_box.find_child("PullArchiveBtn_RFM-1937-IND-001", true, false) as Control
+				var pull_btn := _archive_list_box.find_child("PullArchiveBtn_RFM-1938-PRC-Q1", true, false) as Control
+				if pull_btn == null:
+					pull_btn = _archive_list_box.find_child("PullArchiveBtn_RFM-1937-IND-001", true, false) as Control
 				hl_rect = pull_btn.get_global_rect() if pull_btn != null else Rect2()
 			elif _dossier_overlay.visible:
 				var cab_btn := _dossier_overlay.find_child("OpenCabinetFromDeskBtn", true, false) as Control
@@ -754,38 +773,19 @@ func _evaluate_tutorial_coach() -> void:
 				hl_rect = _view_guide_up_btn.get_global_rect() if _view_guide_up_btn != null else Rect2()
 		elif base_pulled and (_is_head_up and not _focus_open or not _dossier_overlay.visible or not ind_opened or not base_opened):
 			if _phone_overlay.visible:
-				if ind_evidence and not called_102:
-					step_id = "CALL_MARTIN_102"
-					var ext_btn := _phone_overlay.find_child("ExtBtn_102", true, false) as Control
-					hl_rect = ext_btn.get_global_rect() if ext_btn != null else Rect2()
-				else:
-					_tutorial_coach.hide_coach()
-					return
+				_tutorial_coach.hide_coach()
+				return
+			step_id = "ARRANGE_DESK"
+			if _is_head_up and not _focus_open:
+				hl_rect = _view_guide_down_btn.get_global_rect() if _view_guide_down_btn != null else Rect2()
+			elif not _focus_open:
+				hl_rect = _pending_tray_prop.get_global_rect() if _pending_tray_prop != null else Rect2()
 			else:
-				step_id = "ARRANGE_DESK"
-				if _is_head_up and not _focus_open:
-					hl_rect = _view_guide_down_btn.get_global_rect() if _view_guide_down_btn != null else Rect2()
-				elif not _focus_open:
-					hl_rect = _pending_tray_prop.get_global_rect() if _pending_tray_prop != null else Rect2()
-				else:
-					var ob := _dossier_doc_btns_box.find_child("OpenDocBtn_RFM-1938-IND-004", true, false) as Control
-					hl_rect = ob.get_global_rect() if ob != null else Rect2()
-		elif not ind_evidence:
+				var ob := _dossier_doc_btns_box.find_child("OpenDocBtn_RFM-1938-IND-004", true, false) as Control
+				hl_rect = ob.get_global_rect() if ob != null else Rect2()
+		else:
 			step_id = "RED_PENCIL_LINK"
 			hl_rect = _red_pencil_btn.get_global_rect() if (_red_pencil_btn != null and _stamp_dock.visible) else Rect2()
-		elif not called_102:
-			step_id = "CALL_MARTIN_102"
-			if _phone_overlay.visible:
-				var ext_btn2 := _phone_overlay.find_child("ExtBtn_102", true, false) as Control
-				hl_rect = ext_btn2.get_global_rect() if ext_btn2 != null else Rect2()
-			elif not _focus_open and not _is_head_up:
-				hl_rect = _phone_prop.get_global_rect() if _phone_prop != null else Rect2()
-			else:
-				var back_btn := _dossier_overlay.find_child("BackToOfficeBtn", true, false) as Control
-				hl_rect = back_btn.get_global_rect() if back_btn != null else Rect2()
-		else:
-			step_id = "STAMP_FIRST_DOC"
-			hl_rect = _stamp_dock.get_global_rect() if _stamp_dock.visible else Rect2()
 	elif not ber_stamped:
 		step_id = "REVIEW_CLEAN_DOC"
 		if _dossier_overlay.visible:
@@ -935,15 +935,16 @@ func _refresh_dossier_tab_styles() -> void:
 			var btn := ch as Button
 			var is_curr: bool = (btn.text == _selected_doc_id)
 			if is_curr:
-				ThemeScript.apply_button_style(btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_HOVER, ThemeScript.INK_ON_DARK, ThemeScript.FONT_META, 3, 12, 6, ThemeScript.BRASS_HOVER)
+				ThemeScript.apply_button_style(btn, ThemeScript.PAPER_LEDGER, ThemeScript.PAPER_DOC, ThemeScript.BRASS_HOVER, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 3, 12, 6, ThemeScript.BRASS_HOVER)
 			else:
-				ThemeScript.apply_button_style(btn, ThemeScript.FOLDER_KRAFT, ThemeScript.PAPER_DOC, ThemeScript.BRASS_SHADOW, ThemeScript.INK_PRIMARY, ThemeScript.FONT_META, 1, 12, 6)
+				ThemeScript.apply_button_style(btn, ThemeScript.BG_WALNUT_DARK, ThemeScript.BG_WALNUT_MID, ThemeScript.BRASS_SHADOW, ThemeScript.INK_ON_DARK.darkened(0.22), ThemeScript.FONT_META, 1, 12, 6, ThemeScript.BRASS_PRIMARY)
 
 
 func _rebuild_dossier_doc_buttons() -> void:
 	if _dossier_doc_btns_box == null:
 		return
 	for child in _dossier_doc_btns_box.get_children():
+		_dossier_doc_btns_box.remove_child(child)
 		child.queue_free()
 	for doc_entry in session.get_quarter_data().get("desk_documents", []):
 		var doc_id: String = str(doc_entry.get("doc_id", ""))
@@ -2704,7 +2705,7 @@ func _on_place_drawer_item_on_desk() -> void:
 		var card_data: Dictionary = item.duplicate(true)
 		card_data["doc_id"] = item_id
 		card.setup_archive_document(card_data)
-		card.position = Vector2(760.0, 60.0)
+		card.position = Vector2(820.0, 60.0)
 		card.doc_selected.connect(_select_doc)
 		card.field_clicked.connect(_on_card_field_clicked)
 		card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
@@ -3145,7 +3146,7 @@ func _ensure_archive_card_on_desk(arch_id: String, bring_to_front: bool = true) 
 		return
 	var card := PaperCardScript.new()
 	card.setup_archive_document(arch_data)
-	card.position = Vector2(760.0, 48.0 if arch_id == SimConst.Q1_BASELINE_ARCHIVE_DOC_ID else 92.0)
+	card.position = Vector2(820.0, 48.0 if arch_id == SimConst.Q1_BASELINE_ARCHIVE_DOC_ID else 92.0)
 	card.doc_selected.connect(_select_doc)
 	card.field_clicked.connect(_on_card_field_clicked)
 	card.moved.connect(func(_id: String) -> void: _red_pencil_overlay.sync_links())
@@ -4050,7 +4051,13 @@ func _update_budget_readout() -> void:
 	if _budget_effect_labels.has("RAL"):
 		(_budget_effect_labels["RAL"] as Label).text = ral_eff_txt
 	if _budget_effect_labels.has("CIV"):
-		(_budget_effect_labels["CIV"] as Label).text = "自家開銷 %.0f 馬克" % est_fam_exp
+		var civ_eff_lbl: Label = _budget_effect_labels["CIV"]
+		if est_fam_exp > SimConst.QUARTERLY_SALARY_RM:
+			civ_eff_lbl.text = "須動用家底"
+			ThemeScript.apply_label_style(civ_eff_lbl, ThemeScript.FONT_META, ThemeScript.RED_PENCIL_LINE, false, true)
+		else:
+			civ_eff_lbl.text = "尚餘 %.0f 馬克" % (SimConst.QUARTERLY_SALARY_RM - est_fam_exp)
+			ThemeScript.apply_label_style(civ_eff_lbl, ThemeScript.FONT_META, ThemeScript.INK_SECONDARY)
 	if _budget_effect_labels.has("BER"):
 		(_budget_effect_labels["BER"] as Label).text = ber_eff_txt
 
@@ -4090,10 +4097,10 @@ func _update_budget_readout() -> void:
 		var ledger_res_lbl: Label = _budget_conseq_labels["RESERVE"]
 		if res_v > res_baseline_pct:
 			var res_cash_b: float = clamp(round(((res_v - res_baseline_pct) / 5.0) * SimConst.BUDGET_RESERVE_CASH_PER_5PCT_B * 10.0) / 10.0, 0.0, SimConst.BUDGET_RESERVE_CASH_CAP_B)
-			ledger_res_lbl.text = "鐵路＋內政合計 %.0f%%，逾 20%% 基準：本季機動儲備調撥 +%.1f 億馬克" % [res_v, res_cash_b]
+			ledger_res_lbl.text = "鐵路 + 內政合計 %.0f%%，逾 20%% 基準：本季機動儲備調撥 +%.1f 億馬克" % [res_v, res_cash_b]
 			ThemeScript.apply_label_style(ledger_res_lbl, ThemeScript.FONT_META, ThemeScript.STAMP_APPROVE, false, true)
 		else:
-			ledger_res_lbl.text = "鐵路＋內政合計 %.0f%%，未逾 20%% 基準：本季無額外機動儲備調撥" % res_v
+			ledger_res_lbl.text = "鐵路 + 內政合計 %.0f%%，未逾 20%% 基準：本季無額外機動儲備調撥" % res_v
 			ThemeScript.apply_label_style(ledger_res_lbl, ThemeScript.FONT_META, ThemeScript.INK_PRIMARY)
 
 	var balanced: bool = abs(total - 100.0) <= SimConst.BUDGET_SUM_TOLERANCE_PCT
@@ -4685,7 +4692,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	var arch_card: PaperCardScript = _open_cards.get("RFM-1937-IND-001", null)
 	if ind_card != null and arch_card != null:
 		ind_card.position = Vector2(90, 42)
-		arch_card.position = Vector2(760, 48)
+		arch_card.position = Vector2(820, 48)
 		await _wait_frames(3)
 		var cmp_res: Dictionary = session.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1937-IND-001", "cracking_pipe_unit_price")
 		if bool(cmp_res.get("found_flaw", false)):
@@ -4847,7 +4854,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	if _open_cards.has("RFM-1938-IND-004"):
 		(_open_cards["RFM-1938-IND-004"] as PaperCardScript).position = Vector2(90, 18)
 	if _open_cards.has("RFM-1937-IND-001"):
-		(_open_cards["RFM-1937-IND-001"] as PaperCardScript).position = Vector2(760, 28)
+		(_open_cards["RFM-1937-IND-001"] as PaperCardScript).position = Vector2(820, 28)
 	_hide_transient_banners()
 	await _wait_frames(3)
 	_evaluate_tutorial_coach()
@@ -4914,7 +4921,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	var rala_card: PaperCardScript = _open_cards.get("RFM-1938-RAL-011-A", null)
 	if ral_card != null and rala_card != null:
 		ral_card.position = Vector2(90, 42)
-		rala_card.position = Vector2(760, 48)
+		rala_card.position = Vector2(820, 48)
 		await _wait_frames(3)
 		var q2_cmp: Dictionary = session.red_pencil_compare("RFM-1938-RAL-011", "special_cars_misc", "RFM-1938-RAL-011-A", "misclassified_detail")
 		if bool(q2_cmp.get("found_flaw", false)):
@@ -4983,7 +4990,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	var q3_idx_card: PaperCardScript = _open_cards.get("ITEM_PRICE_INDEX_1936", null)
 	if q3_ral != null and q3_idx_card != null:
 		q3_ral.position = Vector2(90, 42)
-		q3_idx_card.position = Vector2(760, 48)
+		q3_idx_card.position = Vector2(820, 48)
 		await _wait_frames(3)
 		var q3_cmp: Dictionary = session.red_pencil_compare("RFM-1938-RAL-018", "marshalling_surcharge", "ITEM_PRICE_INDEX_1936", "coal_freight_rule")
 		if bool(q3_cmp.get("found_flaw", false)):
@@ -5048,7 +5055,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	var b_card: PaperCardScript = _open_cards.get("RFM-1938-BER-001", null)
 	if w_card != null and b_card != null:
 		w_card.position = Vector2(90, 42)
-		b_card.position = Vector2(760, 48)
+		b_card.position = Vector2(820, 48)
 		await _wait_frames(3)
 		var q4_cmp: Dictionary = session.red_pencil_compare("RFM-1938-BER-023", "reallocation_claim", "RFM-1938-BER-001", "dedicated_fund_rule")
 		if bool(q4_cmp.get("found_flaw", false)):
@@ -5114,7 +5121,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	var q5_copy_card: PaperCardScript = _open_cards.get("RFM-1939-IND-003-A", null)
 	if q5_ind_card != null and q5_copy_card != null:
 		q5_ind_card.position = Vector2(90, 42)
-		q5_copy_card.position = Vector2(760, 48)
+		q5_copy_card.position = Vector2(820, 48)
 		await _wait_frames(3)
 		var q5_cmp: Dictionary = session.red_pencil_compare("RFM-1939-IND-003", "guarantee_request", "RFM-1939-IND-003-A", "phase2_unallocated_fund")
 		if bool(q5_cmp.get("found_flaw", false)):
@@ -5202,7 +5209,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	var q6_fin_card: PaperCardScript = _open_cards.get("RFM-1938-FIN-002", null)
 	if q6_wolf_card != null and q6_fin_card != null:
 		q6_wolf_card.position = Vector2(90, 42)
-		q6_fin_card.position = Vector2(760, 48)
+		q6_fin_card.position = Vector2(820, 48)
 		await _wait_frames(3)
 		var q6_cmp: Dictionary = session.red_pencil_compare("RFM-1939-BER-017", "labor_payroll_exemption", "RFM-1938-FIN-002", "guarantee_payroll_rule")
 		if bool(q6_cmp.get("seal_exemption_checked", false)):
@@ -5291,7 +5298,7 @@ func _run_visual_capture(target_dir: String) -> void:
 	var gz82_card: PaperCardScript = _open_cards.get("RFM-1938-PRC-Q1", null)
 	if ber82_card != null and gz82_card != null:
 		ber82_card.position = Vector2(90, 26)
-		gz82_card.position = Vector2(760, 48)
+		gz82_card.position = Vector2(820, 48)
 		await _wait_frames(3)
 		var cmp82: Dictionary = session.red_pencil_compare("RFM-1938-BER-002", "hospital_repair_amount", "RFM-1938-PRC-Q1", "hospital_repair_rate")
 		if bool(cmp82.get("verified_clean", false)):

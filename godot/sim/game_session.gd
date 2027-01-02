@@ -400,6 +400,29 @@ func _archive_current_quarter_stamped_docs() -> void:
 		})
 		existing_ids[doc_id] = true
 
+	var q_ref_badge: String = "Q%d 歸檔" % state.quarter_index
+	for raw_arch in quarter_data.get("archive_docs", []):
+		if not (raw_arch is Dictionary):
+			continue
+		var ad: Dictionary = (raw_arch as Dictionary).duplicate(true)
+		var aid: String = str(ad.get("doc_id", ""))
+		if aid.is_empty() or existing_ids.has(aid):
+			continue
+		ad["archived_quarter"] = state.quarter_index
+		ad["intake_badge"] = q_ref_badge
+		state.archived_past_documents.append(ad)
+		existing_ids[aid] = true
+
+	for dyn_id in state.dynamic_archive_docs.keys():
+		var did: String = str(dyn_id)
+		if did.is_empty() or existing_ids.has(did):
+			continue
+		var dd: Dictionary = _apply_q7_georg_variant_to_copy((state.dynamic_archive_docs[dyn_id] as Dictionary).duplicate(true))
+		dd["archived_quarter"] = state.quarter_index
+		dd["intake_badge"] = q_ref_badge
+		state.archived_past_documents.append(dd)
+		existing_ids[did] = true
+
 
 func _reset_doc_and_archive_state() -> void:
 	state.archive_docs.clear()

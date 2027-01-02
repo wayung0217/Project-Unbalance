@@ -93,6 +93,7 @@ func _initialize() -> void:
 	_run_test("stage8_3_5_budget_four_pillar_feedback", _test_stage8_3_5_budget_four_pillar_feedback)
 	_run_test("stage8_4_copy_polish_and_ui_sweep", _test_stage8_4_copy_polish_and_ui_sweep)
 	_run_test("stage9_q7_act1_finale", _test_stage9_q7_act1_finale)
+	await _run_test_async("stage9_playtest_bugfixes_regression", _test_stage9_playtest_bugfixes_regression)
 
 	print("TEST_SUMMARY: passed=%d failed=%d total=%d" % [_passed, _failed, _passed + _failed])
 	if _failed > 0 or _passed == 0:
@@ -811,7 +812,7 @@ func _test_archive_focus_fallback_and_drag_stamp_bump() -> void:
 	var arch_card: Control = instance.find_child("Archive_RFM-1937-IND-001", true, false) as Control
 	_assert_true(ind_card != null and arch_card != null, "desk and archive cards present")
 	ind_card.position = Vector2(90, 42)
-	arch_card.position = Vector2(760, 48)
+	arch_card.position = Vector2(820, 48)
 	await process_frame
 
 	instance.call("_select_doc", "RFM-1937-IND-001")
@@ -1122,7 +1123,7 @@ func _test_stage41_red_pencil_occlusion_layering() -> void:
 	var arch_card: Control = instance.find_child("Archive_RFM-1937-IND-001", true, false) as Control
 	var overlay: Control = instance.find_child("RedPencilOverlay", true, false) as Control
 	ind_card.position = Vector2(90, 42)
-	arch_card.position = Vector2(760, 48)
+	arch_card.position = Vector2(820, 48)
 	await process_frame
 	await process_frame
 
@@ -1144,7 +1145,7 @@ func _test_stage41_red_pencil_occlusion_layering() -> void:
 	_assert_true(bool(occ_blocked.get("line_occluded", false)), "connector line occluded by upper card")
 	_assert_approx(float(occ_blocked.get("line_alpha", 1.0)), 0.18, 0.001, "occluded link alpha lowered to 0.18")
 
-	ber_card.position = Vector2(1280, 90)
+	ber_card.position = Vector2(1400, 90)
 	await process_frame
 	await process_frame
 	overlay.call("sync_links")
@@ -3357,19 +3358,30 @@ func _test_stage8_2_5_cross_quarter_archived_past_docs() -> void:
 	var adv: Dictionary = sess.advance_to_next_quarter()
 	_assert_true(bool(adv.get("ok", false)), "advance Q1 to Q2 ok")
 	var st := sess.get_state()
-	_assert_eq(st.archived_past_documents.size(), 2, "Q1 both stamped docs archived into Q2")
+	_assert_eq(st.archived_past_documents.size(), 4, "Q1 2 stamped docs + 2 ref archive docs archived into Q2")
 	var past_ids: Array = []
+	var stamped_count: int = 0
+	var ref_count: int = 0
 	for raw_p in st.archived_past_documents:
 		var pd: Dictionary = raw_p as Dictionary
-		_assert_eq(str(pd.get("doc_kind", "")), "PAST_STAMPED_DOC", "archived doc_kind is PAST_STAMPED_DOC")
 		_assert_eq(int(pd.get("archived_quarter", 0)), 1, "archived_quarter is 1")
-		_assert_eq(str(pd.get("intake_badge", "")), "第 1 季已批歸檔", "archived intake_badge exact")
-		var dec: Dictionary = (pd.get("fields", {}) as Dictionary).get("archived_decision", {})
-		_assert_eq(str(dec.get("label", "")), "批覆紀錄", "archived_decision label present")
-		_assert_false(str(dec.get("value_text", "")).is_empty(), "archived_decision text non-empty")
-		past_ids.append(str(pd.get("doc_id", "")))
+		var did: String = str(pd.get("doc_id", ""))
+		if str(pd.get("doc_kind", "")) == "PAST_STAMPED_DOC":
+			stamped_count += 1
+			_assert_eq(str(pd.get("intake_badge", "")), "第 1 季已批歸檔", "stamped archived intake_badge exact")
+			var dec: Dictionary = (pd.get("fields", {}) as Dictionary).get("archived_decision", {})
+			_assert_eq(str(dec.get("label", "")), "批覆紀錄", "archived_decision label present")
+			_assert_false(str(dec.get("value_text", "")).is_empty(), "archived_decision text non-empty")
+		else:
+			ref_count += 1
+			_assert_eq(str(pd.get("intake_badge", "")), "Q1 歸檔", "ref archived intake_badge is Q1 歸檔")
+		past_ids.append(did)
+	_assert_eq(stamped_count, 2, "2 Q1 stamped docs archived")
+	_assert_eq(ref_count, 2, "2 Q1 ref archive docs archived")
 	_assert_true(past_ids.has("RFM-1938-IND-004"), "IND-004 archived")
 	_assert_true(past_ids.has("RFM-1938-BER-002"), "BER-002 archived")
+	_assert_true(past_ids.has("RFM-1938-PRC-Q1"), "PRC-Q1 archived")
+	_assert_true(past_ids.has("RFM-1937-IND-001"), "IND-001 archived")
 
 	var all_arch: Array = sess.get_all_archive_docs()
 	var ral_base: Dictionary = {}
@@ -3386,7 +3398,7 @@ func _test_stage8_2_5_cross_quarter_archived_past_docs() -> void:
 	var saved_json: String = JSON.stringify(sess.save_state_dict())
 	var reloaded := SessionScript.new()
 	reloaded.load_state_dict(JSON.parse_string(saved_json) as Dictionary)
-	_assert_eq(reloaded.get_state().archived_past_documents.size(), 2, "archived_past_documents survives save/load")
+	_assert_eq(reloaded.get_state().archived_past_documents.size(), 4, "archived_past_documents (stamped + refs) survives save/load")
 	_assert_eq(str(reloaded.get_archive_doc_data("RFM-1938-BER-002").get("department_id", "")), "BER", "reloaded BER-002 keeps dept BER")
 
 
@@ -3429,9 +3441,9 @@ func _test_stage8_2_5_prosecute_receipt_and_dept_archive_ui() -> void:
 	var ind_btn: Button = instance.find_child("ArchiveDrawerBtn_IND", true, false) as Button
 	var ral_btn: Button = instance.find_child("ArchiveDrawerBtn_RAL", true, false) as Button
 	var ber_btn: Button = instance.find_child("ArchiveDrawerBtn_BER", true, false) as Button
-	_assert_eq(all_btn.text, "全部底冊　4 份", "Q2 archive ALL count is 4")
-	_assert_eq(prc_btn.text, "物價公報　1 份", "Q2 archive PRC count is 1")
-	_assert_eq(ind_btn.text, "IND 工業　1 份", "Q2 archive IND count is 1")
+	_assert_eq(all_btn.text, "全部底冊　7 份", "Q2 archive ALL count is 7 (Q1 2 stamped + 2 ref + 1 copy + Q2 2)")
+	_assert_eq(prc_btn.text, "物價公報　2 份", "Q2 archive PRC count is 2")
+	_assert_eq(ind_btn.text, "IND 工業　3 份", "Q2 archive IND count is 3 (IND-004, IND-004-A, IND-001)")
 	_assert_eq(ral_btn.text, "RAL 鐵路　1 份", "Q2 archive RAL count is 1")
 	_assert_eq(ber_btn.text, "BER 市政　1 份", "Q2 archive BER count is 1")
 
@@ -3937,7 +3949,7 @@ func _test_stage8_4_copy_polish_and_ui_sweep() -> void:
 	var eff_labels: Dictionary = instance.get("_budget_effect_labels") as Dictionary
 	_assert_eq((eff_labels["RAL"] as Label).text, "幹線運力與基建", "RAL right column at 20% sum")
 	_assert_eq((eff_labels["BER"] as Label).text, "市政日常與防空", "BER right column at 20% sum")
-	_assert_true((eff_labels["CIV"] as Label).text.begins_with("自家開銷"), "CIV right column starts with 自家開銷 without duplicate ration")
+	_assert_true((eff_labels["CIV"] as Label).text.begins_with("尚餘"), "CIV right column shows 尚餘 when affordable without duplicating 自家開銷")
 	var civ_conseq: String = (instance.find_child("ledger_budget_conseq_CIV", true, false) as Label).text
 	_assert_true(civ_conseq.contains("馬克，季薪"), "CIV conseq includes 馬克 unit on estimated family expense")
 	(instance.find_child("BudgetSlider_RAL", true, false) as HSlider).value = 15.0
@@ -3949,6 +3961,11 @@ func _test_stage8_4_copy_polish_and_ui_sweep() -> void:
 	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 15.0
 	instance.call("_update_budget_readout")
 	_assert_eq((eff_labels["BER"] as Label).text, "超額併入機動儲備", "BER right column above 20% sum with ber > 10")
+	(instance.find_child("BudgetSlider_CIV", true, false) as HSlider).value = 5.0
+	instance.call("_update_budget_readout")
+	_assert_eq((eff_labels["CIV"] as Label).text, "須動用家底", "CIV right column shows 須動用家底 when exceeding salary")
+	var res_lbl_txt: String = (instance.find_child("ledger_budget_conseq_RESERVE", true, false) as Label).text
+	_assert_true(res_lbl_txt.contains("鐵路 + 內政") and not res_lbl_txt.contains("＋"), "RESERVE summary uses consistent halfwidth +")
 
 	var card_script = load("res://ui/paper_card.gd")
 	var arch_old = card_script.new()
@@ -4113,3 +4130,103 @@ func _test_stage9_q7_act1_finale() -> void:
 	var warm_reply_res: Dictionary = s_home_warm.commit_night_dialogue_choice("HOME_KLARA_PANTRY", "KLARA_HELP_SEAL_TINS")
 	var warm_reps: Array = warm_reply_res.get("resolved_replies", [])
 	_assert_true(warm_reps.size() > 0 and str((warm_reps[0] as Dictionary).get("text", "")).contains("你手好涼"), "warm branch uses replies")
+
+
+func _test_stage9_playtest_bugfixes_regression() -> void:
+	var packed: Resource = load("res://scenes/main_office.tscn")
+	var instance: Control = (packed as PackedScene).instantiate() as Control
+	root.add_child(instance)
+	var sess: SessionScript = instance.get("session") as SessionScript
+	sess.mark_prologue_seen()
+	sess.mark_onboarding_briefing_done()
+	_enter_q1_desk_review(sess)
+	instance.call("_refresh_quarter_ui")
+
+	instance.call("open_desk_document", "RFM-1938-IND-004")
+	sess.pull_archive_doc("RFM-1938-PRC-Q1")
+	instance.call("_ensure_archive_card_on_desk", "RFM-1938-PRC-Q1", false)
+	instance.call("_evaluate_tutorial_coach")
+	var coach: Control = instance.find_child("TutorialCoachOverlay", true, false) as Control
+	_assert_eq(str(coach.call("get_current_step_id")), "RED_PENCIL_LINK", "pulling PRC-Q1 satisfies tutorial base_pulled/base_opened")
+
+	var cmp_res: Dictionary = sess.red_pencil_compare("RFM-1938-IND-004", "cracking_pipe_unit_price", "RFM-1938-PRC-Q1", "cracking_pipe_unit_price")
+	_assert_true(bool(cmp_res.get("found_flaw", false)), "PRC-Q1 comparison proves flaw")
+	instance.call("_evaluate_tutorial_coach")
+	_assert_eq(str(coach.call("get_current_step_id")), "CALL_MARTIN_102", "evidence via PRC-Q1 jumps straight to CALL_MARTIN_102")
+
+	sess.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	instance.call("_evaluate_tutorial_coach")
+	_assert_eq(str(coach.call("get_current_step_id")), "STAMP_FIRST_DOC", "after 102 call tutorial advances to STAMP_FIRST_DOC")
+
+	var ind_card: Control = instance.find_child("Paper_RFM-1938-IND-004", true, false) as Control
+	var prc_card: Control = instance.find_child("Archive_RFM-1938-PRC-Q1", true, false) as Control
+	var overlay: Control = instance.find_child("RedPencilOverlay", true, false) as Control
+	ind_card.set_red_pencil_mode(true)
+	prc_card.set_red_pencil_mode(true)
+	var desk_row: Control = ind_card.find_child("Field_cracking_pipe_unit_price", true, false) as Control
+	var gz_row: Control = prc_card.find_child("Field_cracking_pipe_unit_price", true, false) as Control
+	_assert_true(desk_row != null and desk_row.find_child("HoverFrameFx", true, false) != null, "DualColFieldButton has top HoverFrameFx overlay")
+	_assert_true(gz_row != null and gz_row.find_child("HoverFrameFx", true, false) != null, "PriceGazetteRowButton has top HoverFrameFx overlay")
+
+	ind_card.position = Vector2(90, 40)
+	prc_card.position = Vector2(820, 40)
+	await process_frame
+	overlay.call("add_bound_evidence_link", ind_card, "cracking_pipe_unit_price", prc_card, "cracking_pipe_unit_price")
+	overlay.call("sync_links")
+	var occ_side: Dictionary = overlay.call("get_link_occlusion_state", 0)
+	_assert_false(bool(occ_side.get("any_occluded", true)), "side-by-side paired cards not occluded")
+
+	prc_card.move_to_front()
+	prc_card.position = ind_card.position + Vector2(20, 20)
+	await process_frame
+	overlay.call("sync_links")
+	var occ_pair: Dictionary = overlay.call("get_link_occlusion_state", 0)
+	_assert_true(bool(occ_pair.get("rect_a_occluded", false)), "paired upper card_b occludes lower card_a red box")
+	_assert_true(bool(occ_pair.get("line_occluded", false)), "paired upper card_b occludes connector line")
+	_assert_approx(float(occ_pair.get("line_alpha", 1.0)), 0.18, 0.001, "paired occlusion lowers alpha to 0.18")
+
+	prc_card.position = Vector2(820, 40)
+	await process_frame
+	overlay.call("sync_links")
+	var occ_restored: Dictionary = overlay.call("get_link_occlusion_state", 0)
+	_assert_false(bool(occ_restored.get("any_occluded", true)), "moving paired card away clears occlusion")
+
+	var tab_ind: Button = instance.find_child("OpenDocBtn_RFM-1938-IND-004", true, false) as Button
+	var tab_ber: Button = instance.find_child("OpenDocBtn_RFM-1938-BER-002", true, false) as Button
+	_assert_true(tab_ind != null and tab_ber != null, "Q1 doc tabs exist")
+	instance.call("_select_doc", "RFM-1938-IND-004")
+	var active_sb := tab_ind.get_theme_stylebox("normal") as StyleBoxFlat
+	var inactive_sb := tab_ber.get_theme_stylebox("normal") as StyleBoxFlat
+	_assert_true(active_sb.bg_color.get_luminance() > inactive_sb.bg_color.get_luminance(), "active tab bright ivory vs inactive dark walnut")
+	_assert_eq(active_sb.border_width_left, 3, "active tab has 3px bright brass border")
+
+	root.remove_child(instance)
+	instance.free()
+
+	var s_q := SessionScript.new()
+	s_q.mark_prologue_seen()
+	s_q.mark_onboarding_briefing_done()
+	_enter_q1_desk_review(s_q)
+	s_q.call_phone("102", "DISPATCH_RUHR_AUDIT")
+	s_q.apply_stamp("RFM-1938-IND-004", SimConst.STAMP_REDUCE, {"reduce_amount_b": 6.0})
+	s_q.apply_stamp("RFM-1938-BER-002", SimConst.STAMP_APPROVE, {})
+	_finish_quarter_to_complete(s_q, "HOME_DINNER", "WARN_GEORG_STEEL")
+	_assert_true(bool(s_q.advance_to_next_quarter().get("ok", false)), "advance Q1 to Q2")
+	_advance_quarter_quick(s_q)
+	_finish_quarter_to_complete(s_q, "TAVERN_SCHMIDT", "ASK_1936_PRICES")
+	_assert_true(bool(s_q.advance_to_next_quarter().get("ok", false)), "advance Q2 to Q3")
+	var q3_ids: Array = []
+	for raw_a in s_q.get_all_archive_docs():
+		q3_ids.append(str((raw_a as Dictionary).get("doc_id", "")))
+	_assert_true(q3_ids.has("RFM-1938-PRC-Q1"), "Q3 retains Q1 price gazette")
+	_assert_true(q3_ids.has("RFM-1937-IND-001"), "Q3 retains Q1 1937 baseline")
+	_assert_true(q3_ids.has("RFM-1938-IND-004-A"), "Q3 retains Q1 Martin audit copy")
+	_assert_true(q3_ids.has("RFM-1938-PRC-Q2"), "Q3 retains Q2 price gazette")
+	_assert_true(q3_ids.has("RFM-1937-RAL-002"), "Q3 retains Q2 1937 baseline")
+	_assert_eq(str(s_q.get_archive_doc_data("RFM-1938-PRC-Q1").get("intake_badge", "")), "Q1 歸檔", "Q1 ref doc carries Q1 歸檔 badge")
+	_assert_eq(str(s_q.get_archive_doc_data("RFM-1938-PRC-Q2").get("intake_badge", "")), "Q2 歸檔", "Q2 ref doc carries Q2 歸檔 badge")
+	var saved_q3: String = JSON.stringify(s_q.save_state_dict())
+	var restored_q3 := SessionScript.new()
+	restored_q3.load_state_dict(JSON.parse_string(saved_q3) as Dictionary)
+	_assert_true(not restored_q3.get_archive_doc_data("RFM-1938-PRC-Q1").is_empty(), "Q1 ref archive survives Q3 save/load")
+	_assert_true(not restored_q3.get_archive_doc_data("RFM-1938-PRC-Q2").is_empty(), "Q2 ref archive survives Q3 save/load")

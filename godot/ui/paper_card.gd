@@ -163,11 +163,32 @@ func _attach_frame_fx() -> void:
 	add_child(_frame_fx)
 
 
+class HoverFrameFx extends Control:
+	var active_border: bool = false
+	var border_color: Color = ThemeScript.RED_PENCIL_LINE
+	var border_width: float = 2.0
+
+	func _init() -> void:
+		name = "HoverFrameFx"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	func _draw() -> void:
+		if not active_border:
+			return
+		var half: float = border_width * 0.5
+		var r := Rect2(Vector2(half, half), Vector2(max(0.0, size.x - border_width), max(0.0, size.y - border_width)))
+		draw_rect(r, border_color, false, border_width)
+
+
 class DualColFieldButton extends Button:
 	var _content: HBoxContainer
 	var _key_bg: ColorRect
 	var _key_lbl: Label
 	var _val_lbl: Label
+	var _hover_fx: HoverFrameFx
+	var _red_active: bool = false
+	var _hovered_row: bool = false
 	var _min_width: float = 626.0
 	var _key_width: float = 152.0
 	var _pad_h: float = 10.0
@@ -241,7 +262,28 @@ class DualColFieldButton extends Button:
 		ThemeScript.apply_label_style(_val_lbl, ThemeScript.FONT_BODY_MIN, ThemeScript.INK_PRIMARY, false, true)
 		val_pad.add_child(_val_lbl)
 
+		_hover_fx = HoverFrameFx.new()
+		add_child(_hover_fx)
+		mouse_entered.connect(_on_row_hover.bind(true))
+		mouse_exited.connect(_on_row_hover.bind(false))
+
 		custom_minimum_size = _calc_required_size()
+
+	func set_red_hover_active(active: bool) -> void:
+		_red_active = active
+		_sync_hover_fx()
+
+	func _on_row_hover(entered: bool) -> void:
+		_hovered_row = entered
+		_sync_hover_fx()
+
+	func _sync_hover_fx() -> void:
+		if _hover_fx == null:
+			return
+		_hover_fx.active_border = _hovered_row and _red_active
+		_hover_fx.border_color = ThemeScript.RED_PENCIL_LINE
+		_hover_fx.border_width = 2.0
+		_hover_fx.queue_redraw()
 
 	func _calc_required_size() -> Vector2:
 		var avail_w: float = max(_min_width, size.x)
@@ -259,6 +301,9 @@ class DualColFieldButton extends Button:
 
 class PriceGazetteRowButton extends Button:
 	var _content: HBoxContainer
+	var _hover_fx: HoverFrameFx
+	var _red_active: bool = false
+	var _hovered_row: bool = false
 	var _min_width: float = 470.0
 	var _col_item_w: float = 140.0
 	var _col_off_w: float = 164.0
@@ -290,7 +335,28 @@ class PriceGazetteRowButton extends Button:
 		_add_v_div()
 		_add_cell("narrative_gz_mkt_" + field_key, market_text, _col_mkt_w, ThemeScript.INK_SECONDARY, false, false, HORIZONTAL_ALIGNMENT_LEFT)
 
+		_hover_fx = HoverFrameFx.new()
+		add_child(_hover_fx)
+		mouse_entered.connect(_on_row_hover.bind(true))
+		mouse_exited.connect(_on_row_hover.bind(false))
+
 		custom_minimum_size = _calc_required_size()
+
+	func set_red_hover_active(active: bool) -> void:
+		_red_active = active
+		_sync_hover_fx()
+
+	func _on_row_hover(entered: bool) -> void:
+		_hovered_row = entered
+		_sync_hover_fx()
+
+	func _sync_hover_fx() -> void:
+		if _hover_fx == null:
+			return
+		_hover_fx.active_border = _hovered_row and _red_active
+		_hover_fx.border_color = ThemeScript.RED_PENCIL_LINE
+		_hover_fx.border_width = 2.0
+		_hover_fx.queue_redraw()
 
 	func _add_v_div() -> void:
 		var d := ColorRect.new()
@@ -839,6 +905,10 @@ func _apply_table_row_button_style(btn: Button, normal_bg: Color, hover_bg: Colo
 	btn.add_theme_stylebox_override("hover", ThemeScript.make_box(hover_bg, hover_border_col, 2 if red_active else 0, 0, 0))
 	btn.add_theme_stylebox_override("pressed", ThemeScript.make_box(hover_bg.darkened(0.08), hover_border_col, 2 if red_active else 0, 0, 0))
 	btn.add_theme_stylebox_override("disabled", ThemeScript.make_box(normal_bg, normal_bg, 0, 0, 0))
+	if btn is DualColFieldButton:
+		(btn as DualColFieldButton).set_red_hover_active(red_active)
+	elif btn is PriceGazetteRowButton:
+		(btn as PriceGazetteRowButton).set_red_hover_active(red_active)
 
 
 func _add_inspect_field(parent: VBoxContainer, field_key: String, label_text: String, value_text: String, bg: Color) -> void:

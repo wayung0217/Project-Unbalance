@@ -238,14 +238,22 @@ func _compute_link_occlusion(
 	var idx_a: int = card_a.get_index()
 	var idx_b: int = card_b.get_index()
 	var min_idx: int = min(idx_a, idx_b)
-	var occ_a: bool = _is_rect_occluded_by_upper_card(ra.grow(4.0), idx_a, card_a, card_b)
-	var occ_b: bool = _is_rect_occluded_by_upper_card(rb.grow(4.0), idx_b, card_a, card_b)
+	var occ_a: bool = _is_rect_occluded_by_upper_card(ra.grow(4.0), idx_a, card_a, null)
+	var occ_b: bool = _is_rect_occluded_by_upper_card(rb.grow(4.0), idx_b, card_b, null)
 	var pts: PackedVector2Array = _orthogonal_points(ra, rb)
 	var seg_occluded: Array[bool] = []
-	var any_seg_occ: bool = false
+	var any_seg_occ: bool = occ_a or occ_b
+	var upper_pair_card: PaperCardScript = card_b if idx_b > idx_a else (card_a if idx_a > idx_b else null)
+	var upper_pair_rect: Rect2 = _to_local_rect(upper_pair_card.get_global_rect()) if upper_pair_card != null else Rect2()
 	for i in range(pts.size() - 1):
 		var sr: Rect2 = _segment_rect(pts[i], pts[i + 1])
 		var is_occ: bool = _is_rect_occluded_by_upper_card(sr, min_idx, card_a, card_b)
+		if (not is_occ) and upper_pair_card != null and upper_pair_card.visible:
+			var seg_mid: Vector2 = (pts[i] + pts[i + 1]) * 0.5
+			if upper_pair_rect.grow(-2.0).has_point(seg_mid) or ((i == 0 and upper_pair_card == card_b and occ_a) or (i == pts.size() - 2 and upper_pair_card == card_a and occ_b)):
+				is_occ = true
+		if occ_a or occ_b:
+			is_occ = true
 		seg_occluded.append(is_occ)
 		if is_occ:
 			any_seg_occ = true
